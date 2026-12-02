@@ -22,7 +22,8 @@ namespace AskiiArt.App.Characters;
 /// <summary>
 /// The Characters window's content (ADR 0053): a dropdown of character sets, with Recent first, then the user's sets,
 /// then the built-in ones, and a grid of the chosen set's characters. Clicking a character chooses it for the
-/// Character Brush and switches to that brush. The user's sets change as they're edited, as soon as what's typed is
+/// Character Brush and switches to that brush, unless the active tool shows a character of its own, such as a gradient's
+/// selected node's (ADR 0084), which it then sets. The user's sets change as they're edited, as soon as what's typed is
 /// valid; until then the window says why it isn't. Built-in sets hide the characters no font can draw. It lives as
 /// long as the app, so reopening the window shows the same state.
 /// </summary>
@@ -31,12 +32,15 @@ internal sealed class CharactersPanelViewModel : ObservableObject
     private readonly CanvasViewModel _canvas;
     private readonly GlyphSetLibrary _sets;
     private readonly RecentGlyphs _recent;
-    private readonly ToolOptionValues _options;
+    private readonly ShownToolOption _brushCharacter;
     private readonly IAppShell _shell;
     private readonly IGlyphSetFileDialogs _dialogs;
     private readonly Func<Rune, bool> _canDraw;
     private readonly GlyphSetRow _recentRow;
     private Document _document;
+
+    // The character the grid shows as chosen, and clicking one sets.
+    private ShownToolOption _character;
 
     // While the editor is being filled from the chosen set, its fields aren't edits.
     private bool _isFillingEditor;
@@ -67,7 +71,9 @@ internal sealed class CharactersPanelViewModel : ObservableObject
         _canvas = canvas;
         _sets = sets;
         _recent = canvas.ToolSettings.RecentGlyphs;
-        _options = canvas.ToolSettings.For(CharacterBrushOptions.Group);
+        _brushCharacter = new ShownToolOption(canvas.ToolSettings.For(CharacterBrushOptions.Group),
+            CharacterBrushOptions.Character);
+        _character = CharacterToChoose();
         _shell = shell;
         _dialogs = dialogs;
         _canDraw = canDraw;
@@ -84,7 +90,7 @@ internal sealed class CharactersPanelViewModel : ObservableObject
 
         sets.Changed += OnSetsChanged;
         _recent.Changed += OnRecentChanged;
-        _options.Changed += OnOptionsChanged;
+        _character.Values.Changed += OnOptionsChanged;
         canvas.PropertyChanged += OnCanvasChanged;
         _document.Changed += OnDocumentChanged;
 
@@ -239,9 +245,10 @@ internal sealed class CharactersPanelViewModel : ObservableObject
     public bool CanExport => Glyphs.Count > 0;
 
     /// <summary>
-    /// Chooses <paramref name="item"/>'s character for the Character Brush, unless the document can't hold it. A tool
-    /// that draws with that character, such as the Line tool, stays chosen and does what it does with a chosen
-    /// character (ADR 0079); otherwise the Character Brush is chosen.
+    /// Chooses <paramref name="item"/>'s character, unless the document can't hold it: for the active tool when it shows
+    /// a character of its own, otherwise for the Character Brush. A tool that draws with the Character Brush's, such as
+    /// the Line tool, stays chosen and does what it does with a chosen character (ADR 0079); otherwise the Character
+    /// Brush is chosen.
     /// </summary>
     public void Choose(GlyphItem item)
     {
@@ -249,11 +256,41 @@ internal sealed class CharactersPanelViewModel : ObservableObject
         if (!item.IsAvailable)
             return;
 
-        _options.Set(CharacterBrushOptions.Character, item.Glyph);
+        Set(_character, item.Glyph);
+        if (_character != _brushCharacter)
+            return;
+
         if (_canvas.SelectedTool.CharacterChosen is { } chosen)
             chosen(_canvas.ToolSettings);
         else
             _canvas.SelectTool(CharacterBrushTool.Id);
+    }
+
+    // Only a tool that says what it shows has a character of its own. The others' is the Character Brush's.
+    private ShownToolOption CharacterToChoose()
+    {
+        foreach (var shown in _canvas.ActiveTool.ShownOptions ?? [])
+        {
+            if (shown.Option is GlyphToolOption)
+                return shown;
+        }
+
+        return _brushCharacter;
+    }
+
+    private static void Set(ShownToolOption character, Rune glyph) =>
+        character.Values.Set((GlyphToolOption)character.Option, glyph);
+
+    private void FollowCharacter()
+    {
+        var character = CharacterToChoose();
+        if (character == _character)
+            return;
+
+        _character.Values.Changed -= OnOptionsChanged;
+        _character = character;
+        _character.Values.Changed += OnOptionsChanged;
+        RefreshGlyphs();
     }
 
     /// <summary>Adds a copy of the characters the chosen set shows, and chooses it.</summary>
@@ -374,7 +411,7 @@ internal sealed class CharactersPanelViewModel : ObservableObject
 
     private void RefreshGlyphs()
     {
-        var chosen = _options.Get(CharacterBrushOptions.Character);
+        var chosen = _character.Values.Get((GlyphToolOption)_character.Option);
         var characterSet = _document.CharacterSet;
         var hasUnavailable = false;
         foreach (var item in Glyphs)
@@ -514,6 +551,10 @@ internal sealed class CharactersPanelViewModel : ObservableObject
             _document = _canvas.Session.Document;
             _document.Changed += OnDocumentChanged;
             RefreshGlyphs();
+        }
+        else if (e.PropertyName == nameof(CanvasViewModel.ShownToolOptions))
+        {
+            FollowCharacter();
         }
         else if (e.PropertyName == nameof(CanvasViewModel.Font) && IsBuiltInSelected)
         {

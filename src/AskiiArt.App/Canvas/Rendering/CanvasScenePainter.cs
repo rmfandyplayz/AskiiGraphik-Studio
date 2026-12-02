@@ -310,7 +310,7 @@ internal static class CanvasScenePainter
         UseFill(paint);
     }
 
-    // The corners first, so the marker that finishes the shape is never hidden under one.
+    // The plain ones first, so the marker that finishes the shape, or the selected node, is never hidden under one.
     private static void DrawMarkers(SKCanvas canvas, SKPaint paint, CanvasScene scene)
     {
         if (scene.ToolMarkers.Count == 0)
@@ -321,15 +321,43 @@ internal static class CanvasScenePainter
         {
             if (marker.Kind == ToolMarkerKind.Corner)
                 DrawCornerMarker(canvas, paint, scene, marker.Centre);
+            else if (marker.Kind == ToolMarkerKind.Node)
+                DrawNodeMarker(canvas, paint, scene, marker);
         }
 
         foreach (var marker in scene.ToolMarkers)
         {
-            if (marker.Kind != ToolMarkerKind.Corner)
+            if (marker.Kind is ToolMarkerKind.Finish or ToolMarkerKind.FinishUnderPointer)
                 DrawFinishMarker(canvas, paint, scene, marker);
+            else if (marker.Kind is ToolMarkerKind.NodeUnderPointer or ToolMarkerKind.SelectedNode)
+                DrawNodeMarker(canvas, paint, scene, marker);
         }
 
         UseFill(paint);
+    }
+
+    // A disc in the backdrop colour with a ring of the line colour round it. The selected node's is filled with the line
+    // colour inside a ring of the backdrop's, and the one under the pointer has a dot in its middle.
+    private static void DrawNodeMarker(SKCanvas canvas, SKPaint paint, CanvasScene scene, SceneMarker marker)
+    {
+        var radius = (float)scene.Look.NodeMarkerRadius;
+        if (radius <= 0)
+            return;
+
+        var thickness = scene.ToolPathThickness;
+        var line = scene.Colors.SelectionLine;
+        var backdrop = scene.Colors.SelectionBackdrop;
+        var isSelected = marker.Kind == ToolMarkerKind.SelectedNode;
+        var point = new SKPoint((float)marker.Centre.X, (float)marker.Centre.Y);
+        paint.Style = SKPaintStyle.Fill;
+        canvas.DrawCircle(point, radius + thickness, Ink(paint, backdrop));
+        canvas.DrawCircle(point, radius, Ink(paint, line));
+        if (isSelected)
+            return;
+
+        canvas.DrawCircle(point, Math.Max(radius - thickness, 0), Ink(paint, backdrop));
+        if (marker.Kind == ToolMarkerKind.NodeUnderPointer)
+            canvas.DrawCircle(point, radius * 0.4f, Ink(paint, line));
     }
 
     // A small dot in the backdrop colour, ringed in the line colour, both a little faded.

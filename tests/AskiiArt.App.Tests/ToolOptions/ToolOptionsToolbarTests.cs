@@ -7,13 +7,16 @@ using AskiiArt.App.ToolOptions;
 using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Ramps;
+using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Footprints;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Options;
 using AskiiArt.Core.Tools.RampStrokes;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -254,6 +257,76 @@ public sealed class ToolOptionsToolbarTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal((Strings.RampStandard, BuiltInRamps.Standard.Ramp.ToString()), ShownRamp());
+    }
+
+    // Each drag of a gradient node's density slider is one step of the gradient's, as letting go of it ends the step
+    // (ADR 0084).
+    [AvaloniaFact]
+    public void EachDragOfANodesDensitySlider_IsOneStep()
+    {
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        _canvas.ToolSettings.For(GradientOptions.Group).Set(GradientOptions.Density, true);
+        var gradient = (GradientTool)_canvas.ViewModel.ActiveTool;
+        var start = new ToolPointerInput(new CellPoint(0, 0), 0.5, 0.5, ToolModifiers.None, MarkerReach: new(0.4, 0.4));
+        gradient.PointerPressed(start);
+        gradient.PointerReleased(start with { Cell = new CellPoint(5, 0) });
+        gradient.PointerPressed(start);
+        gradient.PointerReleased(start);
+        Dispatcher.UIThread.RunJobs();
+        var slider = Assert.Single(Visible<Slider>());
+
+        DragAcross(slider, 0.9, 0.7, 0.6);
+        var afterTheFirst = slider.Value;
+        DragAcross(slider, 0.5, 0.4, 0.3);
+        Assert.True(slider.Value < afterTheFirst);
+
+        gradient.Undo();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(afterTheFirst, slider.Value);
+
+        gradient.Undo();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(100, slider.Value);
+    }
+
+    // Clicking a toggle that brings options and takes them away again keeps its own button.
+    [AvaloniaFact]
+    public void ClickingTheGradientsText_TakesTheOtherOptionsAway_AndBringsThemBack()
+    {
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        Dispatcher.UIThread.RunJobs();
+        var text = Visible<ToggleButton>().First(button => Equals(button.Content, "Text"));
+        var centre = text.TranslatePoint(new Point(text.Bounds.Width / 2, text.Bounds.Height / 2), _window)!.Value;
+
+        Click(centre);
+        Assert.False(text.IsChecked);
+        Assert.Empty(Visible<ComboBox>());
+        Assert.Contains(VisibleTexts(), shown => shown == Strings.ToolWarningGradientAppliesToNothing);
+
+        Click(centre);
+        Assert.True(text.IsChecked);
+        Assert.Single(Visible<ComboBox>());
+    }
+
+    private void Click(Point point)
+    {
+        _window.MouseDown(point, MouseButton.Left);
+        _window.MouseUp(point, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // Presses the slider at the first place, as a part of its width, and drags it through the others.
+    private void DragAcross(Slider slider, params double[] places)
+    {
+        _window.MouseDown(PointAt(places[0]), MouseButton.Left);
+        foreach (var place in places.Skip(1))
+            _window.MouseMove(PointAt(place));
+
+        _window.MouseUp(PointAt(places[^1]), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Point PointAt(double place) =>
+            slider.TranslatePoint(new Point(slider.Bounds.Width * place, slider.Bounds.Height / 2), _window)!.Value;
     }
 
     // What the Ramp dropdown shows as chosen, while it's closed.

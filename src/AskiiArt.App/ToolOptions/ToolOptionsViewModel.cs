@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Written with Claude Code (Anthropic).
 
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using AskiiArt.App.Canvas;
 using AskiiArt.App.Resources;
@@ -11,14 +12,19 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace AskiiArt.App.ToolOptions;
 
 /// <summary>
-/// What the Tool Options toolbar shows: the chosen tool's options, built from its option groups as data (ADR 0047),
-/// and a warning when the tool can't be used with them in this document. Changing an option changes the value that
-/// every tool of its group shares. One lives as long as the app does.
+/// What the Tool Options toolbar shows: the chosen tool's options, built from its option groups as data (ADR 0047), or
+/// the ones the tool says count now, such as a gradient's selected node's (ADR 0084), and a warning when the tool can't
+/// be used with them in this document. Changing an option changes the value that every tool of its group shares. One
+/// lives as long as the app does.
 /// </summary>
 internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
 {
     private readonly CanvasViewModel _canvas;
     private readonly Action? _showGlyphPicker;
+    private readonly ObservableCollection<ToolOptionItem> _items = [];
+
+    // What each item shows, in the items' order.
+    private readonly List<ShownToolOption> _shown = [];
     private IReadOnlyList<ToolOptionValues> _values = [];
     private Document? _document;
 
@@ -33,15 +39,17 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
 
         _canvas = canvas;
         _showGlyphPicker = showGlyphPicker;
+        Items = new ReadOnlyObservableCollection<ToolOptionItem>(_items);
         canvas.PropertyChanged += OnCanvasChanged;
         FollowDocument(canvas.Session.Document);
         Update();
     }
 
     /// <summary>
-    /// The chosen tool's options, group by group, each in the order its group lists them. Empty when it has none.
+    /// The chosen tool's options, in order. Empty when it has none. Items come and go one by one, so an option that
+    /// stays keeps its control, and so whatever the user is in the middle of with it.
     /// </summary>
-    public IReadOnlyList<ToolOptionItem> Items { get; private set; } = [];
+    public ReadOnlyObservableCollection<ToolOptionItem> Items { get; }
 
     /// <summary>Whether the chosen tool has any options.</summary>
     public bool HasOptions => Items.Count > 0;
@@ -52,6 +60,15 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
     /// <summary>Whether there's a <see cref="Warning"/>.</summary>
     public bool HasWarning => Warning is not null;
 
+    /// <summary>
+    /// Says that the user let go of the control that was changing an option, so the changes it made can count as one.
+    /// </summary>
+    public void EndAdjustment()
+    {
+        foreach (var values in _values)
+            values.EndAdjustment();
+    }
+
     public void Dispose()
     {
         _canvas.PropertyChanged -= OnCanvasChanged;
@@ -59,25 +76,49 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
         FollowDocument(null);
     }
 
-    // Choosing another tool with the same option groups keeps the items, and so whatever the toolbar is in the middle
-    // of.
+    // The warning goes by the options of the tool's groups, whether they're shown now or not.
     private void Update()
     {
-        IReadOnlyList<ToolOptionValues> values =
-            [.. _canvas.SelectedTool.OptionGroups.Select(group => _canvas.ToolSettings.For(group))];
-        if (!values.SequenceEqual(_values))
+        var shown = _canvas.ShownToolOptions;
+        var values = _canvas.SelectedTool.OptionGroups.Select(group => _canvas.ToolSettings.For(group));
+        FollowValues([.. values.Concat(shown.Select(option => option.Values)).Distinct()]);
+        if (!shown.SequenceEqual(_shown))
         {
-            FollowValues(values);
-            Items = [.. values.SelectMany(CreateItems)];
-            OnPropertyChanged(nameof(Items));
+            ShowItems(shown);
             OnPropertyChanged(nameof(HasOptions));
         }
 
         UpdateWarning();
     }
 
-    private IEnumerable<ToolOptionItem> CreateItems(ToolOptionValues values) =>
-        values.Group.Options.Select(option => ToolOptionItem.Create(option, values, _showGlyphPicker));
+    private void ShowItems(IReadOnlyList<ShownToolOption> shown)
+    {
+        for (var index = _shown.Count - 1; index >= 0; index--)
+        {
+            if (!shown.Contains(_shown[index]))
+                RemoveItem(index);
+        }
+
+        for (var index = 0; index < shown.Count; index++)
+        {
+            if (index < _shown.Count && _shown[index] == shown[index])
+                continue;
+
+            var (values, option) = shown[index];
+            _shown.Insert(index, shown[index]);
+            _items.Insert(index, ToolOptionItem.Create(option, values, _showGlyphPicker));
+        }
+
+        // Options keep their order, so this only removes any if one moved, whose item was made anew above.
+        while (_shown.Count > shown.Count)
+            RemoveItem(_shown.Count - 1);
+    }
+
+    private void RemoveItem(int index)
+    {
+        _shown.RemoveAt(index);
+        _items.RemoveAt(index);
+    }
 
     private void UpdateWarning()
     {
@@ -119,7 +160,7 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
 
     private void OnCanvasChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CanvasViewModel.SelectedTool))
+        if (e.PropertyName is nameof(CanvasViewModel.SelectedTool) or nameof(CanvasViewModel.ShownToolOptions))
         {
             Update();
         }

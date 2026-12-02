@@ -10,7 +10,8 @@ namespace AskiiArt.Core.Tools.RampStrokes;
 /// <summary>
 /// The ramp the Brush paints and the Soft Eraser lightens with (ADR 0050). It's one option group of its own, which
 /// both tools list, so choosing a ramp on either chooses it for both: erasing along another ramp than the one painted
-/// with would jump between characters that don't match.
+/// with would jump between characters that don't match. The Gradient tool has the same option with a value of its own
+/// (ADR 0084).
 /// </summary>
 public static class RampOptions
 {

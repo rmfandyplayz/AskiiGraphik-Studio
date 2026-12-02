@@ -18,8 +18,8 @@ namespace AskiiArt.App.Editing;
 /// Undo and Redo, for the active document's history, and Copy as Text and Copy as ANSI, which flatten the visible layers:
 /// the bounds of the selection's cells on the canvas while anything is selected, else the whole canvas (ADR 0067). While
 /// the selection lies all past the canvas's edges they have nothing to copy, so they're greyed out (ADR 0071). While the
-/// active tool takes Undo, as one building a shape point by point does, Undo is the tool's and Redo does nothing
-/// (ADR 0083).
+/// active tool takes Undo, as one building a shape point by point does, Undo is the tool's, and Redo does nothing unless
+/// the tool takes that too (ADR 0083, ADR 0084).
 /// </summary>
 internal sealed class EditActions(
     ActiveDocument activeDocument, CanvasViewModel canvas, TextExporter textExporter, AnsiExporter ansiExporter,
@@ -29,7 +29,7 @@ internal sealed class EditActions(
     public IEnumerable<AppAction> CreateActions()
     {
         var undo = new RelayCommand(Undo, () => canvas.ActiveTool.TakesUndo || History.CanUndo);
-        var redo = new RelayCommand(() => History.Redo(), () => !canvas.ActiveTool.TakesUndo && History.CanRedo);
+        var redo = new RelayCommand(Redo, CanRedo);
         var copyAsText = new AsyncRelayCommand(CopyAsTextAsync, HasSomethingToCopyAsText);
         var copyAsAnsi = new AsyncRelayCommand(CopyAsAnsiAsync, HasSomethingToCopyAsText);
 
@@ -45,9 +45,9 @@ internal sealed class EditActions(
             OnSelectionChanged(this, EventArgs.Empty);
         };
 
-        // Whether the tool takes Undo changes only along with its overlay (ITool.TakesUndo).
+        // A tool says when it starts or stops taking Undo or Redo along with its overlay (ITool.TakesUndo).
         var followedTool = canvas.ActiveTool;
-        var wasTakingUndo = followedTool.TakesUndo;
+        var wasTaking = (followedTool.TakesUndo, followedTool.TakesRedo);
         followedTool.OverlayChanged += OnToolOverlayChanged;
         canvas.PropertyChanged += (_, e) =>
         {
@@ -57,7 +57,7 @@ internal sealed class EditActions(
             followedTool.OverlayChanged -= OnToolOverlayChanged;
             followedTool = canvas.ActiveTool;
             followedTool.OverlayChanged += OnToolOverlayChanged;
-            wasTakingUndo = followedTool.TakesUndo;
+            wasTaking = (followedTool.TakesUndo, followedTool.TakesRedo);
             OnHistoryChanged(this, EventArgs.Empty);
         };
 
@@ -96,10 +96,11 @@ internal sealed class EditActions(
 
         void OnToolOverlayChanged(object? sender, EventArgs e)
         {
-            if (followedTool.TakesUndo == wasTakingUndo)
+            var isTaking = (followedTool.TakesUndo, followedTool.TakesRedo);
+            if (isTaking == wasTaking)
                 return;
 
-            wasTakingUndo = followedTool.TakesUndo;
+            wasTaking = isTaking;
             OnHistoryChanged(this, EventArgs.Empty);
         }
 
@@ -120,6 +121,24 @@ internal sealed class EditActions(
         }
 
         History.Undo();
+    }
+
+    private bool CanRedo()
+    {
+        var tool = canvas.ActiveTool;
+        return tool.TakesRedo || (!tool.TakesUndo && History.CanRedo);
+    }
+
+    private void Redo()
+    {
+        var tool = canvas.ActiveTool;
+        if (tool.TakesRedo)
+        {
+            tool.Redo();
+            return;
+        }
+
+        History.Redo();
     }
 
     // With nothing selected they copy the whole canvas; with a selection, its cells on the canvas.

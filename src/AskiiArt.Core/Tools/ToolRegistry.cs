@@ -14,7 +14,8 @@ public sealed record ToolDefinition(ToolDescriptor Descriptor, Func<ToolContext,
 {
     /// <summary>
     /// The options the Tool Options toolbar shows for this tool, group by group, in order (ADR 0047, ADR 0049). Tools
-    /// that list the same <see cref="ToolOptionGroup"/> share its values, as the Brush group's tools share their tip.
+    /// that list the same <see cref="ToolOptionGroup"/> share its values, as the Brush group's tools share their tip. A
+    /// tool can show others in their place while it's active (<see cref="ITool.ShownOptions"/>).
     /// </summary>
     public IReadOnlyList<ToolOptionGroup> OptionGroups { get; init; } = [];
 

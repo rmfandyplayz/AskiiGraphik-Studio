@@ -27,7 +27,7 @@ public static class SelectionToolOptions
         ],
         Replace)
     {
-        IsShownAsButtons = true
+        Look = ToolOptionChoiceLook.Buttons
     };
 
     /// <summary>The selection tools' options.</summary>

@@ -33,3 +33,5 @@ Step 3.6 adds a Character Brush that paints one chosen character, and a Characte
 - A third library (brush presets, M5 or later) reuses `UserItemList` and `LibraryJson`.
 - What a built-in set shows depends on the fonts installed, so its Duplicate or Export can differ between machines.
 - Search by name and the window's final look are left for later; the owner plans a dedicated pop-up for both this window and the Ramps window.
+
+Updated 2026-12-02: while a gradient's node is selected, the Characters window shows and sets that node's character, and neither changes the Character Brush nor switches to it (ADR 0084).

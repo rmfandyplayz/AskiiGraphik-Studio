@@ -27,5 +27,13 @@ public sealed class ToolMarkerReachTests
     public void APointOffTheMarker_IsNot(double x, double y) => Assert.False(_reach.Covers(_marker, new(x, y)));
 
     [Fact]
+    public void TheDistance_IsAsItLooksOnScreen()
+    {
+        Assert.Equal(0, _reach.DistanceSquared(_marker, _marker));
+        Assert.Equal(4, _reach.DistanceSquared(_marker, new(4, 1)), 9);
+        Assert.Equal(4, _reach.DistanceSquared(_marker, new(2, 2)), 9);
+    }
+
+    [Fact]
     public void WithNoReach_NothingIsCovered() => Assert.False(default(ToolMarkerReach).Covers(_marker, _marker));
 }

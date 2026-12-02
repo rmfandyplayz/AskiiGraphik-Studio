@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AskiiArt.Core.GlyphSets;
 using AskiiArt.Core.Ramps;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.RampStrokes;
 
 namespace AskiiArt.Core.Tools.Options;
@@ -55,6 +56,9 @@ public sealed class ToolSettings
 
     /// <summary>The characters the Character Brush painted with most recently.</summary>
     public RecentGlyphs RecentGlyphs { get; }
+
+    /// <summary>The ends of the last gradient drawn, which the next one starts with (ADR 0084).</summary>
+    public LastGradientEnds LastGradientEnds { get; } = new();
 
     /// <summary>The values of <paramref name="group"/>.</summary>
     /// <exception cref="ArgumentException">Another group with the same id was asked for before.</exception>

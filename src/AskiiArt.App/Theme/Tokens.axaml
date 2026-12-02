@@ -146,6 +146,8 @@
   <x:Double x:Key="AppCanvasStrongHandleOpacity">0.9</x:Double>
   <x:Double x:Key="AppCanvasFaintHandleOpacity">0.2</x:Double>
   <x:Double x:Key="AppCanvasFadedPathOpacity">0.5</x:Double>
+  <!-- A gradient's nodes (step 5.8a, placeholder, ADR 0084). -->
+  <x:Double x:Key="AppCanvasNodeMarkerRadius">6</x:Double>
 
   <!-- Status bar -->
   <Thickness x:Key="AppStatusBarPadding">8,2</Thickness>

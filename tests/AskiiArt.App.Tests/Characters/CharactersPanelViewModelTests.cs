@@ -10,6 +10,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.GlyphSets;
 using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Lines;
 
 namespace AskiiArt.App.Tests.Characters;
@@ -114,6 +115,41 @@ public sealed class CharactersPanelViewModelTests : IDisposable
         Assert.Equal(LineTool.Id, _canvas.ViewModel.SelectedTool.Descriptor.Id);
         Assert.Equal(LineStyle.SingleCharacter,
             LineStyleOptions.ReadStyle(_canvas.ToolSettings.For(LineStyleOptions.Group)));
+    }
+
+    // A gradient's selected node has a character of its own (ADR 0084).
+    [Fact]
+    public void ClickingACharacter_WhileAGradientsNodeIsSelected_GivesItToTheNode_AndLeavesTheCharacterBrushAlone()
+    {
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        var gradient = (GradientTool)_canvas.ViewModel.ActiveTool;
+        var start = new ToolPointerInput(new CellPoint(0, 0), 0.5, 0.5, ToolModifiers.None, MarkerReach: new(0.4, 0.4));
+        gradient.PointerPressed(start);
+        gradient.PointerReleased(start with { Cell = new CellPoint(5, 0) });
+        Assert.Equal(["#"], ChosenTexts());
+
+        gradient.PointerPressed(start);
+        gradient.PointerReleased(start);
+        Assert.Equal(["@"], ChosenTexts());
+
+        _viewModel.Glyphs.Single(glyph => glyph.Text == "A").ChooseCommand.Execute(null);
+
+        Assert.Equal(new Rune('A'), _canvas.Document.ActiveFrame.Layers[0].GetCell(new CellPoint(0, 0)).Glyph);
+        Assert.Equal(["A"], ChosenTexts());
+        Assert.Equal(new Rune('#'), Character);
+        Assert.Same(gradient, _canvas.ViewModel.ActiveTool);
+
+        // With no node selected the window is the Character Brush's again.
+        gradient.PointerPressed(start with { Cell = new CellPoint(3, 3) });
+        gradient.PointerReleased(start with { Cell = new CellPoint(3, 3) });
+        Assert.Equal(["#"], ChosenTexts());
+
+        _viewModel.Glyphs.Single(glyph => glyph.Text == "B").ChooseCommand.Execute(null);
+        Assert.Equal(new Rune('B'), Character);
+        Assert.Equal(CharacterBrushTool.Id, _canvas.ViewModel.SelectedTool.Descriptor.Id);
+
+        IEnumerable<string> ChosenTexts() =>
+            _viewModel.Glyphs.Where(glyph => glyph.IsChosen).Select(glyph => glyph.Text);
     }
 
     [Fact]

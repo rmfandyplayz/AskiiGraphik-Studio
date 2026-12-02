@@ -474,8 +474,7 @@ public sealed class CurveTool : ITool
         {
             if (_reach.Covers(point, _pointer))
             {
-                var distance = (point.X - _pointer.X) * (point.X - _pointer.X) / (_reach.Across * _reach.Across) +
-                               (point.Y - _pointer.Y) * (point.Y - _pointer.Y) / (_reach.Down * _reach.Down);
+                var distance = _reach.DistanceSquared(point, _pointer);
                 if (distance < nearestDistance)
                 {
                     nearest = index;

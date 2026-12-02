@@ -53,6 +53,7 @@ namespace AskiiArt.App.Canvas.Rendering;
 /// </param>
 /// <param name="FaintHandleOpacity">How strongly the curve's other handles show.</param>
 /// <param name="FadedPathOpacity">How strongly the line over a curve being drawn shows.</param>
+/// <param name="NodeMarkerRadius">The radius of the marker on each node of a gradient (ADR 0084).</param>
 internal readonly record struct SelectionLook(
     SKColor HatchLine,
     SKColor HatchBackdrop,
@@ -83,7 +84,8 @@ internal readonly record struct SelectionLook(
     double HandleEndRadius = 0,
     double StrongHandleOpacity = 0,
     double FaintHandleOpacity = 0,
-    double FadedPathOpacity = 0)
+    double FadedPathOpacity = 0,
+    double NodeMarkerRadius = 0)
 {
     /// <summary>The look with its lengths in device pixels, <paramref name="scaling"/> to a logical pixel.</summary>
     public SelectionLook ScaledBy(double scaling) => this with
@@ -91,7 +93,8 @@ internal readonly record struct SelectionLook(
         HatchBandWidth = HatchBandWidth * scaling,
         CornerMarkerRadius = CornerMarkerRadius * scaling,
         FinishMarkerRadius = FinishMarkerRadius * scaling,
-        HandleEndRadius = HandleEndRadius * scaling
+        HandleEndRadius = HandleEndRadius * scaling,
+        NodeMarkerRadius = NodeMarkerRadius * scaling
     };
 
     /// <summary>
@@ -173,7 +176,8 @@ internal readonly record struct SelectionLook(
         Token(resources, "AppCanvasHandleEndRadius", theme),
         Token(resources, "AppCanvasStrongHandleOpacity", theme),
         Token(resources, "AppCanvasFaintHandleOpacity", theme),
-        Token(resources, "AppCanvasFadedPathOpacity", theme));
+        Token(resources, "AppCanvasFadedPathOpacity", theme),
+        Token(resources, "AppCanvasNodeMarkerRadius", theme));
 
     private static SKColor Colour(IResourceNode resources, string key, ThemeVariant? theme)
     {

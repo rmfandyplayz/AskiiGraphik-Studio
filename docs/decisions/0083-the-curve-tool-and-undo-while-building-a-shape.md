@@ -49,3 +49,5 @@ Until now, Undo always went straight to the history, which no tool could interce
 - The Table and Line brush steps can use `CurveShape` and `ToolHandle` if they need curves.
 
 Updated 2026-12-02: after 5.5's testing, the curve shows closed while the pointer is on the first anchor, its line shows faded over its characters, and a change from the History window ends it at once rather than at the next pointer move (5.5b).
+
+Updated 2026-12-02: while a tool takes Undo, Redo is disabled only if the tool doesn't take that too (`ITool.TakesRedo`), as the Gradient tool does (ADR 0084). The Curve and the Polygonal Lasso don't.

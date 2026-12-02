@@ -27,6 +27,7 @@ using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Curves;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Moving;
@@ -116,6 +117,7 @@ internal static class AppServices
         services.AddSingleton(CurveTool.Definition);
         services.AddSingleton(BoxShapeTool.RectangleDefinition);
         services.AddSingleton(BoxShapeTool.EllipseDefinition);
+        services.AddSingleton(GradientTool.Definition);
         services.AddSingleton(BuiltInToolGroups.Hand);
         services.AddSingleton(BuiltInToolGroups.Move);
         services.AddSingleton(BuiltInToolGroups.Select);
@@ -123,6 +125,7 @@ internal static class AppServices
         services.AddSingleton(BuiltInToolGroups.Brush);
         services.AddSingleton(BuiltInToolGroups.Eraser);
         services.AddSingleton(BuiltInToolGroups.Shapes);
+        services.AddSingleton(BuiltInToolGroups.Fill);
         services.AddSingleton<ToolRegistry>();
         services.AddSingleton<PaintColors>();
         services.AddSingleton<PaintColorsViewModel>();

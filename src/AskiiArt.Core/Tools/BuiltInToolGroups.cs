@@ -4,6 +4,7 @@
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Curves;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Moving;
@@ -51,6 +52,10 @@ public static class BuiltInToolGroups
     public static ToolGroup Shapes { get; } = new("askiiart.group.shapes", "ToolGroupShapes", "tool.shapes", 'U',
         [LineTool.Id, CurveTool.Id, BoxShapeTool.RectangleId, BoxShapeTool.EllipseId]);
 
+    /// <summary>The Gradient tool, on G, which Fill will share (ADR 0084).</summary>
+    public static ToolGroup Fill { get; } =
+        new("askiiart.group.fill", "ToolGradient", "tool.gradient", 'G', [GradientTool.Id]);
+
     /// <summary>Every built-in group, in the order the Tools toolbar shows them.</summary>
-    public static IReadOnlyList<ToolGroup> All { get; } = [Hand, Move, Select, Text, Brush, Eraser, Shapes];
+    public static IReadOnlyList<ToolGroup> All { get; } = [Hand, Move, Select, Text, Brush, Eraser, Shapes, Fill];
 }

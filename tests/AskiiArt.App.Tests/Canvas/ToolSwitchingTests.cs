@@ -98,7 +98,8 @@ public sealed class ToolSwitchingTests : IDisposable
         Assert.Equal(
             [
                 ToolGroupActionIds.Hand, ToolGroupActionIds.Move, ToolGroupActionIds.Select, ToolGroupActionIds.Text,
-                ToolGroupActionIds.Brush, ToolGroupActionIds.Eraser, ToolGroupActionIds.Shapes
+                ToolGroupActionIds.Brush, ToolGroupActionIds.Eraser, ToolGroupActionIds.Shapes,
+                ToolGroupActionIds.Fill
             ],
             actions.Keys.Where(id => id.StartsWith("toolGroup.", StringComparison.Ordinal)));
     }

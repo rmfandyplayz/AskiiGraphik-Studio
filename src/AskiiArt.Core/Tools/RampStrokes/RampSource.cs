@@ -17,21 +17,21 @@ public sealed class RampSource
 
     /// <summary>Creates a source of the ramp that <paramref name="values"/> choose among <paramref name="ramps"/>.
     /// </summary>
-    /// <param name="values">The values of <see cref="RampOptions.Group"/>.</param>
+    /// <param name="values">The values of a group that has <see cref="RampOptions.Ramp"/>.</param>
     /// <param name="ramps">The ramps the option chooses among.</param>
-    /// <exception cref="ArgumentException"><paramref name="values"/> aren't the ramp's.</exception>
+    /// <exception cref="ArgumentException"><paramref name="values"/> have no ramp.</exception>
     public RampSource(ToolOptionValues values, RampLibrary ramps)
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(ramps);
-        if (values.Group != RampOptions.Group)
-            throw new ArgumentException("These aren't the ramp's options.", nameof(values));
+        if (!values.Group.Options.Contains(RampOptions.Ramp))
+            throw new ArgumentException("These options have no ramp.", nameof(values));
 
         Values = values;
         _ramps = ramps;
     }
 
-    /// <summary>The values of <see cref="RampOptions.Group"/>.</summary>
+    /// <summary>The values that choose the ramp.</summary>
     public ToolOptionValues Values { get; }
 
     /// <summary>The chosen ramp, or the default one when the chosen one is gone.</summary>

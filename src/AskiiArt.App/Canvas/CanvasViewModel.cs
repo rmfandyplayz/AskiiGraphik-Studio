@@ -96,6 +96,13 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
     /// <summary>The chosen tool's definition, which says what options it has.</summary>
     public ToolDefinition SelectedTool => _tools.Get(_selectedToolId);
 
+    /// <summary>
+    /// The options the Tool Options toolbar shows, in order: the ones the active tool says count now
+    /// (<see cref="ITool.ShownOptions"/>), or every option of the chosen tool's groups.
+    /// </summary>
+    public IReadOnlyList<ShownToolOption> ShownToolOptions =>
+        ActiveTool.ShownOptions ?? [.. SelectedTool.OptionGroups.SelectMany(OptionsOf)];
+
     /// <summary>The groups the tools are chosen in, in the order the Tools toolbar shows them (ADR 0049).</summary>
     public IReadOnlyList<ToolGroup> ToolGroups => _tools.Groups;
 
@@ -247,14 +254,15 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
         var definition = _tools.Get(toolId);
         var group = _tools.GroupOf(toolId);
         var isOtherGroup = group.Id != SelectedGroup.Id;
-        ActiveTool.Deactivate();
+        DeactivateTool();
         _selectedToolId = toolId;
         _lastToolOfGroup[group.Id] = toolId;
-        ActiveTool = definition.Create(CreateToolContext(Session));
+        ActivateTool(definition, Session);
         OnPropertyChanged(nameof(SelectedTool));
         if (isOtherGroup)
             OnPropertyChanged(nameof(SelectedGroup));
         OnPropertyChanged(nameof(ActiveTool));
+        OnPropertyChanged(nameof(ShownToolOptions));
     }
 
     /// <summary>Each group's tool that was chosen last, by group id. A group whose tool hasn't been chosen isn't there.
@@ -387,7 +395,26 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
         session.Document.Changed += OnDocumentChanged;
         Font = _fonts.Resolve(session.Document.Font);
         _cellWidthToHeight = CellWidthToHeightOf(Font);
-        ActiveTool = _tools.Get(_selectedToolId).Create(CreateToolContext(session));
+        ActivateTool(_tools.Get(_selectedToolId), session);
+    }
+
+    [MemberNotNull(nameof(ActiveTool))]
+    private void ActivateTool(ToolDefinition definition, EditingSession session)
+    {
+        ActiveTool = definition.Create(CreateToolContext(session));
+        ActiveTool.ShownOptionsChanged += OnShownOptionsChanged;
+    }
+
+    private void DeactivateTool()
+    {
+        ActiveTool.ShownOptionsChanged -= OnShownOptionsChanged;
+        ActiveTool.Deactivate();
+    }
+
+    private IEnumerable<ShownToolOption> OptionsOf(ToolOptionGroup group)
+    {
+        var values = ToolSettings.For(group);
+        return group.Options.Select(option => new ShownToolOption(values, option));
     }
 
     // The tool asks for the cell shape and the glyph densities each time it needs them, because the font can change
@@ -403,7 +430,7 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
 
     private void Detach()
     {
-        ActiveTool.Deactivate();
+        DeactivateTool();
         Session.Document.Changed -= OnDocumentChanged;
         Composite.Changed -= OnCompositeChanged;
         Composite.Dispose();
@@ -420,10 +447,13 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Font));
         OnPropertyChanged(nameof(CellWidthToHeight));
         OnPropertyChanged(nameof(ActiveTool));
+        OnPropertyChanged(nameof(ShownToolOptions));
         OnPropertyChanged(nameof(CanvasSizeText));
         OnPropertyChanged(nameof(CharacterSetText));
         OnPropertyChanged(nameof(FontText));
     }
+
+    private void OnShownOptionsChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(ShownToolOptions));
 
     private void OnCompositeChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(CanvasSizeText));
 

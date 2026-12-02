@@ -79,6 +79,19 @@ public sealed record ToolOptionChoice(string Value, string NameKey)
     public bool IsAvailable { get; init; } = true;
 }
 
+/// <summary>How the Tool Options toolbar shows a <see cref="ChoiceToolOption"/>'s choices.</summary>
+public enum ToolOptionChoiceLook
+{
+    /// <summary>As the toolbar sees fit for how many choices there are.</summary>
+    Automatic,
+
+    /// <summary>Every choice as a button, however many there are, for choices that are switched often.</summary>
+    Buttons,
+
+    /// <summary>A dropdown, however few choices there are.</summary>
+    DropDown
+}
+
 /// <summary>A choice of one of <see cref="Choices"/>.</summary>
 public sealed record ChoiceToolOption : ToolOption
 {
@@ -118,11 +131,8 @@ public sealed record ChoiceToolOption : ToolOption
     /// <summary>The chosen value until the user changes it.</summary>
     public string DefaultValue { get; }
 
-    /// <summary>
-    /// Whether the Tool Options toolbar shows every choice as a button, however many there are, for choices that are
-    /// switched often. Otherwise it decides by how many there are.
-    /// </summary>
-    public bool IsShownAsButtons { get; init; }
+    /// <summary>How the Tool Options toolbar shows the choices.</summary>
+    public ToolOptionChoiceLook Look { get; init; }
 
     /// <summary>
     /// Whether <paramref name="value"/> is one of <see cref="Choices"/>, and one that can be chosen. It doesn't look at
@@ -165,3 +175,8 @@ public sealed record GlyphToolOption : ToolOption
 /// <param name="Id">A stable id, for example "askiiart.brush". Never shown to the user.</param>
 /// <param name="Options">The options, in the order the Tool Options toolbar shows them.</param>
 public sealed record ToolOptionGroup(string Id, IReadOnlyList<ToolOption> Options);
+
+/// <summary>One option the Tool Options toolbar shows, and the values it reads and changes.</summary>
+/// <param name="Values">The values of the option's group.</param>
+/// <param name="Option">The option, one of that group's.</param>
+public readonly record struct ShownToolOption(ToolOptionValues Values, ToolOption Option);

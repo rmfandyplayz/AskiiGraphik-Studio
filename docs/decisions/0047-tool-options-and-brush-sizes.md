@@ -40,3 +40,5 @@ Updated 2026-11-17: the Eraser's tip group is shared by the Eraser, the Soft Era
 Updated 2026-11-18: tool settings are remembered between runs, saved when the window closes (ADR 0052). A choice option can take more choices from a source, which is how the Ramp option lists the user's ramps.
 
 Updated 2026-11-20: a choice option can ask to show as buttons however many values it has (`IsShownAsButtons`), as the selection tools' Mode does (ADR 0060).
+
+Updated 2026-12-02: a choice option says how it looks with `ToolOptionChoiceLook` (buttons, a dropdown, or by how many choices it has), in place of `IsShownAsButtons`. A tool can say which of its options show now, and tools that share options share their items on the toolbar (ADR 0084).

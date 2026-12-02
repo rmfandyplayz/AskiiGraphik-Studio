@@ -40,6 +40,6 @@ public sealed class SelectionToolOptionsTests
         var values = new ToolOptionValues(SelectionToolOptions.Group);
 
         Assert.Equal(SelectionCombineMode.Replace, SelectionToolOptions.ReadMode(values));
-        Assert.True(SelectionToolOptions.Mode.IsShownAsButtons);
+        Assert.Equal(ToolOptionChoiceLook.Buttons, SelectionToolOptions.Mode.Look);
     }
 }
