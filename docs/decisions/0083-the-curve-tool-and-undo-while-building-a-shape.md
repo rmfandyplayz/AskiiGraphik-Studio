@@ -32,10 +32,10 @@ Until now, Undo always went straight to the history, which no tool could interce
   - A curve of one anchor draws nothing.
 - **Drawing.**
   - Each piece between anchors is a cubic Bézier (`CurveShape`), flattened into short straight pieces for `LinePath`, so the curve takes cells, characters, Include joins and the selection's clipping exactly as the Line tool does.
-  - The curve is real cells while it's built (`LiveShape`), so a finished curve is one step. A piece of curve follows the pointer to where a click would place the next anchor, unless the pointer is on an anchor.
+  - The curve is real cells while it's built (`LiveShape`), so a finished curve is one step. A piece of curve follows the pointer to where a click would place the next anchor, unless the pointer is on an anchor. On the first anchor, the curve shows closed, as a click there would leave it, until a drag moves the anchor instead. Enter and switching tools still leave it open, as they leave out the piece to the pointer.
   - The options and colours are read at each redraw, so changing the Style mid-curve shows at once.
-- **The overlay.** `ToolOverlay.Handles` lists `ToolHandle`s, each strong or faint. The canvas draws each as a line to a small square, at theme-token opacities (0.9 and 0.2). Anchors use the Polygonal Lasso's markers; the first is the finishing one once the curve can close.
-- **Undo while building a shape.** `ITool.TakesUndo` (default false) and `ITool.Undo()`. While a tool takes Undo, the Edit menu's Undo calls the tool, Undo is enabled even with nothing in the history, and Redo is disabled. `EditActions` follows the active tool's `OverlayChanged`, since taking Undo changes only along with the overlay. The Curve and the Polygonal Lasso take Undo while they draw. The History window still changes the history directly. A curve whose step that undoes ends where it is.
+- **The overlay.** `ToolOverlay.Handles` lists `ToolHandle`s, each strong or faint. The canvas draws each as a line to a small square, at theme-token opacities (0.9 and 0.2). The curve's line shows over its characters as the lasso's does, at a constant 0.5 (`ToolOverlay.IsPathFaded`). Anchors use the Polygonal Lasso's markers; the first is the finishing one once the curve can close.
+- **Undo while building a shape.** `ITool.TakesUndo` (default false) and `ITool.Undo()`. While a tool takes Undo, the Edit menu's Undo calls the tool, Undo is enabled even with nothing in the history, and Redo is disabled. `EditActions` follows the active tool's `OverlayChanged`, since taking Undo changes only along with the overlay. The Curve and the Polygonal Lasso take Undo while they draw. The History window still changes the history directly. A curve whose step that undoes ends where it is, at once: the tool follows the history while it draws.
 
 ## Alternatives
 
@@ -47,3 +47,5 @@ Until now, Undo always went straight to the history, which no tool could interce
 
 - The newest smooth anchor's handles shift as the pointer moves, since the piece to the pointer counts as its next neighbour.
 - The Table and Line brush steps can use `CurveShape` and `ToolHandle` if they need curves.
+
+Updated 2026-12-02: after 5.5's testing, the curve shows closed while the pointer is on the first anchor, its line shows faded over its characters, and a change from the History window ends it at once rather than at the next pointer move (5.5b).

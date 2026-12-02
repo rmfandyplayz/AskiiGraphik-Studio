@@ -106,6 +106,7 @@ internal sealed class CanvasSceneBuilder
             SelectionOutlines = SelectionOutlinesOf(viewport, overlays, colors),
             SelectionDashLength = Math.Max(1, overlays.SelectionDashLength),
             ToolPath = toolPath,
+            IsToolPathFaded = overlays.IsToolPathFaded,
             ToolPathThickness = Math.Max(1, overlays.SelectionThickness),
             ToolPathClosingLine = ClosingLineOf(toolPath, overlays.ShowsToolPathClosing),
             ToolMarkers = MarkersOf(viewport, overlays.ToolMarkers),

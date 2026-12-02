@@ -66,6 +66,9 @@ internal sealed class CanvasScene : IDisposable
     /// <summary>The points of the line the tool shows, such as a lasso's path, in device pixels.</summary>
     public IReadOnlyList<Point> ToolPath { get; init; } = [];
 
+    /// <summary>Whether the tool's line shows faded, as over a curve being drawn.</summary>
+    public bool IsToolPathFaded { get; init; }
+
     /// <summary>The tool's line's thickness, in device pixels.</summary>
     public int ToolPathThickness { get; init; } = 1;
 

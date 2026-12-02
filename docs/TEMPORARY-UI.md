@@ -495,6 +495,8 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | The curve follows the Style, Include joins, the character and the colours as they change while it's drawn | `Core/Tools/Curves/CurveTool.cs` | 5.5 |
 | Tool Options shows Style, Include joins and Character, as for the Line tool | `Core/Tools/Curves/CurveTool.cs` | 5.5 |
 | While the Curve or the Polygonal Lasso is drawing, Undo is enabled even with an empty history, and Redo is greyed out | `Editing/EditActions.cs` | 5.5 |
+| The curve's line shows over its characters in the lasso line's look, along the piece to the pointer too. Its constant 0.5 opacity is the owner's | `AppCanvasFadedPathOpacity` token, `Canvas/Rendering/CanvasScenePainter.cs` | 5.5b |
+| Pressing Enter or switching tools with the pointer on the first anchor leaves the curve open, though it shows closed then | `Core/Tools/Curves/CurveTool.cs` | 5.5b |
 
 ## Ideas to revisit
 
