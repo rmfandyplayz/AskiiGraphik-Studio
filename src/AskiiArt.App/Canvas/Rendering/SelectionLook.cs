@@ -52,6 +52,7 @@ namespace AskiiArt.App.Canvas.Rendering;
 /// How strongly the handles of the curve's selected anchor, and of the one under the pointer, show.
 /// </param>
 /// <param name="FaintHandleOpacity">How strongly the curve's other handles show.</param>
+/// <param name="FadedPathOpacity">How strongly the line over a curve being drawn shows.</param>
 internal readonly record struct SelectionLook(
     SKColor HatchLine,
     SKColor HatchBackdrop,
@@ -81,7 +82,8 @@ internal readonly record struct SelectionLook(
     double DroppedOffCanvasOpacity = 0,
     double HandleEndRadius = 0,
     double StrongHandleOpacity = 0,
-    double FaintHandleOpacity = 0)
+    double FaintHandleOpacity = 0,
+    double FadedPathOpacity = 0)
 {
     /// <summary>The look with its lengths in device pixels, <paramref name="scaling"/> to a logical pixel.</summary>
     public SelectionLook ScaledBy(double scaling) => this with
@@ -170,7 +172,8 @@ internal readonly record struct SelectionLook(
         Token(resources, "AppCanvasSelectionDroppedOffCanvasOpacity", theme),
         Token(resources, "AppCanvasHandleEndRadius", theme),
         Token(resources, "AppCanvasStrongHandleOpacity", theme),
-        Token(resources, "AppCanvasFaintHandleOpacity", theme));
+        Token(resources, "AppCanvasFaintHandleOpacity", theme),
+        Token(resources, "AppCanvasFadedPathOpacity", theme));
 
     private static SKColor Colour(IResourceNode resources, string key, ThemeVariant? theme)
     {

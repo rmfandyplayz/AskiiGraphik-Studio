@@ -420,6 +420,29 @@ public sealed class SelectionOverlayRenderingTests : IDisposable
         Assert.Equal(SKColors.White, withoutALook.GetPixel((int)centre.X, (int)centre.Y));
     }
 
+    // The line over a curve being drawn (ADR 0083): its thin line and its backdrop fade as one.
+    [Fact]
+    public void AFadedToolPath_ShowsTheArtThroughIt()
+    {
+        var viewport = CreateViewport();
+        CanvasPoint[] path = [new(0.5, 1), new(3.5, 1)];
+        var look = _look with { FadedPathOpacity = 0.5 };
+
+        using var faded = Paint(viewport, new CanvasOverlays(false, null, SelectionThickness: 2, ToolPath: path,
+            IsToolPathFaded: true, Look: look));
+        using var withoutALook = Paint(viewport, new CanvasOverlays(false, null, SelectionThickness: 2, ToolPath: path,
+            IsToolPathFaded: true));
+
+        var middle = DevicePoint(viewport, new CanvasPoint(2, 1));
+        var line = faded.GetPixel((int)middle.X, (int)middle.Y);
+        Assert.InRange(line.Red, 126, 129);
+        Assert.InRange(line.Blue, 126, 129);
+        var backdrop = faded.GetPixel((int)middle.X, (int)middle.Y + 2);
+        Assert.InRange(backdrop.Blue, 126, 129);
+        Assert.Equal(255, backdrop.Red);
+        Assert.Equal(SKColors.White, withoutALook.GetPixel((int)middle.X, (int)middle.Y));
+    }
+
     // A curve's handle (ADR 0083): a line from its anchor to a square, strongly or faintly.
     [Fact]
     public void ACurvesHandle_IsALineToASquare_ShownStronglyOrFaintly()

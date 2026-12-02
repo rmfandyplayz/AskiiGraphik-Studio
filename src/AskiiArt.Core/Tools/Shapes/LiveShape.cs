@@ -25,10 +25,11 @@ internal sealed class LiveShape(EditingSession session, string stepNameKey)
     /// <summary>Takes the shape back, as if it had never been drawn.</summary>
     public void TakeBack()
     {
-        if (_drawn is not null && ReferenceEquals(session.History.NewestStep, _drawn))
-            session.History.CancelNewestStep();
-
+        // Forgotten first, so that the history's event on the way isn't taken for an interruption.
+        var drawn = _drawn;
         _drawn = null;
+        if (drawn is not null && ReferenceEquals(session.History.NewestStep, drawn))
+            session.History.CancelNewestStep();
     }
 
     /// <summary>

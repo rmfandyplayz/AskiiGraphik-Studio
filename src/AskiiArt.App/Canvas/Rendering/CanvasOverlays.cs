@@ -24,6 +24,7 @@ namespace AskiiArt.App.Canvas.Rendering;
 /// A line the tool shows through these points in cells, such as a lasso's path, or null for none. It's drawn as
 /// thick as the selection outline.
 /// </param>
+/// <param name="IsToolPathFaded">True to show the tool's line faded, as over a curve being drawn.</param>
 /// <param name="ShowsToolPathClosing">True to show faintly how the tool's line would close.</param>
 /// <param name="ToolMarkers">The tool's markers, such as the Polygonal Lasso's corners, or null for none.</param>
 /// <param name="ToolHandles">The handles of a curve being drawn, or null for none.</param>
@@ -39,6 +40,7 @@ internal readonly record struct CanvasOverlays(
     int SelectionDashLength = 4,
     SelectionMotion SelectionMotion = default,
     IReadOnlyList<CanvasPoint>? ToolPath = null,
+    bool IsToolPathFaded = false,
     bool ShowsToolPathClosing = false,
     IReadOnlyList<ToolMarker>? ToolMarkers = null,
     IReadOnlyList<ToolHandle>? ToolHandles = null,

@@ -148,6 +148,54 @@ public sealed class CurveToolTests
         Assert.Equal(1, History.UndoCount);
     }
 
+    // The pointer on the first anchor shows what a click there would leave, until a drag moves the anchor instead.
+    [Fact]
+    public void ThePointerOnTheFirstAnchor_ShowsTheCurveClosed_UntilADragMovesIt()
+    {
+        Click(1.5, 1.5, ToolModifiers.Alt);
+        Click(6.5, 1.5, ToolModifiers.Alt);
+        Click(6.5, 4.5, ToolModifiers.Alt);
+        Click(1.5, 4.5, ToolModifiers.Alt);
+        string[] closed =
+        [
+            "············",
+            "·+----+·····",
+            "·|····|·····",
+            "·|····|·····",
+            "·+----+·····",
+            "············"
+        ];
+
+        Move(1.5, 1.5);
+        Assert.Equal(closed, TestCells.Read(Layer));
+        Press(1.5, 1.5);
+        Assert.Equal(closed, TestCells.Read(Layer));
+
+        Move(1.5, 0.5);
+        Assert.True(Layer.GetCell(new CellPoint(1, 2)).IsEmpty);
+        Move(1.5, 1.5);
+        Assert.True(Layer.GetCell(new CellPoint(1, 2)).IsEmpty);
+
+        Release(1.5, 1.5);
+        Assert.True(_tool.IsDrawing);
+        Assert.Equal(closed, TestCells.Read(Layer));
+    }
+
+    [Fact]
+    public void EnterWithThePointerOnTheFirstAnchor_LeavesTheCurveOpen()
+    {
+        Click(1.5, 1.5, ToolModifiers.Alt);
+        Click(6.5, 1.5, ToolModifiers.Alt);
+        Click(6.5, 4.5, ToolModifiers.Alt);
+        Click(1.5, 4.5, ToolModifiers.Alt);
+
+        Move(1.5, 1.5);
+        _tool.KeyPressed(ToolKey.Enter, ToolModifiers.None);
+
+        Assert.True(Layer.GetCell(new CellPoint(1, 2)).IsEmpty);
+        Assert.False(Layer.GetCell(new CellPoint(1, 4)).IsEmpty);
+    }
+
     [Fact]
     public void ADoubleClick_PlacesItsAnchor_AndFinishes()
     {
@@ -382,6 +430,41 @@ public sealed class CurveToolTests
         Assert.Equal(ToolMarkerKind.FinishUnderPointer, _tool.Overlay.Markers![0].Kind);
     }
 
+    // Over the characters, from the first anchor to where the next would go, and back to the first while it's closing.
+    [Fact]
+    public void TheCurvesLine_ShowsFaded_AndFollowsThePointerAsTheCharactersDo()
+    {
+        var first = new CanvasPoint(1.5, 1.5);
+        Click(1.5, 1.5);
+        Assert.Null(_tool.Overlay.Path);
+
+        Click(6.5, 1.5);
+        Assert.True(_tool.Overlay.IsPathFaded);
+        Assert.Equal((first, new CanvasPoint(6.5, 1.5)), LineEnds());
+
+        Move(6.5, 4.5);
+        Assert.Equal((first, new CanvasPoint(6.5, 4.5)), LineEnds());
+
+        Move(1.5, 1.5);
+        Assert.Equal((first, first), LineEnds());
+
+        (CanvasPoint, CanvasPoint) LineEnds() => (_tool.Overlay.Path![0], _tool.Overlay.Path[^1]);
+    }
+
+    [Fact]
+    public void WhileTheCurveIsClosing_ItsEndsShowTheirHandlesOnTheClosingPiece()
+    {
+        Click(1.5, 4.5);
+        Click(5.5, 1.5);
+        Click(9.5, 4.5);
+        Assert.Single(HandlesOf(new CanvasPoint(1.5, 4.5)));
+
+        Move(1.5, 4.5);
+
+        Assert.Equal(2, HandlesOf(new CanvasPoint(1.5, 4.5)).Length);
+        Assert.Equal(2, HandlesOf(new CanvasPoint(9.5, 4.5)).Length);
+    }
+
     [Fact]
     public void TheSelectedAnchorsHandles_AndTheOneUnderThePointers_AreStrong()
     {
@@ -410,16 +493,18 @@ public sealed class CurveToolTests
         Assert.Equal([new(5.666666666666667, 1.5)], HandleEndsOf(new CanvasPoint(6.5, 1.5)), new PointsNear());
     }
 
+    // Such as a click in the History window, which is nowhere near the canvas, so no pointer move follows it.
     [Fact]
-    public void AnUndoFromElsewhere_EndsTheCurveWhereItIs()
+    public void AnUndoFromElsewhere_EndsTheCurveWhereItIs_AtOnce()
     {
         Click(1.5, 1.5);
         Click(6.5, 1.5);
 
         History.Undo();
-        Move(3.5, 3.5);
 
         Assert.False(_tool.IsDrawing);
+        Assert.Equal(ToolOverlay.None, _tool.Overlay);
+        Move(3.5, 3.5);
         Assert.Equal(_empty, TestCells.Read(Layer));
         Assert.True(History.CanRedo);
     }

@@ -21,8 +21,9 @@ namespace AskiiArt.Core.Tools.Curves;
 /// handles, each the other's mirror image; Alt+click places a corner. Shift keeps a new anchor in line with the last,
 /// as the Line tool's constraints do, and a dragged handle to 45° steps. Until the curve is finished, an anchor can be
 /// dragged to move it and a handle to reshape the curve, Alt unlinking it from the other. The curve shows in the
-/// document as it's built, with a piece following the pointer to where the next anchor would go, and its anchors and
-/// handles show over it. Enter or a double-click finishes it, and a click on the first anchor closes it into a loop.
+/// document as it's built, with a piece following the pointer to where the next anchor would go, or closed while the
+/// pointer is on the first anchor, and its line, anchors and handles show over it. Enter or a double-click finishes it,
+/// and a click on the first anchor closes it into a loop.
 /// Backspace or Undo takes the last anchor away, and Esc throws the whole curve away; switching tools keeps it. A
 /// finished curve is one undo step. It draws in the shared Style, follows Include joins and clips to the selection, as
 /// the Line tool does, with the options and colours as they are while it's drawn.
@@ -70,7 +71,7 @@ public sealed class CurveTool : ITool
         _glyphs = context.Densities;
     }
 
-    /// <summary>Raised when the anchors, the handles, or which of them are strong change.</summary>
+    /// <summary>Raised when the line, the anchors, the handles, or which of them are strong change.</summary>
     public event EventHandler? OverlayChanged;
 
     /// <summary>The tool's identity. The name key is the App's resource key.</summary>
@@ -102,7 +103,7 @@ public sealed class CurveTool : ITool
     /// <summary>True while a curve is being drawn, when Undo takes the last anchor away, as Backspace does.</summary>
     public bool TakesUndo => IsDrawing;
 
-    /// <summary>The anchors and their handles, while a curve is being drawn.</summary>
+    /// <summary>The curve's line, its anchors and their handles, while a curve is being drawn.</summary>
     public ToolOverlay Overlay => _overlay;
 
     /// <summary>
@@ -114,12 +115,6 @@ public sealed class CurveTool : ITool
     public void PointerPressed(ToolPointerInput input)
     {
         Follow(input);
-
-        // Something else changed the history since the curve was drawn, such as a click in the History window, so
-        // the curve ends where it is.
-        if (_shape is { IsInterrupted: true })
-            Clear();
-
         if (!IsDrawing)
         {
             Start();
@@ -175,8 +170,7 @@ public sealed class CurveTool : ITool
 
         FollowPress(press);
         _press = null;
-        if (press.Target is { Kind: TargetKind.Anchor, Index: 0 } && !press.HasMoved &&
-            _anchors.Count >= FewestAnchorsOfACurve)
+        if (!press.HasMoved && WouldClose(press.Target))
         {
             Finish(isClosed: true);
             return;
@@ -259,6 +253,7 @@ public sealed class CurveTool : ITool
             return;
 
         _shape = new LiveShape(_session, UndoStepNames.Curve);
+        _session.History.StateChanged += OnHistoryChanged;
         _anchors.Add(NewAnchorAt(MiddleOf(_pointerCell)));
         _selected = 0;
         _press = new Press(new Target(TargetKind.NewAnchor, 0), _pointer);
@@ -341,13 +336,14 @@ public sealed class CurveTool : ITool
         Redraw();
     }
 
+    // Whether a click on the target closes the curve.
+    private bool WouldClose(Target target) =>
+        target is { Kind: TargetKind.Anchor, Index: 0 } && _anchors.Count >= FewestAnchorsOfACurve;
+
     private void Finish(bool isClosed)
     {
-        if (_shape is null || _shape.IsInterrupted)
-        {
-            Clear();
+        if (!IsDrawing)
             return;
-        }
 
         if (_anchors.Count < FewestAnchorsOfACurve)
         {
@@ -355,7 +351,7 @@ public sealed class CurveTool : ITool
             return;
         }
 
-        Draw(_anchors, isClosed);
+        Draw(CurveShape.Resolve(_anchors, isClosed), isClosed);
         if (LineStyleOptions.ReadStyle(_style) == LineStyle.SingleCharacter)
             _recent.Use(_character.Get(CharacterBrushOptions.Character));
 
@@ -371,6 +367,7 @@ public sealed class CurveTool : ITool
     // Ends the curve, leaving what it drew in the document.
     private void Clear()
     {
+        _session.History.StateChanged -= OnHistoryChanged;
         _anchors.Clear();
         _shape = null;
         _drawn = null;
@@ -378,50 +375,44 @@ public sealed class CurveTool : ITool
         SetOverlay(ToolOverlay.None);
     }
 
-    // Draws the curve with the piece to where the next anchor would go, unless something else changed the history
-    // since it was drawn, which ends it where it is.
+    // Something else changed the history since the curve was drawn, such as a click in the History window, so the curve
+    // ends where it is.
+    private void OnHistoryChanged(object? sender, EventArgs e)
+    {
+        if (_shape is { IsInterrupted: true })
+            Clear();
+    }
+
+    // Draws the curve as a click now would leave it: with the piece to where the next anchor would go, or closed.
     private void Redraw()
     {
-        if (_shape is null)
-            return;
-
-        if (_shape.IsInterrupted)
-        {
-            Clear();
-            return;
-        }
-
         var aim = AimAtPointer();
-        if (aim.Next is { } next)
-            Draw([.. _anchors, next], isClosed: false);
-        else
-            Draw(_anchors, isClosed: false);
-
+        Draw(aim.Shown, aim.IsClosing);
         SetOverlay(OverlayOf(aim));
     }
 
-    // Takes back what the curve drew last and draws it through these anchors, unless nothing would change. A curve
-    // of one anchor draws nothing, and nor does one the layer or the document can't take now.
-    private void Draw(List<CurveAnchor> anchors, bool isClosed)
+    // Takes back what the curve drew last and draws it through these anchors, their handles resolved, unless nothing
+    // would change. A curve of one anchor draws nothing, and nor does one the layer or the document can't take now.
+    private void Draw(CurveAnchor[] anchors, bool isClosed)
     {
         var document = _session.Document;
         var style = LineStyleOptions.ReadStyle(_style);
         var glyph = _character.Get(CharacterBrushOptions.Character);
-        var drawing = new Drawing([.. anchors], isClosed, style, LineStyleOptions.ReadJoins(_joins, style), glyph,
+        var drawing = new Drawing(anchors, isClosed, style, LineStyleOptions.ReadJoins(_joins, style), glyph,
             _colors.ForegroundIn(document.ColorMode), _colors.BackgroundIn(document.ColorMode));
         if (drawing.IsSameAs(_drawn))
             return;
 
         _shape!.TakeBack();
         _drawn = drawing;
-        if (anchors.Count < FewestAnchorsOfACurve || !_session.CanEditActiveLayer)
+        if (anchors.Length < FewestAnchorsOfACurve || !_session.CanEditActiveLayer)
             return;
 
         if (style == LineStyle.SingleCharacter && !document.CharacterSet.Allows(glyph))
             return;
 
         var picker = new LineGlyphPicker(_cellWidthToHeight(), _glyphs(), document.CharacterSet);
-        var path = CurveShape.PathOf(CurveShape.Resolve(anchors, isClosed), isClosed);
+        var path = CurveShape.PathOf(anchors, isClosed);
         var cells = _shape.Collect(drawing.Foreground, drawing.Background);
         cells.PutLine(picker.Pick(path, style, glyph), path.IsClosed, drawing.Joins);
         _shape.Show(cells);
@@ -433,29 +424,35 @@ public sealed class CurveTool : ITool
     private Aim AimAtPointer()
     {
         if (_press is { } press)
-            return new Aim(press.Target, CurveShape.Resolve(_anchors, isClosed: false), Next: null);
+            return AimAt(press.Target, hasMoved: press.HasMoved);
 
         if (NearestWithin(_anchors.Select(anchor => anchor.Position)) is { } onMarker)
-        {
-            return new Aim(new Target(TargetKind.Anchor, onMarker), CurveShape.Resolve(_anchors, isClosed: false),
-                Next: null);
-        }
+            return AimAt(new Target(TargetKind.Anchor, onMarker), hasMoved: false);
 
         var nextPosition = MiddleOf(NextAnchorCell());
         var inCell = _anchors.FindIndex(anchor => anchor.Position == nextPosition);
         CurveAnchor? next = inCell < 0 ? NewAnchorAt(nextPosition) : null;
         var shown = CurveShape.Resolve(next is { } shownNext ? [.. _anchors, shownNext] : _anchors, isClosed: false);
-        var handles = HandlesShown(shown);
+        var handles = HandlesShown(shown, isClosed: false);
         if (NearestWithin(handles.Select(handle => handle.End)) is { } onHandle)
         {
             var (index, side, end) = handles[onHandle];
-            return new Aim(new Target(TargetKind.Handle, index, side, end), shown, next);
+            return new Aim(new Target(TargetKind.Handle, index, side, end), shown, IsClosing: false);
         }
 
         if (inCell >= 0)
-            return new Aim(new Target(TargetKind.Anchor, inCell), shown, Next: null);
+            return AimAt(new Target(TargetKind.Anchor, inCell), hasMoved: false);
 
-        return new Aim(new Target(TargetKind.NewAnchor, _anchors.Count, Position: nextPosition), shown, next);
+        var newAnchor = new Target(TargetKind.NewAnchor, _anchors.Count, Position: nextPosition);
+        return new Aim(newAnchor, shown, IsClosing: false);
+    }
+
+    // Holding or pointing at the target, with no next anchor. The curve shows closed where a click closes it, until a
+    // drag moves the first anchor instead.
+    private Aim AimAt(Target target, bool hasMoved)
+    {
+        var isClosing = !hasMoved && WouldClose(target);
+        return new Aim(target, CurveShape.Resolve(_anchors, isClosing), isClosing);
     }
 
     // The pointer's cell, kept in line with the last anchor by Shift and Ctrl as the Line tool's end is.
@@ -493,8 +490,8 @@ public sealed class CurveTool : ITool
     }
 
     // Each placed anchor's handles that shape the curve. A handle at its anchor shapes nothing, and nor does a smooth
-    // anchor's handle past the end of the curve.
-    private List<(int Index, CurveHandleSide Side, CanvasPoint End)> HandlesShown(CurveAnchor[] shown)
+    // anchor's handle past the end of an open curve.
+    private List<(int Index, CurveHandleSide Side, CanvasPoint End)> HandlesShown(CurveAnchor[] shown, bool isClosed)
     {
         var handles = new List<(int, CurveHandleSide, CanvasPoint)>();
         for (var index = 0; index < _anchors.Count; index++)
@@ -503,7 +500,8 @@ public sealed class CurveTool : ITool
             foreach (var side in _sides)
             {
                 var end = anchor.HandleOn(side);
-                var isPastTheEnd = side == CurveHandleSide.In ? index == 0 : index == shown.Length - 1;
+                var isAtTheEnd = side == CurveHandleSide.In ? index == 0 : index == shown.Length - 1;
+                var isPastTheEnd = isAtTheEnd && !isClosed;
                 if (end == anchor.Position || (anchor.Kind == CurveAnchorKind.Smooth && isPastTheEnd))
                     continue;
 
@@ -514,8 +512,9 @@ public sealed class CurveTool : ITool
         return handles;
     }
 
-    // A marker on each anchor, the first one's showing that a click there closes the curve once there's one to close,
-    // and the handles, strong for the selected anchor and for the one the pointer is on.
+    // The curve's line, faded so the characters under it show; a marker on each anchor, the first one's showing that a
+    // click there closes the curve once there's one to close; and the handles, strong for the selected anchor and for
+    // the one the pointer is on.
     private ToolOverlay OverlayOf(Aim aim)
     {
         var pointedAt = aim.Target.Kind == TargetKind.NewAnchor ? -1 : aim.Target.Index;
@@ -525,18 +524,30 @@ public sealed class CurveTool : ITool
 
         if (_anchors.Count >= FewestAnchorsOfACurve)
         {
-            var isClosing = _press is null && aim.Target is { Kind: TargetKind.Anchor, Index: 0 };
             markers[0] = markers[0] with
             {
-                Kind = isClosing ? ToolMarkerKind.FinishUnderPointer : ToolMarkerKind.Finish
+                Kind = aim.IsClosing ? ToolMarkerKind.FinishUnderPointer : ToolMarkerKind.Finish
             };
         }
 
         var handles = new List<ToolHandle>();
-        foreach (var (index, _, end) in HandlesShown(aim.Shown))
+        foreach (var (index, _, end) in HandlesShown(aim.Shown, aim.IsClosing))
             handles.Add(new ToolHandle(aim.Shown[index].Position, end, index == _selected || index == pointedAt));
 
-        return new ToolOverlay(Caret: null, Markers: markers, Handles: handles);
+        return new ToolOverlay(Caret: null, Path: LineOf(aim), IsPathFaded: true, Markers: markers, Handles: handles);
+    }
+
+    // The points of the curve's line, back to the first when it's closed, or null for a curve of one anchor.
+    private static CanvasPoint[]? LineOf(Aim aim)
+    {
+        if (aim.Shown.Length < FewestAnchorsOfACurve)
+            return null;
+
+        var points = CurveShape.PathOf(aim.Shown, aim.IsClosing).Points;
+        if (aim.IsClosing)
+            return [.. points, points[0]];
+
+        return [.. points];
     }
 
     private void SetOverlay(ToolOverlay overlay)
@@ -566,9 +577,10 @@ public sealed class CurveTool : ITool
         CurveHandleSide Side = CurveHandleSide.Out,
         CanvasPoint Position = default);
 
-    // What a press would take hold of, and the anchors as they show, with their handles. Next is the anchor a click
-    // would place, which shows as the piece of curve to it.
-    private sealed record Aim(Target Target, CurveAnchor[] Shown, CurveAnchor? Next);
+    // What a press would take hold of, and the anchors as they show, with their handles: the placed ones, then the one
+    // a click would place, if it would. IsClosing is true when a click would close the curve instead, so it shows
+    // closed.
+    private sealed record Aim(Target Target, CurveAnchor[] Shown, bool IsClosing);
 
     // A press under way: what it holds, where the pointer was then, and whether it has moved it yet.
     private sealed class Press(Target target, CanvasPoint pressedAt)

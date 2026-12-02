@@ -156,6 +156,9 @@ public readonly record struct ToolPointerInput(
 /// <param name="Path">
 /// A line through these points, such as the path a lasso has drawn so far, or null for none. It isn't closed.
 /// </param>
+/// <param name="IsPathFaded">
+/// True to show the line faded, as over a curve being drawn, so the characters under it show through.
+/// </param>
 /// <param name="ShowsPathClosing">
 /// True to show faintly how the path would close: a line from its last point back to its first.
 /// </param>
@@ -166,6 +169,7 @@ public sealed record ToolOverlay(
     BrushFootprint? Footprint = null,
     SelectionPreview? SelectionPreview = null,
     IReadOnlyList<CanvasPoint>? Path = null,
+    bool IsPathFaded = false,
     bool ShowsPathClosing = false,
     IReadOnlyList<ToolMarker>? Markers = null,
     IReadOnlyList<ToolHandle>? Handles = null)

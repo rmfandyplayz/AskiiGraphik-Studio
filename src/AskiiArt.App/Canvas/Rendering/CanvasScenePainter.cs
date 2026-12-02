@@ -201,11 +201,13 @@ internal static class CanvasScenePainter
     }
 
     // The line in the selection outline's colours, a thin line along a backdrop three times as wide, so it shows on any
-    // art. A placeholder look (docs/TEMPORARY-UI.md).
+    // art. Faded, the two are drawn together first and faded as one, so the backdrop doesn't show through the line. A
+    // placeholder look (docs/TEMPORARY-UI.md).
     private static void DrawToolPath(SKCanvas canvas, SKPaint paint, CanvasScene scene)
     {
         var points = scene.ToolPath;
-        if (points.Count < 2)
+        var opacity = scene.IsToolPathFaded ? scene.Look.FadedPathOpacity : 1;
+        if (points.Count < 2 || opacity <= 0)
             return;
 
         using var path = new SKPath();
@@ -213,16 +215,28 @@ internal static class CanvasScenePainter
         for (var index = 1; index < points.Count; index++)
             path.LineTo((float)points[index].X, (float)points[index].Y);
 
+        var backdropThickness = scene.ToolPathThickness * 3;
+        if (scene.IsToolPathFaded)
+        {
+            var bounds = path.Bounds;
+            bounds.Inflate(backdropThickness, backdropThickness);
+            paint.Color = SelectionLook.Faded(SKColors.Black, opacity);
+            canvas.SaveLayer(bounds, paint);
+        }
+
         paint.Style = SKPaintStyle.Stroke;
         paint.IsAntialias = true;
         paint.StrokeJoin = SKStrokeJoin.Round;
         paint.StrokeCap = SKStrokeCap.Round;
-        paint.StrokeWidth = scene.ToolPathThickness * 3;
+        paint.StrokeWidth = backdropThickness;
         paint.Color = scene.Colors.SelectionBackdrop;
         canvas.DrawPath(path, paint);
         paint.StrokeWidth = scene.ToolPathThickness;
         paint.Color = scene.Colors.SelectionLine;
         canvas.DrawPath(path, paint);
+        if (scene.IsToolPathFaded)
+            canvas.Restore();
+
         UseFill(paint);
     }
 
