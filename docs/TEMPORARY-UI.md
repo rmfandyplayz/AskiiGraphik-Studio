@@ -498,6 +498,27 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | The curve's line shows over its characters in the lasso line's look, along the piece to the pointer too. Its constant 0.5 opacity is the owner's | `AppCanvasFadedPathOpacity` token, `Canvas/Rendering/CanvasScenePainter.cs` | 5.5b |
 | Pressing Enter or switching tools with the pointer on the first anchor leaves the curve open, though it shows closed then | `Core/Tools/Curves/CurveTool.cs` | 5.5b |
 
+### The Gradient tool (step 5.8a, ADR 0084)
+
+| Choice | Where | Step |
+|---|---|---|
+| A node is a ring in the tool line's colours, 6 logical pixels in radius, with a dot in it while the pointer is on it. The selected node is filled in | `AppCanvasNodeMarkerRadius` token, `Canvas/Rendering/CanvasScenePainter.cs` | 5.8a |
+| The line looks like the Polygonal Lasso's and isn't faded over the characters | `Canvas/Rendering/CanvasScenePainter.cs` | 5.8a |
+| The tool is named "Gradient", last in the Tools toolbar and the Tools menu. Its group's button has the same name until Fill joins it | `ToolGradient` in `Strings.resx`, `Core/Tools/BuiltInToolGroups.cs` | 5.8a |
+| The options are named "Text", "Text density", "Fade to" ("Art underneath" or "Empty") and "Ramp", and a node's are "Character" and "Density". Text starts on, Text density off and Fade to on "Art underneath" | `Strings.resx`, `Core/Tools/Gradients/GradientOptions.cs` | 5.8a |
+| Options that do nothing are left out: Fade to without Text density, and all but Text without Text. With Text off, Tool Options says "Turn on Text to draw a gradient" and nothing can be placed | `Core/Tools/Gradients/GradientOptions.cs` | 5.8a |
+| The first gradient goes from the ramp's darkest character to its lightest, and with Text density from its darkest to nothing. The last gradient's ends are kept apart for the two, and forgotten when the app closes or a gradient is thrown away | `Core/Tools/Gradients/LastGradientEnds.cs` | 5.8a |
+| After the first click, the gradient follows the pointer until the second, and does again once Undo has taken the second node away | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
+| A drag that places both nodes is one undo step, two clicks are two, and each drag of the Density slider is one. Changing the tool's own options, such as the ramp, is no step | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
+| End nodes go to cell middles, and Shift and Ctrl keep them in line as they do the Line tool's end. Middle nodes slide freely along the line and can pass each other | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
+| A node is grabbed, and the line clicked, from up to 8 logical pixels away, as the Polygonal Lasso's finishing marker is | `AppCanvasFinishMarkerRadius` token | 5.8a |
+| Delete removes the node under the pointer as Backspace does. Away from a node neither does anything, rather than empty the selected cells | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
+| With one node placed, Enter, Esc, switching tools or choosing another layer takes it away. With two, choosing another layer finishes the gradient | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
+| Two nodes whose characters are equally dark switch from one to the other halfway | `Core/Tools/Gradients/GradientSampler.cs` | 5.8a |
+| The gradient's characters take the FG and BG colours, and follow them as they change. With no BG colour, cells keep their own background | `Core/Tools/Gradients/GradientFill.cs` | 5.8a |
+| With no node selected, clicking a character in the Characters window switches to the Character Brush, which finishes the gradient | `Characters/CharactersPanelViewModel.cs` | 5.8a |
+| A node's characters go to Recent once the gradient is finished | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
+
 ## Ideas to revisit
 
 The owner's ideas, parked until the stage they belong to.

@@ -40,3 +40,5 @@ Updated 2026-11-20: a shape with no cells, such as one drawn off the canvas, no 
 Updated 2026-11-22: the canvas also reports Ctrl, or Cmd on macOS, through `ITool.ModifiersChanged`, for the Move tool's constraints (ADR 0069). Rectangle and Ellipse Select ignore it.
 
 Updated 2026-11-26: Undo (Ctrl+Z, Cmd+Z on macOS) while the Polygonal Lasso is drawing removes the last corner, as Backspace does, rather than undoing the last step (ADR 0083).
+
+Updated 2026-12-02: `IsShownAsButtons` is now `ChoiceToolOption.Look`, set to `Buttons` (ADR 0084).

@@ -130,6 +130,29 @@ public sealed class CellEditCommandTests
         Assert.Equal(["a·c"], TestCells.Read(layer));
     }
 
+    // Cells next to each other are reported as one run, so a run mustn't go on into the next row.
+    [Fact]
+    public void ApplyAndRevert_SayWhichCellsChanged()
+    {
+        var document = TestCells.CreateDocument(4, 3);
+        var layer = document.ActiveFrame.Layers[0];
+        var command = TestCommands.Paint(document, layer.Id, "~~ab", "cd~~", "~~~e");
+        var regions = new List<CellRect>();
+        document.Changed += (_, e) => regions.AddRange(Assert.Single(e.CellChanges).Regions);
+        CellRect[] expected = [new(2, 0, 2, 1), new(0, 1, 2, 1), new(3, 2, 1, 1)];
+
+        using (document.BeginChanges())
+            command.Apply(document);
+
+        Assert.Equal(expected, regions);
+
+        regions.Clear();
+        using (document.BeginChanges())
+            command.Revert(document);
+
+        Assert.Equal(expected, regions);
+    }
+
     [Fact]
     public void Apply_ToALayerThatNoLongerExists_ThrowsWithoutChangingAnything()
     {

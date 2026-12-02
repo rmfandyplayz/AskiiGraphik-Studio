@@ -16,7 +16,7 @@ public sealed class SelectionLookTests
         HatchBandWidth: 3, HatchSpeed: 0.6, SubtractHatchSpeed: 1,
         IntersectHatchSpeed: 0.4, HatchStepsPerPixel: 4, FaintOpacity: 0.3, VanishingOpacity: 0.1,
         LostHatchOpacity: 0.7, GridUnderHatchOpacity: 0.4, GridUnderLostHatchOpacity: 0.7, ClosingLineOpacity: 0.5,
-        CornerMarkerRadius: 3, FinishMarkerRadius: 8, CornerMarkerOpacity: 0.9);
+        CornerMarkerRadius: 3, FinishMarkerRadius: 8, CornerMarkerOpacity: 0.9, NodeMarkerRadius: 6);
 
     [AvaloniaFact]
     public void TheThemeTokens_GiveALookThatHatchesAndHasMarkers_InBothThemes()
@@ -27,6 +27,7 @@ public sealed class SelectionLookTests
 
             Assert.True(look.HatchBandWidth > 0);
             Assert.True(look.FinishMarkerRadius > look.CornerMarkerRadius);
+            Assert.True(look.NodeMarkerRadius > look.CornerMarkerRadius);
             Assert.InRange(look.FaintOpacity, 0.01, 0.99);
             Assert.InRange(look.VanishingOpacity, 0.01, look.FaintOpacity);
             Assert.InRange(look.OffCanvasOpacity, 0.01, 0.99);
@@ -51,7 +52,8 @@ public sealed class SelectionLookTests
         {
             HatchBandWidth = 6,
             CornerMarkerRadius = 6,
-            FinishMarkerRadius = 16
+            FinishMarkerRadius = 16,
+            NodeMarkerRadius = 12
         };
         Assert.Equal(expected, scaled);
     }

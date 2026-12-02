@@ -188,7 +188,16 @@ public enum ToolMarkerKind
     Finish,
 
     /// <summary>A finishing point with the pointer on it, so that a click now finishes the shape.</summary>
-    FinishUnderPointer
+    FinishUnderPointer,
+
+    /// <summary>A node of a gradient, which can be clicked and dragged.</summary>
+    Node,
+
+    /// <summary>A gradient's node with the pointer on it.</summary>
+    NodeUnderPointer,
+
+    /// <summary>The selected node of a gradient, whose options the Tool Options toolbar shows.</summary>
+    SelectedNode
 }
 
 /// <summary>
@@ -221,13 +230,19 @@ public readonly record struct ToolMarkerReach(double Across, double Down)
     /// <summary>
     /// True when <paramref name="point"/> is on a marker at <paramref name="marker"/>. With no reach, no point is.
     /// </summary>
-    public bool Covers(CanvasPoint marker, CanvasPoint point)
+    public bool Covers(CanvasPoint marker, CanvasPoint point) => DistanceSquared(marker, point) <= 1;
+
+    /// <summary>
+    /// How far <paramref name="point"/> is from a marker at <paramref name="marker"/> as it looks on screen, squared,
+    /// where 1 is the marker's edge. For finding the nearest of several.
+    /// </summary>
+    public double DistanceSquared(CanvasPoint marker, CanvasPoint point)
     {
         if (Across <= 0 || Down <= 0)
-            return false;
+            return double.PositiveInfinity;
 
         var across = (point.X - marker.X) / Across;
         var down = (point.Y - marker.Y) / Down;
-        return across * across + down * down <= 1;
+        return across * across + down * down;
     }
 }

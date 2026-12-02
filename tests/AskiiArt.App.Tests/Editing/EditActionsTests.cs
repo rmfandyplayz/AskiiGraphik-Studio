@@ -10,6 +10,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tools;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Text;
 using Avalonia.Input;
@@ -65,6 +66,34 @@ public sealed class EditActionsTests : IDisposable
         Assert.False(Redo.Command.CanExecute(null));
 
         lasso.KeyPressed(ToolKey.Escape, ToolModifiers.None);
+        Assert.True(Redo.Command.CanExecute(null));
+    }
+
+    // The Gradient tool takes Redo too, until it has nothing left to do again (ADR 0084).
+    [Fact]
+    public void Redo_IsTheToolsToo_WhileItTakesIt()
+    {
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        var gradient = (GradientTool)_canvas.ViewModel.ActiveTool;
+        var press = new ToolPointerInput(new CellPoint(0, 0), 0.5, 0.5, ToolModifiers.None);
+        gradient.PointerPressed(press);
+        gradient.PointerReleased(press with { Cell = new CellPoint(5, 0) });
+        Assert.True(Undo.Command.CanExecute(null));
+        Assert.False(Redo.Command.CanExecute(null));
+
+        Undo.Command.Execute(null);
+        Assert.False(gradient.IsEditing);
+        Assert.False(Undo.Command.CanExecute(null));
+        Assert.True(Redo.Command.CanExecute(null));
+
+        Redo.Command.Execute(null);
+        Assert.True(gradient.IsEditing);
+        Assert.Equal(1, _canvas.Session.History.UndoCount);
+        Assert.False(Redo.Command.CanExecute(null));
+
+        gradient.KeyPressed(ToolKey.Enter, ToolModifiers.None);
+        Undo.Command.Execute(null);
+        Assert.Equal(0, _canvas.Session.History.UndoCount);
         Assert.True(Redo.Command.CanExecute(null));
     }
 

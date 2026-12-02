@@ -9,9 +9,11 @@ using AskiiArt.App.ToolOptions;
 using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Ramps;
+using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Eraser;
 using AskiiArt.Core.Tools.Footprints;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.RampStrokes;
@@ -121,10 +123,10 @@ public sealed class ToolOptionsViewModelTests : IDisposable
     {
         _canvas.ViewModel.SelectTool(BrushTool.Id);
         Size.Value = 9;
-        var brushItems = _viewModel.Items;
+        var brushSize = Size;
 
         _canvas.ViewModel.SelectTool(EraserTool.Id);
-        Assert.NotSame(brushItems, _viewModel.Items);
+        Assert.NotSame(brushSize, Size);
         Assert.Equal(1, Size.Value);
 
         _canvas.ViewModel.SelectTool(BrushTool.Id);
@@ -135,14 +137,14 @@ public sealed class ToolOptionsViewModelTests : IDisposable
     public void ReplacingTheDocument_KeepsTheItems()
     {
         _canvas.ViewModel.SelectTool(BrushTool.Id);
-        var items = _viewModel.Items;
+        var items = _viewModel.Items.ToArray();
         var changes = new List<string?>();
         ((INotifyPropertyChanged)_viewModel).PropertyChanged += (_, e) => changes.Add(e.PropertyName);
 
         _canvas.ActiveDocument.Replace(new AskiiArt.Core.Editing.EditingSession(
             Document.Create(new CanvasSize(3, 3), "Layer", CharacterSet.Unicode)));
 
-        Assert.Same(items, _viewModel.Items);
+        Assert.Equal(items, _viewModel.Items);
         Assert.Empty(changes);
     }
 
@@ -233,16 +235,96 @@ public sealed class ToolOptionsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void TheFGAndBGBrushes_ShareTheirItems()
+    public void ToolsThatShareOptions_ShareTheirItems()
     {
         _canvas.ViewModel.SelectTool(ColorBrushTool.ForegroundId);
-        var items = _viewModel.Items;
+        var tip = _viewModel.Items.ToArray();
 
         _canvas.ViewModel.SelectTool(ColorBrushTool.BackgroundId);
-        Assert.Same(items, _viewModel.Items);
+        Assert.Equal(tip, _viewModel.Items);
 
         _canvas.ViewModel.SelectTool(BrushTool.Id);
-        Assert.NotSame(items, _viewModel.Items);
+        Assert.Equal(tip, _viewModel.Items.Take(3));
+        Assert.Equal(7, _viewModel.Items.Count);
+
+        _canvas.ViewModel.SelectTool(ColorBrushTool.ForegroundId);
+        Assert.Equal(tip, _viewModel.Items);
+    }
+
+    // The Gradient tool says which of its options count (ADR 0084).
+    [AvaloniaFact]
+    public void TheGradient_ShowsOnlyTheOptionsThatCount_AndTheOthersKeepTheirItems()
+    {
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        Assert.Equal(["Text", "Text density", "Ramp"], _viewModel.Items.Select(item => item.Name));
+        var text = Toggle("Text");
+        var density = Toggle("Text density");
+        var ramp = Choice("Ramp");
+
+        density.IsOn = true;
+        Assert.Equal(["Text", "Text density", "Fade to", "Ramp"], _viewModel.Items.Select(item => item.Name));
+        Assert.True(Choice("Fade to").IsDropDown);
+        Assert.Equal(["Art underneath", "Empty"], Choice("Fade to").Choices.Select(choice => choice.Name));
+        Assert.Same(density, Toggle("Text density"));
+        Assert.Same(ramp, Choice("Ramp"));
+        Assert.False(_viewModel.HasWarning);
+
+        text.IsOn = false;
+        Assert.Equal([text], _viewModel.Items);
+        Assert.Equal(Strings.ToolWarningGradientAppliesToNothing, _viewModel.Warning);
+    }
+
+    [AvaloniaFact]
+    public void TheGradientsRamp_IsNotTheBrushs()
+    {
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+
+        Choice("Ramp").SelectedChoice = Choice("Ramp").Choices[^1];
+
+        _canvas.ViewModel.SelectTool(BrushTool.Id);
+        Assert.Equal(Strings.RampStandard, Choice("Ramp").SelectedChoice?.Name);
+    }
+
+    [AvaloniaFact]
+    public void AGradientsSelectedNode_ShowsItsOwnOptions_UntilItIsDeselected()
+    {
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        _canvas.ToolSettings.For(GradientOptions.Group).Set(GradientOptions.Density, true);
+        var gradient = DrawGradient();
+        var toolItems = _viewModel.Items.ToArray();
+
+        ClickOn(gradient, new CellPoint(0, 0));
+        Assert.Equal(["Character", "Density"], _viewModel.Items.Select(item => item.Name));
+        var density = Assert.IsType<NumberToolOptionItem>(_viewModel.Items[1]);
+        Assert.Equal("100%", density.ValueText);
+
+        density.Value = 40;
+        density.Value = 30;
+        _viewModel.EndAdjustment();
+        density.Value = 20;
+
+        gradient.Undo();
+        Assert.Equal("30%", density.ValueText);
+        gradient.Undo();
+        Assert.Equal("100%", density.ValueText);
+
+        ClickOn(gradient, new CellPoint(3, 3));
+        Assert.Equal(toolItems.Select(item => item.Name), _viewModel.Items.Select(item => item.Name));
+    }
+
+    private static GradientTool ClickOn(GradientTool gradient, CellPoint cell)
+    {
+        var input = new ToolPointerInput(cell, 0.5, 0.5, ToolModifiers.None, MarkerReach: new(0.4, 0.4));
+        gradient.PointerPressed(input);
+        gradient.PointerReleased(input);
+        return gradient;
+    }
+
+    private GradientTool DrawGradient()
+    {
+        var gradient = (GradientTool)_canvas.ViewModel.ActiveTool;
+        ClickOn(gradient, new CellPoint(0, 0));
+        return ClickOn(gradient, new CellPoint(5, 0));
     }
 
     [AvaloniaFact]
@@ -479,6 +561,9 @@ public sealed class ToolOptionsViewModelTests : IDisposable
     }
 
     private NumberToolOptionItem Size => (NumberToolOptionItem)_viewModel.Items[0];
+
+    private ToggleToolOptionItem Toggle(string name) =>
+        _viewModel.Items.OfType<ToggleToolOptionItem>().Single(item => item.Name == name);
 
     private ChoiceToolOptionItem Choice(string name) =>
         _viewModel.Items.OfType<ChoiceToolOptionItem>().Single(item => item.Name == name);

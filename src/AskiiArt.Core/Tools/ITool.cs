@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.Core.Documents;
+using AskiiArt.Core.Tools.Options;
 
 namespace AskiiArt.Core.Tools;
 
@@ -60,6 +61,14 @@ public interface ITool
     /// <summary>The primary pointer button came up.</summary>
     void PointerReleased(ToolPointerInput input);
 
+    /// <summary>
+    /// The secondary pointer button went down (a right click). A tool whose points can be taken away with it, as the
+    /// Gradient tool's nodes can (ADR 0084), uses it.
+    /// </summary>
+    void SecondaryPressed(ToolPointerInput input)
+    {
+    }
+
     /// <summary>A key went down. Returns true when the tool used it.</summary>
     bool KeyPressed(ToolKey key, ToolModifiers modifiers);
 
@@ -86,14 +95,40 @@ public interface ITool
 
     /// <summary>
     /// True while Undo (Ctrl+Z, Cmd+Z on macOS) is the tool's rather than the history's, as it is while a shape is
-    /// built point by point: Undo then calls <see cref="Undo"/>, and Redo does nothing (ADR 0083). It changes only
-    /// along with <see cref="Overlay"/>, so <see cref="OverlayChanged"/> says when to look again.
+    /// built point by point: Undo then calls <see cref="Undo"/>, and Redo does nothing unless <see cref="TakesRedo"/>
+    /// (ADR 0083). <see cref="OverlayChanged"/> is raised when either changes, even if <see cref="Overlay"/> stays the
+    /// same.
     /// </summary>
     bool TakesUndo => false;
 
-    /// <summary>Undo while <see cref="TakesUndo"/>, which takes away the last point placed.</summary>
+    /// <summary>Undo while <see cref="TakesUndo"/>, which takes back the last thing done, such as a point placed.</summary>
     void Undo()
     {
+    }
+
+    /// <summary>
+    /// True while Redo is the tool's rather than the history's, calling <see cref="Redo"/>, as it is after
+    /// <see cref="Undo"/> took back something the tool can do again (ADR 0084).
+    /// </summary>
+    bool TakesRedo => false;
+
+    /// <summary>Redo while <see cref="TakesRedo"/>, which does again what the last <see cref="Undo"/> took back.</summary>
+    void Redo()
+    {
+    }
+
+    /// <summary>
+    /// The options the Tool Options toolbar shows now, in order, for a tool where that depends on what it's doing, as
+    /// the Gradient tool's do on its selected node (ADR 0084). Null for a tool that always shows its definition's
+    /// (<see cref="ToolDefinition.OptionGroups"/>).
+    /// </summary>
+    IReadOnlyList<ShownToolOption>? ShownOptions => null;
+
+    /// <summary>Raised when <see cref="ShownOptions"/> changes.</summary>
+    event EventHandler? ShownOptionsChanged
+    {
+        add { }
+        remove { }
     }
 
     /// <summary>Another tool is taking over. Ends any gesture in progress.</summary>

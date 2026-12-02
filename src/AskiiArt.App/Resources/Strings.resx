@@ -1109,7 +1109,7 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolOptionRamp" xml:space="preserve">
     <value>Ramp</value>
-    <comment>Tool Options toolbar: which ramp, from light to dark characters, the Brush paints with.</comment>
+    <comment>Tool Options toolbar: which ramp, from light to dark characters, the Brush paints with, or the Gradient tool goes through.</comment>
   </data>
   <data name="ToolOptionIntensity" xml:space="preserve">
     <value>Intensity</value>
@@ -1141,7 +1141,7 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolWarningRampDoesNotFit" xml:space="preserve">
     <value>This ramp needs a Unicode document</value>
-    <comment>Tool Options toolbar: the chosen ramp has characters an ASCII document can't hold, so the Brush won't paint and the Soft Eraser won't erase.</comment>
+    <comment>Tool Options toolbar: the chosen ramp has characters an ASCII document can't hold, so the Brush won't paint, the Soft Eraser won't erase and the Gradient tool draws nothing.</comment>
   </data>
   <data name="ToolWarningBoxLinesNeedUnicode" xml:space="preserve">
     <value>Box-drawing lines need a Unicode document, so they're drawn in Standard</value>
@@ -1333,7 +1333,7 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolOptionCharacter" xml:space="preserve">
     <value>Character</value>
-    <comment>Tool Options toolbar: the character the Character Brush paints, which the Line tool's Single character style draws with too. Clicking it opens the Characters window.</comment>
+    <comment>Tool Options toolbar: the character the Character Brush paints, which the Line tool's Single character style draws with too, or the selected node of a gradient. Clicking it opens the Characters window.</comment>
   </data>
   <data name="ToolWarningCharacterDoesNotFit" xml:space="preserve">
     <value>This character needs a Unicode document</value>
@@ -1634,5 +1634,41 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   <data name="UndoStepEllipse" xml:space="preserve">
     <value>Ellipse</value>
     <comment>History: an ellipse drawn with the Ellipse tool.</comment>
+  </data>
+  <data name="ToolGradient" xml:space="preserve">
+    <value>Gradient</value>
+    <comment>The Tools toolbar and the Tools menu: fills the selection, or the whole canvas, with a gradient of characters along a line. Key G.</comment>
+  </data>
+  <data name="UndoStepGradient" xml:space="preserve">
+    <value>Gradient</value>
+    <comment>History: a gradient drawn with the Gradient tool.</comment>
+  </data>
+  <data name="ToolOptionGradientText" xml:space="preserve">
+    <value>Text</value>
+    <comment>Tool Options toolbar: a button that stays down while the gradient puts characters in its cells.</comment>
+  </data>
+  <data name="ToolOptionGradientDensity" xml:space="preserve">
+    <value>Text density</value>
+    <comment>Tool Options toolbar: a button that stays down while the gradient's nodes say how strongly its characters show, as an opacity would. Shown only while Text is on.</comment>
+  </data>
+  <data name="ToolOptionGradientFadeTo" xml:space="preserve">
+    <value>Fade to</value>
+    <comment>Tool Options toolbar: a dropdown of what shows where the gradient's text density is low. Its choices are "Art underneath" and "Empty".</comment>
+  </data>
+  <data name="ToolOptionGradientFadeToArt" xml:space="preserve">
+    <value>Art underneath</value>
+    <comment>Tool Options toolbar, under "Fade to": a low density leaves the art that was there.</comment>
+  </data>
+  <data name="ToolOptionGradientFadeToEmpty" xml:space="preserve">
+    <value>Empty</value>
+    <comment>Tool Options toolbar, under "Fade to": a low density leaves empty cells, whatever was there.</comment>
+  </data>
+  <data name="ToolOptionGradientNodeDensity" xml:space="preserve">
+    <value>Density</value>
+    <comment>Tool Options toolbar, while a node of a gradient is selected: a slider for how strongly the gradient's characters show at it, from 0% to 100%.</comment>
+  </data>
+  <data name="ToolWarningGradientAppliesToNothing" xml:space="preserve">
+    <value>Turn on Text to draw a gradient</value>
+    <comment>Tool Options toolbar: the gradient has nothing to apply to, so the Gradient tool draws nothing.</comment>
   </data>
 </root>

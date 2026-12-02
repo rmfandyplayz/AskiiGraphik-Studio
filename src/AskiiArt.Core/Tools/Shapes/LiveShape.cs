@@ -42,7 +42,13 @@ internal sealed class LiveShape(EditingSession session, string stepNameKey)
     public void Show(ShapeCells cells)
     {
         ArgumentNullException.ThrowIfNull(cells);
-        if (cells.Build(stepNameKey) is not { } command)
+        Show(cells.Build(stepNameKey));
+    }
+
+    /// <summary>Draws with <paramref name="command"/>, unless it's null, as it is when no cell would change.</summary>
+    public void Show(CellEditCommand? command)
+    {
+        if (command is null)
             return;
 
         session.History.Execute(command);

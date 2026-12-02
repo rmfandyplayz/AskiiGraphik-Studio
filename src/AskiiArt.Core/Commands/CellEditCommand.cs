@@ -44,16 +44,28 @@ public sealed class CellEditCommand : IMergeableCommand
     public void Apply(Document document)
     {
         var layer = RequireLayer(document);
+        var changedRun = new ChangedRun(layer);
         foreach (var edit in _edits)
-            layer.SetCell(edit.Index, edit.After);
+        {
+            if (layer.SetCellUnreported(edit.Index, edit.After))
+                changedRun.Add(edit.Index);
+        }
+
+        changedRun.Report();
     }
 
     /// <inheritdoc/>
     public void Revert(Document document)
     {
         var layer = RequireLayer(document);
+        var changedRun = new ChangedRun(layer);
         foreach (var edit in _edits)
-            layer.SetCell(edit.Index, edit.Before);
+        {
+            if (layer.SetCellUnreported(edit.Index, edit.Before))
+                changedRun.Add(edit.Index);
+        }
+
+        changedRun.Report();
     }
 
     /// <summary>
@@ -95,5 +107,37 @@ public sealed class CellEditCommand : IMergeableCommand
             throw new InvalidOperationException($"The edits don't fit the layer's {layer.Size} grid.");
 
         return layer;
+    }
+
+    // Reports changed cells a run along a row at a time. An edit can change every cell of the canvas, as a gradient does
+    // each time it's redrawn, and reporting each on its own takes longer than changing it.
+    private struct ChangedRun(Layer layer)
+    {
+        private int _start;
+        private int _length;
+
+        // The cells come in the order of their indexes.
+        public void Add(int index)
+        {
+            var isNextInRow = index == _start + _length && index % layer.Size.Width != 0;
+            if (_length > 0 && isNextInRow)
+            {
+                _length++;
+                return;
+            }
+
+            Report();
+            _start = index;
+            _length = 1;
+        }
+
+        public readonly void Report()
+        {
+            if (_length == 0)
+                return;
+
+            var first = layer.PointAt(_start);
+            layer.ReportChangedCells(new CellRect(first.X, first.Y, _length, 1));
+        }
     }
 }

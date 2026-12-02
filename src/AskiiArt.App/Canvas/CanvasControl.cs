@@ -637,6 +637,17 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
             UpdateCursor();
             e.Handled = true;
         }
+        else if (point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonPressed)
+        {
+            // During a drag it would change what's being dragged.
+            if (!_isToolGestureActive &&
+                ToToolInput(ToDevicePixels(point.Position), e.KeyModifiers, PressureOf(e)) is { } secondaryInput)
+            {
+                Tool?.SecondaryPressed(secondaryInput);
+            }
+
+            e.Handled = true;
+        }
         else if (point.Properties.IsLeftButtonPressed && Tool is { } tool &&
                  ToToolInput(ToDevicePixels(point.Position), e.KeyModifiers, PressureOf(e), e.ClickCount) is { } input)
         {

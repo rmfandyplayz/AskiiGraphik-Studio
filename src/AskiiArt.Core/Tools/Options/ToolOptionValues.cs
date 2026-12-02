@@ -81,8 +81,17 @@ public sealed class ToolOptionValues
     /// </summary>
     public event EventHandler? ChoicesChanged;
 
+    /// <summary>
+    /// Raised when the user lets go of the control that was changing a value, such as a slider, so that the changes it
+    /// made can count as one (ADR 0084).
+    /// </summary>
+    public event EventHandler? AdjustmentEnded;
+
     /// <summary>The options these are the values of.</summary>
     public ToolOptionGroup Group { get; }
+
+    /// <summary>Says that the user let go of the control that was changing a value.</summary>
+    public void EndAdjustment() => AdjustmentEnded?.Invoke(this, EventArgs.Empty);
 
     /// <summary>The value of <paramref name="option"/>.</summary>
     /// <exception cref="ArgumentException"><paramref name="option"/> isn't one of the group's.</exception>

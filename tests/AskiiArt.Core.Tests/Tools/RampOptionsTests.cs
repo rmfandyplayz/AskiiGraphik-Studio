@@ -5,6 +5,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Options;
 using AskiiArt.Core.Tools.RampStrokes;
 
@@ -49,6 +50,18 @@ public sealed class RampOptionsTests
 
         Assert.False(source.FitsIn(ascii));
         Assert.Equal(RampOptions.RampDoesNotFitWarningKey, RampOptions.WarningFor(settings, ascii));
+    }
+
+    [Fact]
+    public void AnyGroupWithTheRampOption_CanChooseARamp_AndOthersCant()
+    {
+        var settings = new ToolSettings();
+        settings.For(GradientOptions.Group).Set(RampOptions.Ramp, BuiltInRamps.Blocks.Id);
+
+        Assert.Equal(BuiltInRamps.Blocks.Ramp, GradientOptions.RampIn(settings).Ramp);
+        Assert.Equal(BuiltInRamps.Standard.Ramp, RampOptions.SourceIn(settings).Ramp);
+        Assert.Throws<ArgumentException>(
+            () => new RampSource(settings.For(CharacterBrushOptions.Group), settings.Ramps));
     }
 
     [Fact]

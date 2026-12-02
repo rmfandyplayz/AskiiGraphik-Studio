@@ -5,6 +5,7 @@ using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Curves;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Moving;
@@ -36,7 +37,8 @@ public sealed class ToolRegistryTests
         LineTool.Definition,
         CurveTool.Definition,
         BoxShapeTool.RectangleDefinition,
-        BoxShapeTool.EllipseDefinition
+        BoxShapeTool.EllipseDefinition,
+        GradientTool.Definition
     ];
 
     [Fact]
@@ -44,7 +46,7 @@ public sealed class ToolRegistryTests
     {
         var registry = new ToolRegistry(_builtInTools, BuiltInToolGroups.All);
 
-        Assert.Equal(["", "V", "M", "T", "B", "E", "U"],
+        Assert.Equal(["", "V", "M", "T", "B", "E", "U", "G"],
             registry.Groups.Select(group => group.ShortcutLetter.ToString()));
         Assert.Equal([MoveTool.Id], registry.GroupOf(MoveTool.Id).ToolIds);
         Assert.Equal(
@@ -61,6 +63,7 @@ public sealed class ToolRegistryTests
         Assert.Equal(
             [LineTool.Id, CurveTool.Id, BoxShapeTool.RectangleId, BoxShapeTool.EllipseId],
             registry.GroupOf(BoxShapeTool.EllipseId).ToolIds);
+        Assert.Equal([GradientTool.Id], registry.GroupOf(GradientTool.Id).ToolIds);
     }
 
     [Fact]

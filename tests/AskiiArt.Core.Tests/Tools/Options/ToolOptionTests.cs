@@ -104,6 +104,19 @@ public sealed class ToolOptionTests
     }
 
     [Fact]
+    public void LettingGoOfAControl_IsSaid_ThoughNoValueChanges()
+    {
+        var values = new ToolOptionValues(_group);
+        var (changes, adjustments) = (0, 0);
+        values.Changed += (_, _) => changes++;
+        values.AdjustmentEnded += (_, _) => adjustments++;
+
+        values.EndAdjustment();
+
+        Assert.Equal((0, 1), (changes, adjustments));
+    }
+
+    [Fact]
     public void AnOptionFromAnotherGroup_IsRejected_EvenWithTheSameId()
     {
         var values = new ToolOptionValues(_group);
