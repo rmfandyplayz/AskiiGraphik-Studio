@@ -140,6 +140,7 @@ internal static class AppServices
         {
             var docking = provider.GetRequiredService<ShellDocking>();
             return new ToolOptionsViewModel(provider.GetRequiredService<CanvasViewModel>(),
+                provider.GetRequiredService<PaintColorsViewModel>(),
                 () => docking.ShowWindow(ShellDockingIds.CharactersPanel));
         });
         services.AddSingleton<RememberedToolState>();

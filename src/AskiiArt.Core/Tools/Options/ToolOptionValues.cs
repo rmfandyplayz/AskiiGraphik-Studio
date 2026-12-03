@@ -3,6 +3,8 @@
 
 using System.Text;
 using System.Text.Json.Nodes;
+using AskiiArt.Core.Documents;
+using AskiiArt.Core.Formats;
 
 namespace AskiiArt.Core.Tools.Options;
 
@@ -16,6 +18,7 @@ public sealed class ToolOptionValues
     private readonly Dictionary<string, string> _choices = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Rune> _glyphs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> _toggles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CellColor> _colors = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IToolOptionChoiceSource> _moreChoices = new(StringComparer.Ordinal);
 
     /// <summary>Creates values for <paramref name="group"/>, each at its default, with only the options' own choices.
@@ -61,6 +64,9 @@ public sealed class ToolOptionValues
                     break;
                 case ToggleToolOption toggle:
                     _toggles.Add(toggle.Id, toggle.DefaultValue);
+                    break;
+                case ColorToolOption color:
+                    _colors.Add(color.Id, color.DefaultValue);
                     break;
                 default:
                     throw new ArgumentException($"'{option.Id}' is an unknown kind of option.", nameof(group));
@@ -123,6 +129,26 @@ public sealed class ToolOptionValues
     {
         ThrowIfNotInGroup(option);
         return _toggles[option.Id];
+    }
+
+    /// <summary>The colour of <paramref name="option"/>, as chosen, whatever the document can hold.</summary>
+    /// <exception cref="ArgumentException"><paramref name="option"/> isn't one of the group's.</exception>
+    public CellColor Get(ColorToolOption option)
+    {
+        ThrowIfNotInGroup(option);
+        return _colors[option.Id];
+    }
+
+    /// <summary>Sets <paramref name="option"/> to <paramref name="value"/>.</summary>
+    /// <exception cref="ArgumentException"><paramref name="option"/> isn't one of the group's.</exception>
+    public void Set(ColorToolOption option, CellColor value)
+    {
+        ThrowIfNotInGroup(option);
+        if (_colors[option.Id] == value)
+            return;
+
+        _colors[option.Id] = value;
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Turns <paramref name="option"/> on or off.</summary>
@@ -217,8 +243,9 @@ public sealed class ToolOptionValues
     }
 
     /// <summary>
-    /// The values as JSON, an object with a property for each option: a number for a number, a string for a choice or
-    /// a character, and true or false for a toggle. <see cref="ToolSettings"/> saves these.
+    /// The values as JSON, an object with a property for each option: a number for a number, a string for a choice, a
+    /// character or a colour (<see cref="CellColorText"/>'s, or an empty one for none), and true or false for a toggle.
+    /// <see cref="ToolSettings"/> saves these.
     /// </summary>
     internal JsonObject ToJson()
     {
@@ -231,6 +258,7 @@ public sealed class ToolOptionValues
                 ChoiceToolOption choice => JsonValue.Create(_choices[choice.Id]),
                 GlyphToolOption glyph => JsonValue.Create(_glyphs[glyph.Id].ToString()),
                 ToggleToolOption toggle => JsonValue.Create(_toggles[toggle.Id]),
+                ColorToolOption color => JsonValue.Create(CellColorText.Write(_colors[color.Id]) ?? string.Empty),
                 _ => null
             };
         }
@@ -265,8 +293,20 @@ public sealed class ToolOptionValues
                 case ToggleToolOption toggle when saved.TryGetValue(out bool isOn):
                     Set(toggle, isOn);
                     break;
+                case ColorToolOption color when saved.TryGetValue(out string? text) && ColorIn(text) is { } value:
+                    Set(color, value);
+                    break;
             }
         }
+    }
+
+    // The colour that text stands for, none when it's empty, or null when it isn't a colour.
+    private static CellColor? ColorIn(string? text)
+    {
+        if (text is null)
+            return null;
+
+        return text.Length == 0 ? CellColor.Unset : CellColorText.Parse(text);
     }
 
     // The one character in text, or null when there's more or less than one.

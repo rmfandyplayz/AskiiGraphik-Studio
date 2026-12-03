@@ -2,6 +2,8 @@
 // Written with Claude Code (Anthropic).
 
 using System.Text;
+using AskiiArt.Core.Documents;
+using AskiiArt.Core.Formats;
 using AskiiArt.Core.Tools.Options;
 
 namespace AskiiArt.Core.Tests.Tools.Options;
@@ -351,6 +353,44 @@ public sealed class ToolOptionTests
         restored.Restore(settings.ToJson());
 
         Assert.Equal(expected, restored.For(group).Get(toggle));
+    }
+
+    [Fact]
+    public void AColor_StartsAtItsDefault_AndRaisesChangedOnlyWhenItChanges()
+    {
+        var plain = new ColorToolOption("plain", "Plain");
+        var color = new ColorToolOption("color", "Color", TestCells.Ansi(AnsiColor.Red));
+        var values = new ToolOptionValues(new ToolOptionGroup("test.colors", [plain, color]));
+        var changes = 0;
+        values.Changed += (_, _) => changes++;
+
+        Assert.True(values.Get(plain).IsUnset);
+        values.Set(color, TestCells.Ansi(AnsiColor.Red));
+        Assert.Equal(0, changes);
+
+        values.Set(color, TestCells.Rgb(1, 2, 3));
+        Assert.Equal(TestCells.Rgb(1, 2, 3), values.Get(color));
+        Assert.Equal(1, changes);
+    }
+
+    [Theory]
+    [InlineData("\"#0a0b0c\"", "#0a0b0c")]
+    [InlineData("\"brightBlue\"", "brightBlue")]
+    [InlineData("\"\"", null)]
+    [InlineData("\"chartreuse\"", "red")]
+    [InlineData("7", "red")]
+    public void AColor_IsSavedAndRestored_AndAValueThatIsntOneIsIgnored(string saved, string? expected)
+    {
+        var color = new ColorToolOption("color", "Color", TestCells.Ansi(AnsiColor.Red));
+        var group = new ToolOptionGroup("test.colors", [color]);
+        var settings = new ToolSettings();
+
+        settings.Restore("{\"test.colors\": {\"color\": " + saved + "}}");
+        settings.For(group);
+        var restored = new ToolSettings();
+        restored.Restore(settings.ToJson());
+
+        Assert.Equal(expected, CellColorText.Write(restored.For(group).Get(color)));
     }
 
     private static (ToolOptionValues Values, ChoiceToolOption Option, FakeChoiceSource Source) ValuesWithASource()

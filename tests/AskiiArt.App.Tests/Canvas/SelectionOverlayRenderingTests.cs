@@ -446,6 +446,31 @@ public sealed class SelectionOverlayRenderingTests : IDisposable
         Assert.Equal(SKColors.White, withoutALook.GetPixel(x, y));
     }
 
+    // A gradient's midpoints (ADR 0085): diamonds, so their corners reach out sideways and their sides don't reach as far
+    // at a slant. They're filled in while the pointer is on them.
+    [Theory]
+    [InlineData(ToolMarkerKind.Midpoint, false)]
+    [InlineData(ToolMarkerKind.MidpointUnderPointer, true)]
+    public void AMidpointsMarker_IsADiamond_FilledInUnderThePointer(ToolMarkerKind kind, bool isFilled)
+    {
+        var viewport = CreateViewport();
+        var at = new CanvasPoint(2, 1);
+        var look = _look with { MidpointMarkerRadius = 8 };
+        ToolMarker[] markers = [new(at, kind)];
+
+        using var drawn = Paint(viewport, new CanvasOverlays(false, null, SelectionThickness: 2, ToolMarkers: markers,
+            Look: look));
+        using var withoutALook = Paint(viewport, new CanvasOverlays(false, null, ToolMarkers: markers));
+
+        var centre = DevicePoint(viewport, at);
+        var (x, y) = ((int)centre.X, (int)centre.Y);
+        Assert.Equal(isFilled ? SKColors.Black : SKColors.Yellow, drawn.GetPixel(x, y));
+        Assert.Equal(SKColors.Black, drawn.GetPixel(x + 9, y));
+        Assert.Equal(SKColors.Yellow, drawn.GetPixel(x + 12, y));
+        Assert.Equal(SKColors.White, drawn.GetPixel(x + 9, y + 9));
+        Assert.Equal(SKColors.White, withoutALook.GetPixel(x, y));
+    }
+
     // The line over a curve being drawn (ADR 0083): its thin line and its backdrop fade as one.
     [Fact]
     public void AFadedToolPath_ShowsTheArtThroughIt()

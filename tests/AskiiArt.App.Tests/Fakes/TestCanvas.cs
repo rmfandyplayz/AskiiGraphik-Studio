@@ -112,7 +112,8 @@ internal sealed class TestCanvas : IDisposable
     public PaintColorsViewModel CreatePaintColorsViewModel() => new(Colors, ActiveDocument);
 
     /// <summary>What the Tool Options toolbar shows, for this canvas's chosen tool.</summary>
-    public ToolOptionsViewModel CreateToolOptionsViewModel() => new(ViewModel);
+    public ToolOptionsViewModel CreateToolOptionsViewModel() =>
+        new(ViewModel, CreatePaintColorsViewModel());
 
     /// <summary>
     /// What the Ramps window shows, for this canvas's ramps, measuring glyphs in its document's font as the app does.

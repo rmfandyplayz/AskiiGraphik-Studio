@@ -6,6 +6,7 @@ using AskiiArt.App.Canvas;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
+using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Gradients;
 using Avalonia;
 using Avalonia.Controls;
@@ -17,8 +18,8 @@ using Avalonia.Threading;
 namespace AskiiArt.App.Tests.Canvas;
 
 /// <summary>
-/// The Gradient tool through the real canvas view (ADR 0084): its letter key, placing a gradient with the pointer, and
-/// taking a node away with a right click or Backspace.
+/// The Gradient tool through the real canvas view (ADR 0084): its letter key, placing a gradient with the pointer,
+/// taking a node away with a right click or Backspace, and placing a midpoint with Ctrl, or Cmd on a Mac (ADR 0085).
 /// </summary>
 public sealed class GradientCanvasTests : IDisposable
 {
@@ -118,6 +119,24 @@ public sealed class GradientCanvasTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void ACtrlClickOnTheLine_PlacesAMidpoint_AndARightClickRemovesIt()
+    {
+        PlaceGradient();
+        var middle = Layer.GetCell(_middle);
+        var place = new CellPoint(11, 1);
+
+        Click(place, MouseButton.Left, RawInputModifiers.Control);
+        Assert.Equal([ToolMarkerKind.MidpointUnderPointer, ToolMarkerKind.Node, ToolMarkerKind.Node],
+            _canvas.ViewModel.ActiveTool.Overlay.Markers!.Select(marker => marker.Kind));
+        Assert.Equal(middle.Glyph, Layer.GetCell(place).Glyph);
+        Assert.NotEqual(middle.Glyph, Layer.GetCell(_middle).Glyph);
+
+        Click(place, MouseButton.Right);
+        Assert.Equal(2, NodeCount);
+        Assert.Equal(middle.Glyph, Layer.GetCell(_middle).Glyph);
+    }
+
+    [AvaloniaFact]
     public void ARightClickDuringADrag_ChangesNothing()
     {
         PlaceGradient();
@@ -154,11 +173,11 @@ public sealed class GradientCanvasTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    private void Click(CellPoint cell, MouseButton button)
+    private void Click(CellPoint cell, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
     {
-        _window.MouseMove(CentreOf(cell));
-        _window.MouseDown(CentreOf(cell), button);
-        _window.MouseUp(CentreOf(cell), button);
+        _window.MouseMove(CentreOf(cell), modifiers);
+        _window.MouseDown(CentreOf(cell), button, modifiers);
+        _window.MouseUp(CentreOf(cell), button, modifiers);
         Dispatcher.UIThread.RunJobs();
     }
 

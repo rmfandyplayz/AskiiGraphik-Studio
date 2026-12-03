@@ -5,8 +5,12 @@ using AskiiArt.App.Painting;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools;
+using AskiiArt.Core.Tools.Options;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -73,6 +77,42 @@ public sealed class ColorsToolbarTests : IDisposable
         Assert.Equal(_viewModel.BackgroundBrush, background.Fill);
     }
 
+    // Such as a gradient node's colour (ADR 0085).
+    [AvaloniaFact]
+    public void WhileTheWindowsChangeAToolsColor_TheChosenSwatchIsDarkened_UntilItsClicked()
+    {
+        var option = new ColorToolOption("color", "Color");
+        var values = new ToolOptionValues(new ToolOptionGroup("test.colors", [option]));
+
+        _canvas.Colors.OptionTarget = new ColorOptionTarget(values, option);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Button(_toolbar, "ForegroundButton").IsChecked);
+        Assert.True(Swatch(_toolbar, "ForegroundButton").IsDarkened);
+        Assert.False(Swatch(_toolbar, "BackgroundButton").IsDarkened);
+
+        Click(Button(_toolbar, "ForegroundButton"));
+
+        Assert.Null(_canvas.Colors.OptionTarget);
+        Assert.True(Button(_toolbar, "ForegroundButton").IsChecked);
+        Assert.False(Swatch(_toolbar, "ForegroundButton").IsDarkened);
+    }
+
+    [AvaloniaFact]
+    public void ClickingTheOtherSwatch_AlsoTakesTheWindowsBack()
+    {
+        var option = new ColorToolOption("color", "Color");
+        var values = new ToolOptionValues(new ToolOptionGroup("test.colors", [option]));
+        _canvas.Colors.OptionTarget = new ColorOptionTarget(values, option);
+        Dispatcher.UIThread.RunJobs();
+
+        Click(Button(_toolbar, "BackgroundButton"));
+
+        Assert.Null(_canvas.Colors.OptionTarget);
+        Assert.Equal(PaintColorTarget.Background, _viewModel.Target);
+        Assert.False(Swatch(_toolbar, "BackgroundButton").IsDarkened);
+    }
+
     [AvaloniaFact]
     public void TheSwatches_NeverTakeTheKeyboard()
     {
@@ -89,6 +129,14 @@ public sealed class ColorsToolbarTests : IDisposable
         var foreground = Button(_toolbar, "ForegroundButton").Bounds;
         var background = Button(_toolbar, "BackgroundButton").Bounds;
         Assert.True(background.Top > foreground.Bottom);
+    }
+
+    private void Click(Control control)
+    {
+        var centre = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), _window);
+        _window.MouseDown(centre!.Value, MouseButton.Left);
+        _window.MouseUp(centre.Value, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static RadioButton Button(ColorsToolbar toolbar, string name) =>

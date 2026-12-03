@@ -16,8 +16,11 @@ public sealed class GradientFillTests
     private static readonly CellColor _blue = TestCells.Ansi(AnsiColor.Blue);
     private static readonly CellColor _green = TestCells.Ansi(AnsiColor.Green);
 
-    private static readonly GradientLook _plain = new(BuiltInRamps.Standard.Ramp, AppliesDensity: false,
-        FadesToEmpty: false, CellColor.Unset, CellColor.Unset, CellWidthToHeight: 0.5);
+    private static readonly GradientLook _plain = new(BuiltInRamps.Standard.Ramp,
+        new GradientParts(Text: true, Density: false, Foreground: false, Background: false), FadesToEmpty: false,
+        DithersAnsi: true, ColorMode.Ansi, CellColor.Unset, CellColor.Unset, CellWidthToHeight: 0.5);
+
+    private static readonly GradientLook _withDensity = _plain with { Parts = _plain.Parts with { Density = true } };
 
     private readonly EditingSession _session =
         new(Document.Create(new CanvasSize(12, 2), "Layer", colorMode: ColorMode.Ansi));
@@ -71,7 +74,7 @@ public sealed class GradientFillTests
     [Fact]
     public void OverEmptyCells_ALowDensity_FadesThroughTheRamp_ToEmpty()
     {
-        Draw(GradientEnds.FadeOut, _plain with { AppliesDensity = true });
+        Draw(GradientEnds.FadeOut, _withDensity);
 
         Assert.Equal("@@%#*+-:.···", TestCells.Read(Layer)[0]);
     }
@@ -84,7 +87,7 @@ public sealed class GradientFillTests
         for (var x = 0; x < Layer.Size.Width; x++)
             Layer.SetCell(new CellPoint(x, 0), art);
 
-        Draw(GradientEnds.FadeOut, _plain with { AppliesDensity = true, Foreground = _red });
+        Draw(GradientEnds.FadeOut, _withDensity with { Foreground = _red });
 
         Assert.Equal("@@@%%%##AAAA", TestCells.Read(Layer)[0]);
         Assert.Equal(art, Layer.GetCell(new CellPoint(8, 0)));
@@ -96,7 +99,7 @@ public sealed class GradientFillTests
         for (var x = 0; x < Layer.Size.Width; x++)
             Layer.SetCell(new CellPoint(x, 0), TestCells.Glyph('A', _green, _blue));
 
-        Draw(GradientEnds.FadeOut, _plain with { AppliesDensity = true, FadesToEmpty = true });
+        Draw(GradientEnds.FadeOut, _withDensity with { FadesToEmpty = true });
 
         Assert.Equal("@@%#*+-:.···", TestCells.Read(Layer)[0]);
         Assert.Equal(_blue, Layer.GetCell(new CellPoint(11, 0)).Background);
@@ -110,8 +113,8 @@ public sealed class GradientFillTests
         for (var x = 0; x < Layer.Size.Width; x++)
             Layer.SetCell(new CellPoint(x, 0), art);
 
-        var hash = GradientInk.Of(new('#'));
-        Draw(new GradientEnds(hash, hash, EndDensity: 0), _plain with { AppliesDensity = true, Foreground = _red });
+        var hash = new GradientNodeValues(GradientInk.Of(new('#')));
+        Draw(new GradientEnds(hash, hash with { Density = 0 }), _withDensity with { Foreground = _red });
 
         Assert.Equal(_red, Layer.GetCell(new CellPoint(5, 0)).Foreground);
         Assert.Equal(art, Layer.GetCell(new CellPoint(6, 0)));

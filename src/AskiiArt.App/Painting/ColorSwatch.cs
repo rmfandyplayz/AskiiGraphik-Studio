@@ -10,7 +10,8 @@ using Path = Avalonia.Controls.Shapes.Path;
 namespace AskiiArt.App.Painting;
 
 /// <summary>
-/// A small square showing a colour, or a diagonal slash when there's no colour (None). Placeholder look.
+/// A small square showing a colour, or a diagonal slash when there's no colour (None). It can be darkened, for a colour
+/// that something else stands in for at the moment. Placeholder look.
 /// </summary>
 internal sealed class ColorSwatch : Border
 {
@@ -18,7 +19,12 @@ internal sealed class ColorSwatch : Border
     public static readonly StyledProperty<IBrush?> FillProperty =
         AvaloniaProperty.Register<ColorSwatch, IBrush?>(nameof(Fill));
 
+    /// <summary>Whether it's darkened.</summary>
+    public static readonly StyledProperty<bool> IsDarkenedProperty =
+        AvaloniaProperty.Register<ColorSwatch, bool>(nameof(IsDarkened));
+
     private readonly Path _noneSlash = new() { Stretch = Stretch.Fill, IsHitTestVisible = false };
+    private readonly Border _shade = new() { IsVisible = false, IsHitTestVisible = false };
 
     public ColorSwatch()
     {
@@ -29,7 +35,8 @@ internal sealed class ColorSwatch : Border
         _noneSlash.Bind(Path.DataProperty, _noneSlash.GetResourceObservable("AppColorNoneSlashGeometry"));
         _noneSlash.Bind(Shape.StrokeProperty, _noneSlash.GetResourceObservable("AppColorNoneSlashBrush"));
         _noneSlash.Bind(Shape.StrokeThicknessProperty, _noneSlash.GetResourceObservable("AppColorNoneSlashThickness"));
-        Child = _noneSlash;
+        _shade.Bind(BackgroundProperty, _shade.GetResourceObservable("AppColorSwatchShadeBrush"));
+        Child = new Panel { Children = { _noneSlash, _shade } };
         ShowFill();
     }
 
@@ -40,6 +47,13 @@ internal sealed class ColorSwatch : Border
         set => SetValue(FillProperty, value);
     }
 
+    /// <inheritdoc cref="IsDarkenedProperty"/>
+    public bool IsDarkened
+    {
+        get => GetValue(IsDarkenedProperty);
+        set => SetValue(IsDarkenedProperty, value);
+    }
+
     /// <summary>True while the slash for None shows.</summary>
     public bool IsShowingNone => _noneSlash.IsVisible;
 
@@ -48,6 +62,8 @@ internal sealed class ColorSwatch : Border
         base.OnPropertyChanged(change);
         if (change.Property == FillProperty)
             ShowFill();
+        else if (change.Property == IsDarkenedProperty)
+            _shade.IsVisible = IsDarkened;
     }
 
     private void ShowFill()

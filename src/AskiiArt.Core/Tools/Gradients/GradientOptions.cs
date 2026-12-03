@@ -9,13 +9,21 @@ using AskiiArt.Core.Tools.RampStrokes;
 namespace AskiiArt.Core.Tools.Gradients;
 
 /// <summary>
-/// The Gradient tool's options (ADR 0084): what a gradient applies to and how, and the selected node's own. The tool
-/// shows only those that count at the moment (<see cref="ITool.ShownOptions"/>).
+/// The Gradient tool's options (ADRs 0084 and 0085): what a gradient applies to and how, and the selected node's own.
+/// The tool shows only those that count at the moment (<see cref="ITool.ShownOptions"/>). Colours count only in a
+/// document that has them.
 /// </summary>
 public static class GradientOptions
 {
-    /// <summary>The App's resource key for the warning shown while the gradient applies to nothing.</summary>
+    /// <summary>
+    /// The App's resource key for the warning shown while the gradient applies to nothing, in a document with colours.
+    /// </summary>
     public const string AppliesToNothingWarningKey = "ToolWarningGradientAppliesToNothing";
+
+    /// <summary>
+    /// The App's resource key for that warning in a monochrome document, where only text is left to apply to.
+    /// </summary>
+    public const string NeedsTextWarningKey = "ToolWarningGradientNeedsText";
 
     private const string FadesToArtValue = "art";
     private const string FadesToEmptyValue = "empty";
@@ -26,6 +34,17 @@ public static class GradientOptions
     /// <summary>Whether the nodes say how strongly the characters show, from none of them to all. Only with text.
     /// </summary>
     public static ToggleToolOption Density { get; } = new("density", "ToolOptionGradientDensity", false);
+
+    /// <summary>Whether the gradient gives the text its colours, its own characters and the art's.</summary>
+    public static ToggleToolOption Foreground { get; } = new("foreground", "ToolOptionGradientForeground", false);
+
+    /// <summary>Whether the gradient gives the cells its background colours.</summary>
+    public static ToggleToolOption Background { get; } = new("background", "ToolOptionGradientBackground", false);
+
+    /// <summary>
+    /// Whether an ANSI document's colours are mixed cell by cell from one node to the next, rather than change halfway.
+    /// </summary>
+    public static ToggleToolOption Dither { get; } = new("dither", "ToolOptionGradientDither", true);
 
     /// <summary>What a low density fades to.</summary>
     public static ChoiceToolOption FadeTo { get; } = new("fadeTo", "ToolOptionGradientFadeTo",
@@ -43,7 +62,7 @@ public static class GradientOptions
     /// than the Brush.
     /// </summary>
     public static ToolOptionGroup Group { get; } =
-        new("askiiart.gradient", [Text, Density, FadeTo, RampOptions.Ramp]);
+        new("askiiart.gradient", [Text, Density, Foreground, Background, FadeTo, RampOptions.Ramp, Dither]);
 
     /// <summary>The selected node's character.</summary>
     public static GlyphToolOption NodeCharacter { get; } = new("character", "ToolOptionCharacter", new Rune('@'));
@@ -54,17 +73,30 @@ public static class GradientOptions
         Unit = ToolOptionUnit.Percent
     };
 
+    /// <summary>The selected node's text colour.</summary>
+    public static ColorToolOption NodeForeground { get; } = new("foreground", "ToolOptionGradientForeground");
+
+    /// <summary>The selected node's background colour.</summary>
+    public static ColorToolOption NodeBackground { get; } = new("background", "ToolOptionGradientBackground");
+
     /// <summary>
     /// The selected node's options. The tool fills their values in from the node, so unlike other groups' they're never
     /// saved.
     /// </summary>
-    public static ToolOptionGroup NodeGroup { get; } = new("askiiart.gradient.node", [NodeCharacter, NodeDensity]);
+    public static ToolOptionGroup NodeGroup { get; } =
+        new("askiiart.gradient.node", [NodeCharacter, NodeDensity, NodeForeground, NodeBackground]);
 
-    /// <summary>Whether <paramref name="values"/> say the nodes' densities count.</summary>
-    public static bool AppliesDensity(ToolOptionValues values)
+    /// <summary>
+    /// What <paramref name="values"/> say the gradient applies to, in a document in <paramref name="colorMode"/>.
+    /// </summary>
+    public static GradientParts PartsIn(ToolOptionValues values, ColorMode colorMode)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return values.Get(Text) && values.Get(Density);
+
+        var hasColors = colorMode != ColorMode.Monochrome;
+        var text = values.Get(Text);
+        return new GradientParts(text, text && values.Get(Density), hasColors && values.Get(Foreground),
+            hasColors && values.Get(Background));
     }
 
     /// <summary>Whether <paramref name="values"/> say a low density fades to empty cells.</summary>
@@ -88,23 +120,54 @@ public static class GradientOptions
     public static string? WarningFor(ToolSettings settings, Document document)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (!settings.For(Group).Get(Text))
-            return AppliesToNothingWarningKey;
+        ArgumentNullException.ThrowIfNull(document);
 
-        return RampIn(settings).FitsIn(document) ? null : RampOptions.RampDoesNotFitWarningKey;
+        var parts = PartsIn(settings.For(Group), document.ColorMode);
+        if (parts.IsNone)
+            return document.ColorMode == ColorMode.Monochrome ? NeedsTextWarningKey : AppliesToNothingWarningKey;
+
+        return parts.Text && !RampIn(settings).FitsIn(document) ? RampOptions.RampDoesNotFitWarningKey : null;
     }
 
-    /// <summary>The options that count while no node is selected, in the order they're shown.</summary>
-    internal static IEnumerable<ToolOption> ShownFor(ToolOptionValues values)
+    /// <summary>
+    /// The options that count while no node is selected, in the order they're shown: what the gradient applies to first,
+    /// then how.
+    /// </summary>
+    internal static IEnumerable<ToolOption> ShownFor(GradientParts parts, ColorMode colorMode)
     {
         yield return Text;
-        if (!values.Get(Text))
-            yield break;
+        if (parts.Text)
+            yield return Density;
 
-        yield return Density;
-        if (values.Get(Density))
+        if (colorMode != ColorMode.Monochrome)
+        {
+            yield return Foreground;
+            yield return Background;
+        }
+
+        if (parts.Density)
             yield return FadeTo;
 
-        yield return RampOptions.Ramp;
+        if (parts.Text)
+            yield return RampOptions.Ramp;
+
+        if (colorMode == ColorMode.Ansi && (parts.Foreground || parts.Background))
+            yield return Dither;
+    }
+
+    /// <summary>The selected node's options that count, in the order they're shown.</summary>
+    internal static IEnumerable<ToolOption> ShownForNode(GradientParts parts)
+    {
+        if (parts.Text)
+            yield return NodeCharacter;
+
+        if (parts.Density)
+            yield return NodeDensity;
+
+        if (parts.Foreground)
+            yield return NodeForeground;
+
+        if (parts.Background)
+            yield return NodeBackground;
     }
 }

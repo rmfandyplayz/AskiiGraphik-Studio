@@ -193,6 +193,12 @@ public enum ToolMarkerKind
     /// <summary>A node of a gradient, which can be clicked and dragged.</summary>
     Node,
 
+    /// <summary>A gradient's midpoint, which says where it's halfway between two nodes, and can be dragged.</summary>
+    Midpoint,
+
+    /// <summary>A gradient's midpoint with the pointer on it.</summary>
+    MidpointUnderPointer,
+
     /// <summary>A gradient's node with the pointer on it.</summary>
     NodeUnderPointer,
 

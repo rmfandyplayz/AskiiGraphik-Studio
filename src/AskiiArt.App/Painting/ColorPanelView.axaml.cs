@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace AskiiArt.App.Painting;
 
@@ -21,6 +22,11 @@ internal sealed partial class ColorPanelView : UserControl
     {
         InitializeComponent();
         Picker.ColorChanged += OnPickerColorChanged;
+
+        // The picker's own parts handle these.
+        Picker.AddHandler(PointerReleasedEvent, OnPickerLetGo, RoutingStrategies.Bubble, handledEventsToo: true);
+        Picker.AddHandler(KeyUpEvent, OnPickerLetGo, RoutingStrategies.Bubble, handledEventsToo: true);
+        Picker.AddHandler(LostFocusEvent, OnPickerLetGo, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     // Only while it's showing, so a closed window doesn't stay alive through the view model's event.
@@ -71,4 +77,6 @@ internal sealed partial class ColorPanelView : UserControl
         if (!_isShowingCurrentColor)
             _colors?.PickColor(e.NewColor);
     }
+
+    private void OnPickerLetGo(object? sender, RoutedEventArgs e) => _colors?.EndPicking();
 }

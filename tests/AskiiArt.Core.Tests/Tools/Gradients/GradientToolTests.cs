@@ -16,8 +16,8 @@ namespace AskiiArt.Core.Tests.Tools.Gradients;
 // The Gradient tool (ADR 0084): two clicks or a drag place its line, nodes are added, dragged and removed on it, and
 // the gradient shows in the document all along. Cells here are half as wide as they're tall, as in most fonts, and a
 // marker reaches 0.4 of a cell. Most gradients go from the second cell of the second row to the tenth, so each cell
-// between is an eighth of the way.
-public sealed class GradientToolTests
+// between is an eighth of the way. The other parts of this class are about its midpoints and colours (ADR 0085).
+public sealed partial class GradientToolTests
 {
     private const double HalfAsWide = 0.5;
     private const string DarkToLight = "@@%#*+=-:...";
@@ -462,14 +462,17 @@ public sealed class GradientToolTests
     [Fact]
     public void TheOptionsShown_AreOnlyThoseThatCount()
     {
-        Assert.Equal([GradientOptions.Text, GradientOptions.Density, RampOptions.Ramp], ShownOptions());
+        ToolOption[] appliesTo =
+        [
+            GradientOptions.Text, GradientOptions.Density, GradientOptions.Foreground, GradientOptions.Background
+        ];
+        Assert.Equal([.. appliesTo, RampOptions.Ramp], ShownOptions());
 
         Options.Set(GradientOptions.Density, true);
-        Assert.Equal([GradientOptions.Text, GradientOptions.Density, GradientOptions.FadeTo, RampOptions.Ramp],
-            ShownOptions());
+        Assert.Equal([.. appliesTo, GradientOptions.FadeTo, RampOptions.Ramp], ShownOptions());
 
         Options.Set(GradientOptions.Text, false);
-        Assert.Equal([GradientOptions.Text], ShownOptions());
+        Assert.Equal([GradientOptions.Text, GradientOptions.Foreground, GradientOptions.Background], ShownOptions());
     }
 
     [Fact]
@@ -623,8 +626,9 @@ public sealed class GradientToolTests
     [Fact]
     public void ACharacterTheDocumentCantHold_IsNotTakenFromTheLastGradient()
     {
-        var blocks = new GradientEnds(GradientInk.Of(new Rune('█')), GradientInk.Lightest);
-        _context.Settings.LastGradientEnds.Keep(Gradient.Between(_start, _end, blocks), appliesDensity: false);
+        var blocks = new GradientEnds(new(GradientInk.Of(new Rune('█'))), new(GradientInk.Lightest));
+        _context.Settings.LastGradientEnds.Keep(Gradient.Between(_start, _end, blocks),
+            new GradientParts(Text: true, Density: false, Foreground: false, Background: false));
 
         PlaceGradient();
 
@@ -690,12 +694,14 @@ public sealed class GradientToolTests
         Release(to);
     }
 
-    private void Press(CanvasPoint point) => _tool.PointerPressed(Input(point));
+    private void Press(CanvasPoint point, ToolModifiers modifiers = ToolModifiers.None) =>
+        _tool.PointerPressed(Input(point, modifiers));
 
     private void Move(CanvasPoint point, ToolModifiers modifiers = ToolModifiers.None) =>
         _tool.PointerMoved(Input(point, modifiers));
 
-    private void Release(CanvasPoint point) => _tool.PointerReleased(Input(point));
+    private void Release(CanvasPoint point, ToolModifiers modifiers = ToolModifiers.None) =>
+        _tool.PointerReleased(Input(point, modifiers));
 
     private static ToolPointerInput Input(CanvasPoint point, ToolModifiers modifiers = ToolModifiers.None)
     {

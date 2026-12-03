@@ -498,15 +498,15 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | The curve's line shows over its characters in the lasso line's look, along the piece to the pointer too. Its constant 0.5 opacity is the owner's | `AppCanvasFadedPathOpacity` token, `Canvas/Rendering/CanvasScenePainter.cs` | 5.5b |
 | Pressing Enter or switching tools with the pointer on the first anchor leaves the curve open, though it shows closed then | `Core/Tools/Curves/CurveTool.cs` | 5.5b |
 
-### The Gradient tool (step 5.8a, ADR 0084)
+### The Gradient tool (steps 5.8a and 5.8b, ADRs 0084 and 0085)
 
 | Choice | Where | Step |
 |---|---|---|
 | A node is a ring in the tool line's colours, 6 logical pixels in radius, with a dot in it while the pointer is on it. The selected node is filled in | `AppCanvasNodeMarkerRadius` token, `Canvas/Rendering/CanvasScenePainter.cs` | 5.8a |
 | The line looks like the Polygonal Lasso's and isn't faded over the characters | `Canvas/Rendering/CanvasScenePainter.cs` | 5.8a |
 | The tool is named "Gradient", last in the Tools toolbar and the Tools menu. Its group's button has the same name until Fill joins it | `ToolGradient` in `Strings.resx`, `Core/Tools/BuiltInToolGroups.cs` | 5.8a |
-| The options are named "Text", "Text density", "Fade to" ("Art underneath" or "Empty") and "Ramp", and a node's are "Character" and "Density". Text starts on, Text density off and Fade to on "Art underneath" | `Strings.resx`, `Core/Tools/Gradients/GradientOptions.cs` | 5.8a |
-| Options that do nothing are left out: Fade to without Text density, and all but Text without Text. With Text off, Tool Options says "Turn on Text to draw a gradient" and nothing can be placed | `Core/Tools/Gradients/GradientOptions.cs` | 5.8a |
+| The options are named "Text", "Text density", "FG color", "BG color", "Fade to" ("Art underneath" or "Empty"), "Ramp" and "Dither", in that order, and a node's are "Character", "Density", "FG color" and "BG color". Text and Dither start on, the other buttons off, and Fade to on "Art underneath" | `Strings.resx`, `Core/Tools/Gradients/GradientOptions.cs` | 5.8a, 5.8b |
+| Options that do nothing are left out: Fade to without Text density, Text density and Ramp without Text, the colour options in monochrome documents, and Dither outside ANSI documents or without a colour option. With nothing turned on, Tool Options says "Turn on Text, FG color or BG color to draw a gradient" ("Turn on Text to draw a gradient" in monochrome documents) and nothing can be placed | `Core/Tools/Gradients/GradientOptions.cs` | 5.8a, 5.8b |
 | The first gradient goes from the ramp's darkest character to its lightest, and with Text density from its darkest to nothing. The last gradient's ends are kept apart for the two, and forgotten when the app closes or a gradient is thrown away | `Core/Tools/Gradients/LastGradientEnds.cs` | 5.8a |
 | After the first click, the gradient follows the pointer until the second, and does again once Undo has taken the second node away | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
 | A drag that places both nodes is one undo step, two clicks are two, and each drag of the Density slider is one. Changing the tool's own options, such as the ramp, is no step | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
@@ -515,9 +515,21 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Delete removes the node under the pointer as Backspace does. Away from a node neither does anything, rather than empty the selected cells | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
 | With one node placed, Enter, Esc, switching tools or choosing another layer takes it away. With two, choosing another layer finishes the gradient | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
 | Two nodes whose characters are equally dark switch from one to the other halfway | `Core/Tools/Gradients/GradientSampler.cs` | 5.8a |
-| The gradient's characters take the FG and BG colours, and follow them as they change. With no BG colour, cells keep their own background | `Core/Tools/Gradients/GradientFill.cs` | 5.8a |
+| Without "FG color" the gradient's characters take the FG colour, and without "BG color" the BG colour goes behind them, both following the colours as they change. With no BG colour, cells keep their own background | `Core/Tools/Gradients/GradientFill.cs` | 5.8a, 5.8b |
 | With no node selected, clicking a character in the Characters window switches to the Character Brush, which finishes the gradient | `Characters/CharactersPanelViewModel.cs` | 5.8a |
 | A node's characters go to Recent once the gradient is finished | `Core/Tools/Gradients/GradientTool.cs` | 5.8a |
+| The first gradient's backgrounds go from the BG colour to the FG colour, the opposite way to its text, so the two don't start out the same. A colour of None counts as bright white for FG and black for BG there | `Core/Tools/Gradients/LastGradientEnds.cs` | 5.8b |
+| The last gradient's colours are kept apart for text and backgrounds, only from gradients that used them, and forgotten when the app closes | `Core/Tools/Gradients/LastGradientEnds.cs` | 5.8b |
+| A node's swatch looks like the Colors toolbar's, and pressed while the colour windows change it. Clicking it doesn't open those windows, and clicking it again lets go | `ToolOptions/ToolOptionsToolbar.axaml`, `ToolOptions/ToolOptionItems.cs` | 5.8b |
+| While a node's swatch is chosen, the chosen FG or BG swatch looks pressed with a dark shade over it, and the Color and Swatches windows say "Changes BG color in Tool Options" | `AppColorSwatchShadeBrush` token, `PaintColorTargetOptionFormat` in `Strings.resx` | 5.8b |
+| A node's swatch stays chosen when another node is selected. It's let go when Tool Options no longer shows it or FG or BG is clicked. X and D still swap and reset FG and BG | `Core/Tools/PaintColors.cs`, `Core/Tools/Gradients/GradientTool.cs` | 5.8b |
+| One drag in the colour picker is one undo step, and so is each click on a swatch. Dither is no step, as the tool's other options aren't | `Painting/ColorPanelView.axaml.cs` | 5.8b |
+| None at a node leaves the cells' own colours there, and gives the gradient's own characters the canvas's ink. The way to it is always dithered in RGB documents | `Core/Tools/Gradients/GradientColors.cs`, `Core/Tools/Gradients/GradientFill.cs` | 5.8b |
+| With Text density, art that shows through keeps its own text colour, and the gradient's backgrounds still cover every cell | `Core/Tools/Gradients/GradientFill.cs` | 5.8b |
+| A node added where two colours are dithered takes the nearer of the two | `Core/Tools/Gradients/GradientSampler.cs` | 5.8b |
+| A midpoint is a small diamond in the tool line's colours, with sides of 7 logical pixels, filled in while the pointer is on it | `AppCanvasMidpointMarkerRadius` token, `Canvas/Rendering/CanvasScenePainter.cs` | 5.8b |
+| Ctrl+click (Cmd+click) places the one midpoint between two nodes, or moves it there, and dragging on slides it in the same step. Without Ctrl it can be dragged. A right click, Backspace or Delete removes it. It stays 5% away from the nodes | `Core/Tools/Gradients/GradientTool.cs`, `Core/Tools/Gradients/MidpointCurve.cs` | 5.8b |
+| Where a node and a midpoint overlap, the node is what's clicked, and Ctrl+click on a node just selects it. The selected node stays selected while a midpoint is placed or moved | `Core/Tools/Gradients/GradientTool.cs` | 5.8b |
 
 ## Ideas to revisit
 

@@ -14,11 +14,13 @@ using AskiiArt.Core.Tools.Shapes;
 namespace AskiiArt.Core.Tools.Gradients;
 
 /// <summary>
-/// The Gradient tool (ADR 0084). Clicking two cells, or dragging from one to the other, places two nodes with a line
-/// between them, and the gradient fills the selection, or the whole canvas, through its ramp's characters. A click on the
-/// line adds a node there; a right click or Backspace on a node takes it away. Nodes can be dragged, the line's ends
-/// anywhere and the others along the line. Clicking a node selects it, so the Tool Options toolbar shows its own
-/// character and text density; clicking empty canvas brings the tool's options back.
+/// The Gradient tool (ADRs 0084 and 0085). Clicking two cells, or dragging from one to the other, places two nodes with a
+/// line between them, and the gradient fills the selection, or the whole canvas, with its ramp's characters, its text
+/// colours, its background colours, or any of those together. A click on the line adds a node there, and a Ctrl+click
+/// (Cmd+click on macOS) places a midpoint, which says where the gradient is halfway between two nodes. A right click or
+/// Backspace on either takes it away. Nodes can be dragged, the line's ends anywhere and the others along the line, as
+/// midpoints can. Clicking a node selects it, so the Tool Options toolbar shows its own character, text density and
+/// colours; clicking empty canvas brings the tool's options back.
 /// The gradient shows in the document as it's edited. Every change is a step of the tool's own, which Undo and Redo go
 /// through. Enter makes it one undo step of the document, as switching tools does. Esc takes it away, and Undo brings it
 /// back until something else changes.
@@ -50,16 +52,16 @@ public sealed class GradientTool : ITool
 
     // Whether the button is still down from placing the first node, so that a drag to the second is one step.
     private bool _isStarting;
-    private NodeDrag? _drag;
+    private Drag? _drag;
     private int? _selectedId;
 
     // The character the options show for the selected node, which changes only when the user chooses another.
     private Rune _shownCharacter;
     private bool _isFillingNodeOptions;
 
-    // Whether the last step was a change of the selected node's density that's still going on, as while its slider is
-    // dragged, so the next change of it belongs to the same step.
-    private bool _isAdjustingDensity;
+    // The option of the selected node's that the last step changed, while that's still going on, as while its slider is
+    // dragged. The next change of it belongs to the same step.
+    private ToolOption? _adjusted;
 
     private CanvasPoint _pointer;
     private CellPoint _pointerCell;
@@ -83,6 +85,7 @@ public sealed class GradientTool : ITool
         _options.Changed += OnOptionsChanged;
         _options.ChoicesChanged += OnOptionsChanged;
         _colors.Changed += OnOptionsChanged;
+        _session.Document.Changed += OnDocumentChanged;
         _nodeOptions.Changed += OnNodeOptionsChanged;
         _nodeOptions.AdjustmentEnded += OnNodeAdjustmentEnded;
     }
@@ -133,12 +136,14 @@ public sealed class GradientTool : ITool
     /// </summary>
     public IReadOnlyList<ShownToolOption> ShownOptions { get; private set; }
 
-    private bool AppliesDensity => GradientOptions.AppliesDensity(_options);
+    private ColorMode ColorMode => _session.Document.ColorMode;
+
+    private GradientParts Parts => GradientOptions.PartsIn(_options, ColorMode);
 
     /// <summary>
     /// Places the first node in the pressed cell, unless the active layer is locked or hidden, or the options apply to
     /// nothing or the document can't hold the ramp. With one node placed, the press starts placing the second. Then it
-    /// takes hold of a node, adds one on the line, or selects none.
+    /// takes hold of a node or a midpoint, adds a node on the line or places a midpoint, or selects no node.
     /// </summary>
     public void PointerPressed(ToolPointerInput input)
     {
@@ -153,13 +158,7 @@ public sealed class GradientTool : ITool
             return;
         }
 
-        if (NodeUnderPointer(gradient) is { } node)
-            Grab(gradient, node);
-        else if (PositionUnderPointer(gradient) is { } position)
-            AddNode(gradient, position);
-        else
-            Select(null);
-
+        PressOn(gradient);
         Refresh();
     }
 
@@ -174,7 +173,8 @@ public sealed class GradientTool : ITool
         Refresh();
     }
 
-    /// <summary>Places the second node, unless it would be on the first, or lets go of the node held.</summary>
+    /// <summary>Places the second node, unless it would be on the first, or lets go of the node or midpoint held.
+    /// </summary>
     public void PointerReleased(ToolPointerInput input)
     {
         Follow(input);
@@ -201,14 +201,14 @@ public sealed class GradientTool : ITool
     }
 
     /// <summary>
-    /// Takes away the node under the pointer, unless the line's ends are the only two left. The first node goes too
-    /// while it's the only one.
+    /// Takes away the midpoint under the pointer, or the node, unless the line's ends are the only two left. The first
+    /// node goes too while it's the only one.
     /// </summary>
     public void SecondaryPressed(ToolPointerInput input)
     {
         Follow(input);
         if (IsEditing)
-            RemoveNodeUnderPointer();
+            RemoveUnderPointer();
     }
 
     /// <summary>Follows Shift and Ctrl at once while a node is placed or dragged, though the pointer hasn't moved.</summary>
@@ -226,9 +226,9 @@ public sealed class GradientTool : ITool
     }
 
     /// <summary>
-    /// While a gradient is edited, Enter finishes it, Esc takes it away, and Backspace or Delete takes away the node
-    /// under the pointer. With no node there they do nothing, rather than empty the selected cells. Otherwise none of
-    /// them is the tool's, so Esc switches to the Hand tool (ADR 0041).
+    /// While a gradient is edited, Enter finishes it, Esc takes it away, and Backspace or Delete takes away the node or
+    /// midpoint under the pointer. With neither there they do nothing, rather than empty the selected cells. Otherwise
+    /// none of them is the tool's, so Esc switches to the Hand tool (ADR 0041).
     /// </summary>
     public bool KeyPressed(ToolKey key, ToolModifiers modifiers)
     {
@@ -245,7 +245,7 @@ public sealed class GradientTool : ITool
                 return true;
             case ToolKey.Backspace:
             case ToolKey.Delete:
-                RemoveNodeUnderPointer();
+                RemoveUnderPointer();
                 return true;
             default:
                 return false;
@@ -255,7 +255,7 @@ public sealed class GradientTool : ITool
     /// <summary>Takes no text.</summary>
     public bool TextEntered(string text) => false;
 
-    /// <summary>Takes back the last step, or just lets go of a node being dragged, which goes back.</summary>
+    /// <summary>Takes back the last step, or just lets go of what's being dragged, which goes back.</summary>
     public void Undo()
     {
         var isDragging = _drag is not null;
@@ -283,6 +283,7 @@ public sealed class GradientTool : ITool
         _options.Changed -= OnOptionsChanged;
         _options.ChoicesChanged -= OnOptionsChanged;
         _colors.Changed -= OnOptionsChanged;
+        _session.Document.Changed -= OnDocumentChanged;
         _nodeOptions.Changed -= OnNodeOptionsChanged;
         _nodeOptions.AdjustmentEnded -= OnNodeAdjustmentEnded;
     }
@@ -311,52 +312,88 @@ public sealed class GradientTool : ITool
         return true;
     }
 
-    private bool CanDraw() => _options.Get(GradientOptions.Text) && _ramp.FitsIn(_session.Document);
-
-    private void Grab(Gradient gradient, GradientNode node)
+    private bool CanDraw()
     {
-        Select(node.Id);
-        _drag = new NodeDrag(node.Id, gradient, _pointer);
+        var parts = Parts;
+        return !parts.IsNone && (!parts.Text || _ramp.FitsIn(_session.Document));
     }
 
-    // The new node takes the values the gradient has there, and can be dragged at once. It's all one step.
-    private void AddNode(Gradient gradient, double position)
+    // With Ctrl, a press places a midpoint where it would otherwise add a node. What it adds or places can be dragged at
+    // once, all as one step, and a node it adds takes the values the gradient has there.
+    private void PressOn(Gradient gradient)
     {
-        var (ink, density) = SamplerOf(gradient).NodeValuesAt(position);
-        var (withNode, added) = gradient.Add(position, ink, density);
-        Grab(withNode, added);
+        var grip = GripUnderPointer(gradient);
+        var position = PositionUnderPointer(gradient);
+        if (grip is { IsMidpoint: false } node)
+        {
+            Select(node.NodeId);
+            Hold(node, gradient);
+        }
+        else if (position is { } at && _modifiers.HasFlag(ToolModifiers.Command))
+        {
+            var before = gradient.NodeBefore(at);
+            Hold(new Grip(before.Id, IsMidpoint: true), gradient.PlaceMidpoint(before.Id, at));
+        }
+        else if (grip is { } midpoint)
+        {
+            Hold(midpoint, gradient);
+        }
+        else if (position is { } clicked)
+        {
+            var (withNode, added) = gradient.Add(clicked, SamplerOf(gradient).NodeValuesAt(clicked, ColorMode));
+            Select(added.Id);
+            Hold(new Grip(added.Id, IsMidpoint: false), withNode);
+        }
+        else
+        {
+            Select(null);
+        }
     }
+
+    private void Hold(Grip grip, Gradient gradient) => _drag = new Drag(grip, gradient, _pointer);
 
     // An end goes to the middle of the pointer's cell, kept in line with the other end by Shift and Ctrl, but never onto
-    // it. A middle node slides along the line as far as the pointer has gone since the press, once that's further than a
-    // click's jitter.
+    // it. A middle node or a midpoint slides along the line as far as the pointer has gone since the press, once that's
+    // further than a click's jitter.
     private void FollowDrag()
     {
         if (_drag is not { } drag)
             return;
 
-        var pressed = drag.Pressed;
-        if (!pressed.IsEnd(drag.NodeId))
-        {
-            if (!drag.HasMoved && _reach.Covers(drag.PressedAt, _pointer))
-                return;
+        if (drag.Grip.IsMidpoint || !drag.Pressed.IsEnd(drag.Grip.NodeId))
+            FollowAlongLine(drag);
+        else
+            FollowWithEnd(drag);
+    }
 
-            drag.HasMoved = true;
-            var cellWidthToHeight = _cellWidthToHeight();
-            var moved = pressed.PositionOf(_pointer, cellWidthToHeight) -
-                        pressed.PositionOf(drag.PressedAt, cellWidthToHeight);
-            drag.Gradient = pressed.Slide(drag.NodeId, pressed.Find(drag.NodeId)!.Value.Position + moved);
+    private void FollowAlongLine(Drag drag)
+    {
+        if (!drag.HasMoved && _reach.Covers(drag.PressedAt, _pointer))
             return;
-        }
 
+        drag.HasMoved = true;
+        var (nodeId, isMidpoint) = drag.Grip;
+        var pressed = drag.Pressed;
+        var cellWidthToHeight = _cellWidthToHeight();
+        var moved = pressed.PositionOf(_pointer, cellWidthToHeight) -
+                    pressed.PositionOf(drag.PressedAt, cellWidthToHeight);
+        drag.Gradient = isMidpoint
+            ? pressed.PlaceMidpoint(nodeId, pressed.MidpointAfter(nodeId)!.Value + moved)
+            : pressed.Slide(nodeId, pressed.Find(nodeId)!.Value.Position + moved);
+    }
+
+    private void FollowWithEnd(Drag drag)
+    {
         if (!drag.HasMoved && _pointerCell == drag.PressedAt.Cell)
             return;
 
         drag.HasMoved = true;
-        var other = pressed.Nodes[0].Id == drag.NodeId ? pressed.End : pressed.Start;
+        var nodeId = drag.Grip.NodeId;
+        var pressed = drag.Pressed;
+        var other = pressed.Nodes[0].Id == nodeId ? pressed.End : pressed.Start;
         var target = MiddleOf(InLineWith(other.Cell));
         if (target != other)
-            drag.Gradient = pressed.MoveEnd(drag.NodeId, target);
+            drag.Gradient = pressed.MoveEnd(nodeId, target);
     }
 
     // The pointer's cell, kept in line with another by Shift and Ctrl as the Line tool's end is.
@@ -373,23 +410,14 @@ public sealed class GradientTool : ITool
             return null;
 
         var second = InLineWith(first);
-        return second == first ? null : Gradient.Between(MiddleOf(first), MiddleOf(second), NewEnds());
+        if (second == first)
+            return null;
+
+        var ends = _settings.LastGradientEnds.Get(Parts.Density, _colors, _session.Document.CharacterSet);
+        return Gradient.Between(MiddleOf(first), MiddleOf(second), ends);
     }
 
-    // The last gradient's, unless the document can't hold one of its characters.
-    private GradientEnds NewEnds()
-    {
-        var ends = _settings.LastGradientEnds.Get(AppliesDensity);
-        if (CanHold(ends.StartInk) && CanHold(ends.EndInk))
-            return ends;
-
-        return AppliesDensity ? GradientEnds.FadeOut : GradientEnds.DarkToLight;
-    }
-
-    private bool CanHold(GradientInk ink) =>
-        ink.Character is not { } character || _session.Document.CharacterSet.Allows(character);
-
-    private void RemoveNodeUnderPointer()
+    private void RemoveUnderPointer()
     {
         if (_drag is not null)
             return;
@@ -402,20 +430,21 @@ public sealed class GradientTool : ITool
             return;
         }
 
-        if (_steps.Current.Gradient is not { } gradient || gradient.Nodes.Count <= Gradient.FewestNodes ||
-            NodeUnderPointer(gradient) is not { } node)
-        {
+        if (_steps.Current.Gradient is not { } gradient || GripUnderPointer(gradient) is not { } grip)
             return;
-        }
 
-        Push(gradient.Remove(node.Id));
+        if (grip.IsMidpoint)
+            Push(gradient.RemoveMidpoint(grip.NodeId));
+        else if (gradient.Nodes.Count > Gradient.FewestNodes)
+            Push(gradient.Remove(grip.NodeId));
+
         Refresh();
     }
 
     private void Select(int? nodeId)
     {
         if (nodeId != _selectedId)
-            _isAdjustingDensity = false;
+            _adjusted = null;
 
         _selectedId = nodeId;
     }
@@ -431,7 +460,7 @@ public sealed class GradientTool : ITool
 
     private void Push(Gradient gradient)
     {
-        _isAdjustingDensity = false;
+        _adjusted = null;
         _steps.Push(GradientDraft.Of(gradient));
     }
 
@@ -440,7 +469,7 @@ public sealed class GradientTool : ITool
         _drag = null;
         _isPlacing = false;
         _isStarting = false;
-        _isAdjustingDensity = false;
+        _adjusted = null;
     }
 
     // Enter, and switching tools. One node makes no gradient, so it goes.
@@ -456,13 +485,14 @@ public sealed class GradientTool : ITool
 
     private void KeepForNext(Gradient gradient)
     {
-        if (!_options.Get(GradientOptions.Text))
+        var parts = Parts;
+        _settings.LastGradientEnds.Keep(gradient, parts);
+        if (!parts.Text)
             return;
 
-        _settings.LastGradientEnds.Keep(gradient, AppliesDensity);
         foreach (var node in gradient.Nodes)
         {
-            if (node.Ink.Character is { } character)
+            if (node.Values.Ink.Character is { } character)
                 _settings.RecentGlyphs.Use(character);
         }
     }
@@ -494,8 +524,8 @@ public sealed class GradientTool : ITool
         Refresh();
     }
 
-    // The gradient as it shows now: with the node being dragged where it is, or following the pointer to where its
-    // second node would go.
+    // The gradient as it shows now: with what's being dragged where it is, or following the pointer to where its second
+    // node would go.
     private Gradient? ShownGradient() => _drag?.Gradient ?? _steps.Current.Gradient ?? GradientToPointer();
 
     // Brings everything that shows in line with the gradient as it is now.
@@ -541,12 +571,9 @@ public sealed class GradientTool : ITool
         _newestStep = _session.History.NewestStep;
     }
 
-    private GradientLook LookNow()
-    {
-        var colorMode = _session.Document.ColorMode;
-        return new GradientLook(_ramp.Ramp, AppliesDensity, GradientOptions.FadesToEmpty(_options),
-            _colors.ForegroundIn(colorMode), _colors.BackgroundIn(colorMode), _cellWidthToHeight());
-    }
+    private GradientLook LookNow() =>
+        new(_ramp.Ramp, Parts, GradientOptions.FadesToEmpty(_options), _options.Get(GradientOptions.Dither), ColorMode,
+            _colors.ForegroundIn(ColorMode), _colors.BackgroundIn(ColorMode), _cellWidthToHeight());
 
     private GradientSampler SamplerOf(Gradient gradient) => new(gradient, _ramp.Ramp, _densities());
 
@@ -563,7 +590,9 @@ public sealed class GradientTool : ITool
             if (GlyphToolOption.Allows(character))
                 _nodeOptions.Set(GradientOptions.NodeCharacter, character);
 
-            _nodeOptions.Set(GradientOptions.NodeDensity, ToPercent(node.Density));
+            _nodeOptions.Set(GradientOptions.NodeDensity, ToPercent(node.Values.Density));
+            _nodeOptions.Set(GradientOptions.NodeForeground, node.Values.Foreground);
+            _nodeOptions.Set(GradientOptions.NodeBackground, node.Values.Background);
             _shownCharacter = _nodeOptions.Get(GradientOptions.NodeCharacter);
         }
         finally
@@ -579,27 +608,37 @@ public sealed class GradientTool : ITool
             return;
 
         ShownOptions = options;
+
+        // Once a node's swatch is gone, the Color and Swatches windows change the FG or BG colour again.
+        if (_colors.OptionTarget is { } target && target.Values == _nodeOptions &&
+            !options.Contains(new ShownToolOption(_nodeOptions, target.Option)))
+        {
+            _colors.OptionTarget = null;
+        }
+
         ShownOptionsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // A node has nothing to set while the gradient doesn't apply to text, so the tool's options stay then.
+    // A node has nothing to set while the gradient applies to nothing, so the tool's options stay then.
     private ShownToolOption[] OptionsToShow()
     {
-        if (_selectedId is null || !_options.Get(GradientOptions.Text))
-            return [.. GradientOptions.ShownFor(_options).Select(option => new ShownToolOption(_options, option))];
+        var parts = Parts;
+        if (_selectedId is null || parts.IsNone)
+        {
+            return
+            [
+                .. GradientOptions.ShownFor(parts, ColorMode).Select(option => new ShownToolOption(_options, option))
+            ];
+        }
 
-        var character = new ShownToolOption(_nodeOptions, GradientOptions.NodeCharacter);
-        if (!AppliesDensity)
-            return [character];
-
-        return [character, new ShownToolOption(_nodeOptions, GradientOptions.NodeDensity)];
+        return [.. GradientOptions.ShownForNode(parts).Select(option => new ShownToolOption(_nodeOptions, option))];
     }
 
     private void ShowOverlay(Gradient? gradient)
     {
-        var pointedAt = _drag?.NodeId;
+        var pointedAt = _drag?.Grip;
         if (pointedAt is null && _steps.Current.Gradient is not null && gradient is not null)
-            pointedAt = NodeUnderPointer(gradient)?.Id;
+            pointedAt = GripUnderPointer(gradient);
 
         var shown = new Shown(gradient, _steps.Current.FirstCell, pointedAt, _selectedId, TakesUndo, TakesRedo);
         if (shown == _shown)
@@ -614,8 +653,14 @@ public sealed class GradientTool : ITool
     {
         if (shown.Gradient is { } gradient)
         {
-            var markers = gradient.Nodes
-                .Select(node => new ToolMarker(gradient.PointAt(node.Position), MarkerKindOf(node.Id, shown)))
+            // The midpoints come first, so that a node near one is drawn over it.
+            IEnumerable<Grip> grips =
+            [
+                .. gradient.Midpoints.Select(midpoint => new Grip(midpoint.NodeId, IsMidpoint: true)),
+                .. gradient.Nodes.Select(node => new Grip(node.Id, IsMidpoint: false))
+            ];
+            var markers = grips
+                .Select(grip => new ToolMarker(PointOf(grip, gradient), MarkerKindOf(grip, shown)))
                 .ToArray();
             return new ToolOverlay(Caret: null, Path: [gradient.Start, gradient.End], Markers: markers);
         }
@@ -626,30 +671,50 @@ public sealed class GradientTool : ITool
         return new ToolOverlay(Caret: null, Markers: [new ToolMarker(MiddleOf(first), ToolMarkerKind.Node)]);
     }
 
-    private static ToolMarkerKind MarkerKindOf(int nodeId, Shown shown)
+    private static ToolMarkerKind MarkerKindOf(Grip grip, Shown shown)
     {
-        if (nodeId == shown.SelectedId)
+        var isPointedAt = grip == shown.PointedAt;
+        if (grip.IsMidpoint)
+            return isPointedAt ? ToolMarkerKind.MidpointUnderPointer : ToolMarkerKind.Midpoint;
+
+        if (grip.NodeId == shown.SelectedId)
             return ToolMarkerKind.SelectedNode;
 
-        return nodeId == shown.PointedAtId ? ToolMarkerKind.NodeUnderPointer : ToolMarkerKind.Node;
+        return isPointedAt ? ToolMarkerKind.NodeUnderPointer : ToolMarkerKind.Node;
     }
 
-    // The node whose marker the pointer is on, the nearest where several are. Of nodes at one place, a middle one comes
-    // before an end, since it can be slid out of the way.
-    private GradientNode? NodeUnderPointer(Gradient gradient)
+    private static CanvasPoint PointOf(Grip grip, Gradient gradient)
     {
-        GradientNode? nearest = null;
+        var position = grip.IsMidpoint
+            ? gradient.MidpointAfter(grip.NodeId)
+            : gradient.Find(grip.NodeId)?.Position;
+        return gradient.PointAt(position!.Value);
+    }
+
+    // What the pointer is on the marker of, the nearest where there are several. Of those at one place, a node comes
+    // before a midpoint, and a middle node before an end, since it can be slid out of the way.
+    private Grip? GripUnderPointer(Gradient gradient)
+    {
+        IEnumerable<Grip> grips =
+        [
+            .. gradient.Nodes
+                .OrderBy(node => gradient.IsEnd(node.Id))
+                .Select(node => new Grip(node.Id, IsMidpoint: false)),
+            .. gradient.Midpoints.Select(midpoint => new Grip(midpoint.NodeId, IsMidpoint: true))
+        ];
+
+        Grip? nearest = null;
         var nearestDistance = double.MaxValue;
-        foreach (var node in gradient.Nodes.OrderBy(node => gradient.IsEnd(node.Id)))
+        foreach (var grip in grips)
         {
-            var position = gradient.PointAt(node.Position);
-            if (!_reach.Covers(position, _pointer))
+            var point = PointOf(grip, gradient);
+            if (!_reach.Covers(point, _pointer))
                 continue;
 
-            var distance = _reach.DistanceSquared(position, _pointer);
+            var distance = _reach.DistanceSquared(point, _pointer);
             if (distance < nearestDistance)
             {
-                nearest = node;
+                nearest = grip;
                 nearestDistance = distance;
             }
         }
@@ -666,8 +731,15 @@ public sealed class GradientTool : ITool
 
     private void OnOptionsChanged(object? sender, EventArgs e) => Refresh();
 
-    // The user changed the selected node's character or density. The changes a drag of the density's slider makes are
-    // one step.
+    // The colour mode says which options there are. Changing it is a step of the document's, which ends the gradient, so
+    // there's nothing to redraw.
+    private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
+    {
+        if (e.SettingsChanged)
+            ShowOptions();
+    }
+
+    // The user changed one of the selected node's options.
     private void OnNodeOptionsChanged(object? sender, EventArgs e)
     {
         if (_isFillingNodeOptions || _drag is not null || _selectedId is not { } selectedId ||
@@ -681,27 +753,37 @@ public sealed class GradientTool : ITool
         if (character != _shownCharacter)
         {
             if (_session.Document.CharacterSet.Allows(character))
-                Push(gradient.With(node with { Ink = GradientInk.Of(character) }));
+                Push(gradient.With(selectedId, node.Values with { Ink = GradientInk.Of(character) }));
 
             Refresh();
             return;
         }
 
         var percent = _nodeOptions.Get(GradientOptions.NodeDensity);
-        if (percent == ToPercent(node.Density))
-            return;
+        var foreground = _nodeOptions.Get(GradientOptions.NodeForeground);
+        var background = _nodeOptions.Get(GradientOptions.NodeBackground);
+        if (percent != ToPercent(node.Values.Density))
+            Adjust(GradientOptions.NodeDensity, node.Values with { Density = percent / 100.0 });
+        else if (foreground != node.Values.Foreground)
+            Adjust(GradientOptions.NodeForeground, node.Values with { Foreground = foreground });
+        else if (background != node.Values.Background)
+            Adjust(GradientOptions.NodeBackground, node.Values with { Background = background });
 
-        var changed = GradientDraft.Of(gradient.With(node with { Density = percent / 100.0 }));
-        if (_isAdjustingDensity)
-            _steps.Replace(changed);
-        else
-            _steps.Push(changed);
+        // The changes that one drag makes to an option, of its slider or in the Color window, are one step.
+        void Adjust(ToolOption option, GradientNodeValues values)
+        {
+            var changed = GradientDraft.Of(gradient.With(selectedId, values));
+            if (_adjusted == option)
+                _steps.Replace(changed);
+            else
+                _steps.Push(changed);
 
-        _isAdjustingDensity = true;
-        Refresh();
+            _adjusted = option;
+            Refresh();
+        }
     }
 
-    private void OnNodeAdjustmentEnded(object? sender, EventArgs e) => _isAdjustingDensity = false;
+    private void OnNodeAdjustmentEnded(object? sender, EventArgs e) => _adjusted = null;
 
     // Something other than the gradient changed the history, such as a click in the History window, so the gradient
     // ends where it is. Saving changes no step.
@@ -718,11 +800,14 @@ public sealed class GradientTool : ITool
 
     private static CanvasPoint MiddleOf(CellPoint cell) => new(cell.X + 0.5, cell.Y + 0.5);
 
-    // A node held by the pointer: the gradient and the pointer as they were when it was pressed, and the gradient with
-    // the node where it is now.
-    private sealed class NodeDrag(int nodeId, Gradient pressed, CanvasPoint pressedAt)
+    // What the pointer can take hold of: a node, or the midpoint after it.
+    private readonly record struct Grip(int NodeId, bool IsMidpoint);
+
+    // What the pointer holds: the gradient and the pointer as they were when it was pressed, and the gradient with what's
+    // held where it is now.
+    private sealed class Drag(Grip grip, Gradient pressed, CanvasPoint pressedAt)
     {
-        public int NodeId { get; } = nodeId;
+        public Grip Grip { get; } = grip;
 
         public Gradient Pressed { get; } = pressed;
 
@@ -740,7 +825,7 @@ public sealed class GradientTool : ITool
     private readonly record struct Shown(
         Gradient? Gradient,
         CellPoint? FirstCell,
-        int? PointedAtId,
+        Grip? PointedAt,
         int? SelectedId,
         bool TakesUndo,
         bool TakesRedo);

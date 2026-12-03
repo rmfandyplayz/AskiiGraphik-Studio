@@ -3,8 +3,10 @@
 
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AskiiArt.App.Painting;
 using AskiiArt.App.Resources;
 using AskiiArt.Core.Tools.Options;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -24,14 +26,17 @@ internal abstract class ToolOptionItem : ObservableObject
     /// <summary>Makes an item for <paramref name="option"/>, which changes <paramref name="values"/>.</summary>
     /// <param name="option">The option.</param>
     /// <param name="values">Its group's values.</param>
+    /// <param name="colors">What the Color and Swatches windows change, which a colour option can be.</param>
     /// <param name="showGlyphPicker">Shows where a character option's character is chosen, or null if nowhere.</param>
-    public static ToolOptionItem Create(ToolOption option, ToolOptionValues values, Action? showGlyphPicker) =>
+    public static ToolOptionItem Create(ToolOption option, ToolOptionValues values, PaintColorsViewModel colors,
+        Action? showGlyphPicker) =>
         option switch
         {
             NumberToolOption number => new NumberToolOptionItem(number, values),
             ChoiceToolOption choice => new ChoiceToolOptionItem(choice, values),
             GlyphToolOption glyph => new GlyphToolOptionItem(glyph, values, showGlyphPicker),
             ToggleToolOption toggle => new ToggleToolOptionItem(toggle, values),
+            ColorToolOption color => new ColorToolOptionItem(color, values, colors),
             _ => throw new ArgumentException($"The toolbar can't show '{option.Id}', an unknown kind of option.",
                 nameof(option))
         };
@@ -109,6 +114,43 @@ internal sealed class GlyphToolOptionItem(GlyphToolOption option, ToolOptionValu
     {
         OnPropertyChanged(nameof(GlyphText));
         OnPropertyChanged(nameof(Tooltip));
+    }
+}
+
+/// <summary>
+/// A colour, such as a gradient node's (ADR 0085), shown in a swatch. Clicking the swatch makes it the colour that the
+/// Color and Swatches windows change, in place of the FG or BG colour, and clicking it again gives them back.
+/// </summary>
+internal sealed class ColorToolOptionItem(ColorToolOption option, ToolOptionValues values, PaintColorsViewModel colors)
+    : ToolOptionItem(option)
+{
+    private readonly ColorOptionTarget _target = new(values, option);
+
+    /// <summary>The colour as the active document would hold it, or null for none.</summary>
+    public IBrush? Brush => colors.BrushOf(values.Get(option));
+
+    /// <summary>The colour's name, and what the swatch does.</summary>
+    public string Tooltip =>
+        colors.Describe(Strings.ToolOptionColorTipFormat, values.Get(option));
+
+    /// <summary>Whether this is the colour the windows change.</summary>
+    public bool IsChosen
+    {
+        get => colors.Colors.OptionTarget == _target;
+        set
+        {
+            if (value)
+                colors.Colors.OptionTarget = _target;
+            else if (IsChosen)
+                colors.Colors.OptionTarget = null;
+        }
+    }
+
+    public override void Refresh()
+    {
+        OnPropertyChanged(nameof(Brush));
+        OnPropertyChanged(nameof(Tooltip));
+        OnPropertyChanged(nameof(IsChosen));
     }
 }
 
