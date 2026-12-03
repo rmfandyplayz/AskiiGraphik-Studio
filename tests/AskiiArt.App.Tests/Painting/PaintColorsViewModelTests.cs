@@ -9,6 +9,8 @@ using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Tools;
+using AskiiArt.Core.Tools.Gradients;
+using AskiiArt.Core.Tools.Options;
 using Avalonia.Media;
 
 namespace AskiiArt.App.Tests.Painting;
@@ -190,6 +192,81 @@ public sealed class PaintColorsViewModelTests : IDisposable
         Assert.Contains(nameof(PaintColorsViewModel.IsForegroundTarget), changed);
         Assert.Contains(nameof(PaintColorsViewModel.TargetText), changed);
         Assert.Contains(nameof(PaintColorsViewModel.PickerColor), changed);
+    }
+
+    // A tool's own colour, such as a gradient node's (ADR 0085).
+    [Fact]
+    public void WhileTheWindowsChangeAToolsColor_TheyShowIt_AndSaySo()
+    {
+        var target = TargetAToolsColor();
+        Assert.True(_viewModel.IsForegroundTarget);
+        Assert.True(_viewModel.IsForegroundOverridden);
+        Assert.False(_viewModel.IsBackgroundOverridden);
+        Assert.Equal(Describe(Strings.PaintColorTargetOptionFormat, Strings.ToolOptionGradientBackground),
+            _viewModel.TargetText);
+
+        _viewModel.PickColor(Color.FromRgb(255, 136, 0));
+        Assert.Equal(CellColor.FromRgb(_orange), target.Values.Get(target.Option));
+        Assert.True(Colors.Foreground.IsUnset);
+
+        _viewModel.Swatches[(int)AnsiColor.Red].Choose.Execute(null);
+        Assert.Equal(_red, target.Values.Get(target.Option));
+
+        _viewModel.ChooseNoneCommand.Execute(null);
+        Assert.True(target.Values.Get(target.Option).IsUnset);
+    }
+
+    [Fact]
+    public void ThePicker_FollowsTheToolsColor_UntilTheWindowsAreBackOnTheirOwn()
+    {
+        var target = TargetAToolsColor();
+        var changes = 0;
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PaintColorsViewModel.PickerColor))
+                changes++;
+        };
+
+        target.Values.Set(target.Option, CellColor.FromRgb(_orange));
+        Assert.Equal(Color.FromRgb(255, 136, 0), _viewModel.PickerColor);
+        Assert.Equal(1, changes);
+
+        _viewModel.ChooseForegroundCommand.Execute(null);
+        Assert.Null(Colors.OptionTarget);
+        Assert.False(_viewModel.IsForegroundOverridden);
+        Assert.Equal(Strings.PaintColorTargetForeground, _viewModel.TargetText);
+
+        changes = 0;
+        target.Values.Set(target.Option, _red);
+        Assert.Equal(0, changes);
+    }
+
+    // As one step of a gradient's own (ADR 0085): each click on a swatch, and each drag in the picker.
+    [Fact]
+    public void EachSwatchClicked_AndEachLettingGoOfThePicker_EndsAnAdjustment()
+    {
+        var target = TargetAToolsColor();
+        var ends = 0;
+        target.Values.AdjustmentEnded += (_, _) => ends++;
+
+        _viewModel.Swatches[(int)AnsiColor.Red].Choose.Execute(null);
+        _viewModel.Swatches[(int)AnsiColor.Blue].Choose.Execute(null);
+        Assert.Equal(2, ends);
+
+        _viewModel.PickColor(Color.FromRgb(1, 2, 3));
+        _viewModel.PickColor(Color.FromRgb(4, 5, 6));
+        Assert.Equal(2, ends);
+
+        _viewModel.EndPicking();
+        Assert.Equal(3, ends);
+    }
+
+    private ColorOptionTarget TargetAToolsColor()
+    {
+        var target = new ColorOptionTarget(new ToolOptionValues(GradientOptions.NodeGroup),
+            GradientOptions.NodeBackground);
+        Colors.OptionTarget = target;
+        return target;
     }
 
     private static string Describe(string format, string name) =>

@@ -3,6 +3,7 @@
 
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools;
+using AskiiArt.Core.Tools.Options;
 
 namespace AskiiArt.Core.Tests.Tools;
 
@@ -132,5 +133,34 @@ public sealed class PaintColorsTests
         _colors.TargetColor = CellColor.Unset;
         Assert.True(_colors.Background.IsUnset);
         Assert.Equal(_orange, _colors.Foreground);
+    }
+
+    // Such as a gradient node's colour, while its swatch is the one the windows change (ADR 0085).
+    [Fact]
+    public void AnOptionInTheTargetsPlace_TakesTheColor_UntilFGOrBGIsChosen()
+    {
+        var option = new ColorToolOption("color", "Color");
+        var values = new ToolOptionValues(new ToolOptionGroup("test.colors", [option]));
+        _colors.Foreground = _orange;
+        _changes = 0;
+        var targetChanges = 0;
+        _colors.TargetChanged += (_, _) => targetChanges++;
+
+        _colors.OptionTarget = new ColorOptionTarget(values, option);
+        _colors.OptionTarget = new ColorOptionTarget(values, option);
+        Assert.Equal(1, targetChanges);
+        Assert.Equal(PaintColorTarget.Foreground, _colors.Target);
+        Assert.True(_colors.TargetColor.IsUnset);
+
+        _colors.TargetColor = _red;
+        Assert.Equal(_red, values.Get(option));
+        Assert.Equal(CellColor.FromRgb(AnsiPalette.Vga[AnsiColor.Red]), _colors.TargetColorIn(ColorMode.Rgb));
+        Assert.Equal(_orange, _colors.Foreground);
+        Assert.Equal(0, _changes);
+
+        _colors.Target = PaintColorTarget.Foreground;
+        Assert.Null(_colors.OptionTarget);
+        Assert.Equal(_orange, _colors.TargetColor);
+        Assert.Equal(2, targetChanges);
     }
 }

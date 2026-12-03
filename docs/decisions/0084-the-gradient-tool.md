@@ -32,3 +32,5 @@ Step 5.8a adds gradients of text; colours and midpoints come in 5.8b. The owner 
 - A change to the history from anywhere else ends the gradient where it is, as it ends a curve.
 - A finished gradient is ordinary cells and can't be edited again.
 - 5.8b adds colours to `GradientNode` and midpoints to `Gradient`. Its node swatches can use `ShownOptions`.
+
+Updated 2026-12-02: colours and midpoints came in 5.8b (ADR 0085). With a midpoint, halfway between two nodes is where it says. The gradient's characters take the FG and BG colours only while it has no colours of its own for them.

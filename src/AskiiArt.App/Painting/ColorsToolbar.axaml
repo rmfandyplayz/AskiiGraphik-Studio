@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Written with Claude Code (Anthropic). -->
 <!-- Placeholder Colors toolbar (2b.3a follow-ups), as the owner sketched it: "FG: [swatch] • BG: [swatch]".
-     Clicking a swatch makes it the colour the Color and Swatches windows change. The root is a StackPanel so that a
-     vertical toolbar can turn it. -->
+     Clicking a swatch makes it the colour the Color and Swatches windows change. The chosen one is darkened while they
+     change a tool's own colour in its place (ADR 0085). The root is a StackPanel so that a vertical toolbar can turn
+     it. -->
 <StackPanel xmlns="https://github.com/avaloniaui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             xmlns:painting="using:AskiiArt.App.Painting"
@@ -27,12 +28,14 @@
   <TextBlock Text="{x:Static res:Strings.ColorsToolbarForegroundLabel}" />
   <!-- Toggle buttons that act as radio buttons. They have no GroupName: as siblings they're a group of their own,
        so the copies of this toolbar shown during a drag can't untick the real one. Not focusable, so the canvas keeps
-       the keyboard and X and D still work after a click. -->
+       the keyboard and X and D still work after a click. The commands are for a click on one that's down already,
+       which ticks nothing. -->
   <RadioButton x:Name="ForegroundButton"
                Theme="{StaticResource {x:Type ToggleButton}}"
                IsChecked="{Binding IsForegroundTarget, Mode=TwoWay}"
+               Command="{Binding ChooseForegroundCommand}"
                ToolTip.Tip="{Binding ForegroundTip}">
-    <painting:ColorSwatch Fill="{Binding ForegroundBrush}" />
+    <painting:ColorSwatch Fill="{Binding ForegroundBrush}" IsDarkened="{Binding IsForegroundOverridden}" />
   </RadioButton>
   <Ellipse Width="{StaticResource AppColorsToolbarDotSize}"
            Height="{StaticResource AppColorsToolbarDotSize}"
@@ -43,7 +46,8 @@
   <RadioButton x:Name="BackgroundButton"
                Theme="{StaticResource {x:Type ToggleButton}}"
                IsChecked="{Binding IsBackgroundTarget, Mode=TwoWay}"
+               Command="{Binding ChooseBackgroundCommand}"
                ToolTip.Tip="{Binding BackgroundTip}">
-    <painting:ColorSwatch Fill="{Binding BackgroundBrush}" />
+    <painting:ColorSwatch Fill="{Binding BackgroundBrush}" IsDarkened="{Binding IsBackgroundOverridden}" />
   </RadioButton>
 </StackPanel>

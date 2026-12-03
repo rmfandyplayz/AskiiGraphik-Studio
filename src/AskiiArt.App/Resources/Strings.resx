@@ -930,6 +930,10 @@
   <data name="PaintColorTargetBackground" xml:space="preserve">
     <value>Changes the BG color</value>
   </data>
+  <data name="PaintColorTargetOptionFormat" xml:space="preserve">
+    <value>Changes {0} in Tool Options</value>
+    <comment>Color and Swatches windows: they change a tool's own color, such as a gradient node's, rather than the FG or BG color. {0} is its name there, such as "FG color".</comment>
+  </data>
   <data name="PaintColorsNeedColorsNote" xml:space="preserve">
     <value>This document has no colors. Choose ANSI Colors or RGB Colors in the Document menu to use them.</value>
   </data>
@@ -1637,7 +1641,7 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolGradient" xml:space="preserve">
     <value>Gradient</value>
-    <comment>The Tools toolbar and the Tools menu: fills the selection, or the whole canvas, with a gradient of characters along a line. Key G.</comment>
+    <comment>The Tools toolbar and the Tools menu: fills the selection, or the whole canvas, with a gradient of characters or colors along a line. Key G.</comment>
   </data>
   <data name="UndoStepGradient" xml:space="preserve">
     <value>Gradient</value>
@@ -1650,6 +1654,23 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   <data name="ToolOptionGradientDensity" xml:space="preserve">
     <value>Text density</value>
     <comment>Tool Options toolbar: a button that stays down while the gradient's nodes say how strongly its characters show, as an opacity would. Shown only while Text is on.</comment>
+  </data>
+  <data name="ToolOptionGradientForeground" xml:space="preserve">
+    <value>FG color</value>
+    <comment>Tool Options toolbar: a button that stays down while the gradient colors the text. While one of its nodes is selected, the name before the node's swatch.</comment>
+  </data>
+  <data name="ToolOptionGradientBackground" xml:space="preserve">
+    <value>BG color</value>
+    <comment>Tool Options toolbar: a button that stays down while the gradient colors the backgrounds. While one of its nodes is selected, the name before the node's swatch.</comment>
+  </data>
+  <data name="ToolOptionGradientDither" xml:space="preserve">
+    <value>Dither</value>
+    <comment>Tool Options toolbar, in an ANSI document: a button that stays down while the gradient mixes two colors cell by cell. While it's off, one changes to the other halfway.</comment>
+  </data>
+  <data name="ToolOptionColorTipFormat" xml:space="preserve">
+    <value>{0}
+Click to change it in the Color and Swatches windows. Click again to go back to the FG or BG color.</value>
+    <comment>Tool Options toolbar: the tooltip of a tool's own color swatch. {0} is the color, such as Red, #FF8800 or None.</comment>
   </data>
   <data name="ToolOptionGradientFadeTo" xml:space="preserve">
     <value>Fade to</value>
@@ -1668,7 +1689,11 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
     <comment>Tool Options toolbar, while a node of a gradient is selected: a slider for how strongly the gradient's characters show at it, from 0% to 100%.</comment>
   </data>
   <data name="ToolWarningGradientAppliesToNothing" xml:space="preserve">
-    <value>Turn on Text to draw a gradient</value>
+    <value>Turn on Text, FG color or BG color to draw a gradient</value>
     <comment>Tool Options toolbar: the gradient has nothing to apply to, so the Gradient tool draws nothing.</comment>
+  </data>
+  <data name="ToolWarningGradientNeedsText" xml:space="preserve">
+    <value>Turn on Text to draw a gradient</value>
+    <comment>Tool Options toolbar, in a monochrome document: the gradient has nothing to apply to, so the Gradient tool draws nothing.</comment>
   </data>
 </root>

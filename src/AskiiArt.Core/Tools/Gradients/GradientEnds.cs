@@ -4,19 +4,14 @@
 namespace AskiiArt.Core.Tools.Gradients;
 
 /// <summary>What a new gradient's two nodes are: the values its line starts and ends with.</summary>
-/// <param name="StartInk">The first node's character.</param>
-/// <param name="EndInk">The second node's character.</param>
-/// <param name="StartDensity">The first node's text density, from 0 to 1.</param>
-/// <param name="EndDensity">The second node's text density, from 0 to 1.</param>
-public sealed record GradientEnds(
-    GradientInk StartInk,
-    GradientInk EndInk,
-    double StartDensity = 1,
-    double EndDensity = 1)
+/// <param name="Start">The first node's values.</param>
+/// <param name="End">The second node's values.</param>
+public sealed record GradientEnds(GradientNodeValues Start, GradientNodeValues End)
 {
-    /// <summary>From the ramp's darkest character to its lightest.</summary>
-    public static GradientEnds DarkToLight { get; } = new(GradientInk.Darkest, GradientInk.Lightest);
+    /// <summary>From the ramp's darkest character to its lightest, with no colours.</summary>
+    public static GradientEnds DarkToLight { get; } = new(new(GradientInk.Darkest), new(GradientInk.Lightest));
 
-    /// <summary>The ramp's darkest character, fading to nothing.</summary>
-    public static GradientEnds FadeOut { get; } = new(GradientInk.Darkest, GradientInk.Darkest, EndDensity: 0);
+    /// <summary>The ramp's darkest character, fading to nothing, with no colours.</summary>
+    public static GradientEnds FadeOut { get; } =
+        new(new(GradientInk.Darkest), new(GradientInk.Darkest, Density: 0));
 }

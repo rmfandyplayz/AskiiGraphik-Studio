@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.App.Painting;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 
@@ -29,5 +30,18 @@ public sealed class ColorSwatchTests
         swatch.Fill = null;
 
         Assert.True(swatch.IsShowingNone);
+    }
+
+    [AvaloniaFact]
+    public void Darkened_ItHasAShadeOverItsColor()
+    {
+        var swatch = new ColorSwatch { Fill = Brushes.Teal };
+        var shade = ((Panel)swatch.Child!).Children.OfType<Border>().Single();
+        Assert.False(shade.IsVisible);
+
+        swatch.IsDarkened = true;
+
+        Assert.True(shade.IsVisible);
+        Assert.Same(Brushes.Teal, swatch.Background);
     }
 }

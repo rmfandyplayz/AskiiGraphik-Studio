@@ -42,3 +42,5 @@ Updated 2026-11-18: tool settings are remembered between runs, saved when the wi
 Updated 2026-11-20: a choice option can ask to show as buttons however many values it has (`IsShownAsButtons`), as the selection tools' Mode does (ADR 0060).
 
 Updated 2026-12-02: a choice option says how it looks with `ToolOptionChoiceLook` (buttons, a dropdown, or by how many choices it has), in place of `IsShownAsButtons`. A tool can say which of its options show now, and tools that share options share their items on the toolbar (ADR 0084).
+
+Updated 2026-12-02: an option can be a colour (`ColorToolOption`), shown as a swatch. The Color and Swatches windows change it once it's chosen (ADR 0085).

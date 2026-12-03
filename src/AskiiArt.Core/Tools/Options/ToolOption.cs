@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using System.Text;
+using AskiiArt.Core.Documents;
 using AskiiArt.Core.GlyphSets;
 
 namespace AskiiArt.Core.Tools.Options;
@@ -169,6 +170,16 @@ public sealed record GlyphToolOption : ToolOption
 }
 
 /// <summary>
+/// A colour, such as a gradient node's (ADR 0085). The Tool Options toolbar shows it in a swatch. Clicking the swatch
+/// makes it the colour that the Color and Swatches windows change (<see cref="PaintColors.OptionTarget"/>).
+/// </summary>
+/// <param name="Id">A stable id within its group.</param>
+/// <param name="NameKey">The App's resource key for the option's localized name.</param>
+/// <param name="DefaultValue">The colour until the user changes it, or none when it isn't given.</param>
+public sealed record ColorToolOption(string Id, string NameKey, CellColor DefaultValue = default)
+    : ToolOption(Id, NameKey);
+
+/// <summary>
 /// Options that tools share one set of values for. The tools of a tool group share some, so switching between them
 /// keeps those settings (ADR 0047), and a tool can have options of its own besides (ADR 0049).
 /// </summary>
@@ -180,3 +191,8 @@ public sealed record ToolOptionGroup(string Id, IReadOnlyList<ToolOption> Option
 /// <param name="Values">The values of the option's group.</param>
 /// <param name="Option">The option, one of that group's.</param>
 public readonly record struct ShownToolOption(ToolOptionValues Values, ToolOption Option);
+
+/// <summary>A colour option that the Color and Swatches windows change (<see cref="PaintColors.OptionTarget"/>).</summary>
+/// <param name="Values">The values of the option's group.</param>
+/// <param name="Option">The option, one of that group's.</param>
+public sealed record ColorOptionTarget(ToolOptionValues Values, ColorToolOption Option);

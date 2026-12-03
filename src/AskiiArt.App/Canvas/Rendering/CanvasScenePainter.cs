@@ -310,13 +310,20 @@ internal static class CanvasScenePainter
         UseFill(paint);
     }
 
-    // The plain ones first, so the marker that finishes the shape, or the selected node, is never hidden under one.
+    // The midpoints first, so a node near one is never hidden under it, then the plain ones, so neither is the marker that
+    // finishes the shape, or the selected node.
     private static void DrawMarkers(SKCanvas canvas, SKPaint paint, CanvasScene scene)
     {
         if (scene.ToolMarkers.Count == 0)
             return;
 
         paint.IsAntialias = true;
+        foreach (var marker in scene.ToolMarkers)
+        {
+            if (marker.Kind is ToolMarkerKind.Midpoint or ToolMarkerKind.MidpointUnderPointer)
+                DrawMidpointMarker(canvas, paint, scene, marker);
+        }
+
         foreach (var marker in scene.ToolMarkers)
         {
             if (marker.Kind == ToolMarkerKind.Corner)
@@ -335,6 +342,32 @@ internal static class CanvasScenePainter
 
         UseFill(paint);
     }
+
+    // A small diamond in the line colour with the backdrop colour round it, and in its middle too until the pointer is on
+    // it.
+    private static void DrawMidpointMarker(SKCanvas canvas, SKPaint paint, CanvasScene scene, SceneMarker marker)
+    {
+        var radius = (float)scene.Look.MidpointMarkerRadius;
+        if (radius <= 0)
+            return;
+
+        var thickness = scene.ToolPathThickness;
+        var line = scene.Colors.SelectionLine;
+        var backdrop = scene.Colors.SelectionBackdrop;
+        paint.Style = SKPaintStyle.Fill;
+        canvas.Save();
+        canvas.Translate((float)marker.Centre.X, (float)marker.Centre.Y);
+        canvas.RotateDegrees(45);
+        DrawSquare(canvas, Ink(paint, backdrop), radius + thickness);
+        DrawSquare(canvas, Ink(paint, line), radius);
+        if (marker.Kind == ToolMarkerKind.Midpoint)
+            DrawSquare(canvas, Ink(paint, backdrop), Math.Max(radius - thickness, 0));
+
+        canvas.Restore();
+    }
+
+    private static void DrawSquare(SKCanvas canvas, SKPaint paint, float halfSide) =>
+        canvas.DrawRect(new SKRect(-halfSide, -halfSide, halfSide, halfSide), paint);
 
     // A disc in the backdrop colour with a ring of the line colour round it. The selected node's is filled with the line
     // colour inside a ring of the backdrop's, and the one under the pointer has a dot in its middle.

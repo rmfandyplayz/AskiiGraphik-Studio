@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Written with Claude Code (Anthropic).
 
+using AskiiArt.App.Painting;
 using AskiiArt.App.Resources;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.App.ToolOptions;
@@ -21,6 +22,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -266,13 +268,7 @@ public sealed class ToolOptionsToolbarTests : IDisposable
     {
         _canvas.ViewModel.SelectTool(GradientTool.Id);
         _canvas.ToolSettings.For(GradientOptions.Group).Set(GradientOptions.Density, true);
-        var gradient = (GradientTool)_canvas.ViewModel.ActiveTool;
-        var start = new ToolPointerInput(new CellPoint(0, 0), 0.5, 0.5, ToolModifiers.None, MarkerReach: new(0.4, 0.4));
-        gradient.PointerPressed(start);
-        gradient.PointerReleased(start with { Cell = new CellPoint(5, 0) });
-        gradient.PointerPressed(start);
-        gradient.PointerReleased(start);
-        Dispatcher.UIThread.RunJobs();
+        var gradient = SelectTheStartOfAGradient();
         var slider = Assert.Single(Visible<Slider>());
 
         DragAcross(slider, 0.9, 0.7, 0.6);
@@ -289,6 +285,35 @@ public sealed class ToolOptionsToolbarTests : IDisposable
         Assert.Equal(100, slider.Value);
     }
 
+    // A gradient node's colour (ADR 0085).
+    [AvaloniaFact]
+    public void ClickingANodesSwatch_GivesItTheColorWindows_AndAgainGivesThemBack()
+    {
+        _canvas.Session.History.Execute(new SetColorModeCommand(ColorMode.Rgb));
+        _canvas.Colors.Foreground = CellColor.FromRgb(new RgbColor(255, 136, 0));
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        _canvas.ToolSettings.For(GradientOptions.Group).Set(GradientOptions.Foreground, true);
+        SelectTheStartOfAGradient();
+        var swatch = Assert.Single(Visible<ColorSwatch>());
+        Assert.Equal(Color.FromRgb(255, 136, 0), ((ISolidColorBrush)swatch.Fill!).Color);
+        var button = swatch.FindAncestorOfType<ToggleButton>()!;
+        Assert.False(button.Focusable);
+        var centre = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), _window)!.Value;
+
+        Click(centre);
+        Assert.True(button.IsChecked);
+        Assert.Equal(GradientOptions.NodeForeground, _canvas.Colors.OptionTarget?.Option);
+
+        _canvas.Colors.TargetColor = CellColor.FromAnsi(AnsiColor.Black);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(Color.FromRgb(0, 0, 0), ((ISolidColorBrush)swatch.Fill!).Color);
+        Assert.Same(button, Assert.Single(Visible<ColorSwatch>()).FindAncestorOfType<ToggleButton>());
+
+        Click(centre);
+        Assert.False(button.IsChecked);
+        Assert.Null(_canvas.Colors.OptionTarget);
+    }
+
     // Clicking a toggle that brings options and takes them away again keeps its own button.
     [AvaloniaFact]
     public void ClickingTheGradientsText_TakesTheOtherOptionsAway_AndBringsThemBack()
@@ -301,11 +326,23 @@ public sealed class ToolOptionsToolbarTests : IDisposable
         Click(centre);
         Assert.False(text.IsChecked);
         Assert.Empty(Visible<ComboBox>());
-        Assert.Contains(VisibleTexts(), shown => shown == Strings.ToolWarningGradientAppliesToNothing);
+        Assert.Contains(VisibleTexts(), shown => shown == Strings.ToolWarningGradientNeedsText);
 
         Click(centre);
         Assert.True(text.IsChecked);
         Assert.Single(Visible<ComboBox>());
+    }
+
+    private GradientTool SelectTheStartOfAGradient()
+    {
+        var gradient = (GradientTool)_canvas.ViewModel.ActiveTool;
+        var start = new ToolPointerInput(new CellPoint(0, 0), 0.5, 0.5, ToolModifiers.None, MarkerReach: new(0.4, 0.4));
+        gradient.PointerPressed(start);
+        gradient.PointerReleased(start with { Cell = new CellPoint(5, 0) });
+        gradient.PointerPressed(start);
+        gradient.PointerReleased(start);
+        Dispatcher.UIThread.RunJobs();
+        return gradient;
     }
 
     private void Click(Point point)

@@ -6,6 +6,7 @@ using AskiiArt.App.Documents;
 using AskiiArt.App.Resources;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools;
+using AskiiArt.Core.Tools.Options;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,13 +17,14 @@ namespace AskiiArt.App.Painting;
 /// <summary>
 /// What the Colors toolbar and the Color and Swatches windows show and change (ADR 0042): the two
 /// current colours, shown as the active document would hold them, and which of the two the Color and Swatches
-/// windows change. It lives as long as the app, like the other windows' content, and follows the active
-/// document's colour mode.
+/// windows change, or the tool's own colour they change in their place, such as a gradient node's (ADR 0085). It lives as
+/// long as the app, like the other windows' content, and follows the active document's colour mode.
 /// </summary>
 internal sealed class PaintColorsViewModel : ObservableObject
 {
     private readonly ActiveDocument _activeDocument;
     private Document _followedDocument;
+    private ColorOptionTarget? _followedOption;
 
     // What the picker shows while the colour it changes is none, so it stays where it was last dragged.
     private RgbColor _pickerColorForNone = AnsiPalette.Vga[AnsiColor.White];
@@ -38,21 +40,25 @@ internal sealed class PaintColorsViewModel : ObservableObject
         _followedDocument.Changed += OnDocumentChanged;
         activeDocument.SessionChanged += OnSessionChanged;
         colors.Changed += (_, _) => NotifyColorsChanged();
-        colors.TargetChanged += (_, _) => NotifyTargetChanged();
+        colors.TargetChanged += (_, _) => OnTargetChanged();
 
         Swatches =
         [
             .. Enum.GetValues<AnsiColor>().Select(color => new SwatchItem(ToBrush(AnsiPalette.Vga[color]),
-                AnsiColorNames.Get(color), new RelayCommand(() => SetTargetColor(CellColor.FromAnsi(color))))),
+                AnsiColorNames.Get(color), new RelayCommand(() => ChooseSwatch(CellColor.FromAnsi(color))))),
         ];
-        ChooseNoneCommand = new RelayCommand(() => SetTargetColor(CellColor.Unset));
+        ChooseNoneCommand = new RelayCommand(() => ChooseSwatch(CellColor.Unset));
+        ChooseForegroundCommand = new RelayCommand(() => Target = PaintColorTarget.Foreground);
+        ChooseBackgroundCommand = new RelayCommand(() => Target = PaintColorTarget.Background);
+        FollowOptionTarget();
     }
 
     public PaintColors Colors { get; }
 
     /// <summary>
     /// Which colour the Color and Swatches windows change, which is also the one the Brush paints (ADR 0043). The
-    /// Colors toolbar, the Brush's sub-toolbar and keys 1 and 2 choose it.
+    /// Colors toolbar, the Brush's sub-toolbar and keys 1 and 2 choose it. Choosing either takes the windows back from a
+    /// tool's own colour.
     /// </summary>
     public PaintColorTarget Target
     {
@@ -73,6 +79,14 @@ internal sealed class PaintColorsViewModel : ObservableObject
         set => ChooseTargetIf(value, PaintColorTarget.Background);
     }
 
+    /// <summary>
+    /// Whether the windows change a tool's own colour though the FG colour is the chosen one. Its swatch is darkened.
+    /// </summary>
+    public bool IsForegroundOverridden => IsForegroundTarget && Colors.OptionTarget is not null;
+
+    /// <summary>Whether they do though the BG colour is the chosen one.</summary>
+    public bool IsBackgroundOverridden => IsBackgroundTarget && Colors.OptionTarget is not null;
+
     public ColorMode ColorMode => _activeDocument.Session.Document.ColorMode;
 
     public bool IsMonochrome => ColorMode == ColorMode.Monochrome;
@@ -85,14 +99,14 @@ internal sealed class PaintColorsViewModel : ObservableObject
     public bool CanUsePicker => ColorMode == ColorMode.Rgb;
 
     /// <summary>The FG colour as the active document would hold it, or null for none.</summary>
-    public IBrush? ForegroundBrush => ToBrush(Colors.ForegroundIn(ColorMode));
+    public IBrush? ForegroundBrush => BrushOf(Colors.Foreground);
 
     /// <summary>The BG colour as the active document would hold it, or null for none.</summary>
-    public IBrush? BackgroundBrush => ToBrush(Colors.BackgroundIn(ColorMode));
+    public IBrush? BackgroundBrush => BrushOf(Colors.Background);
 
-    public string ForegroundText => Describe(Strings.PaintColorForegroundFormat, Colors.ForegroundIn(ColorMode));
+    public string ForegroundText => Describe(Strings.PaintColorForegroundFormat, Colors.Foreground);
 
-    public string BackgroundText => Describe(Strings.PaintColorBackgroundFormat, Colors.BackgroundIn(ColorMode));
+    public string BackgroundText => Describe(Strings.PaintColorBackgroundFormat, Colors.Background);
 
     /// <summary>The FG button's tooltip: the colour, and what the button and the X and D keys do.</summary>
     public string ForegroundTip => Tip(ForegroundText);
@@ -103,16 +117,26 @@ internal sealed class PaintColorsViewModel : ObservableObject
     /// <summary>
     /// Which colour the Color and Swatches windows change, for when the Colors toolbar isn't showing.
     /// </summary>
-    public string TargetText => Target == PaintColorTarget.Foreground
-        ? Strings.PaintColorTargetForeground
-        : Strings.PaintColorTargetBackground;
+    public string TargetText
+    {
+        get
+        {
+            if (Colors.OptionTarget is { Option: var option })
+            {
+                return string.Format(CultureInfo.CurrentCulture, Strings.PaintColorTargetOptionFormat,
+                    UiText.Get(option.NameKey));
+            }
+
+            return IsForegroundTarget ? Strings.PaintColorTargetForeground : Strings.PaintColorTargetBackground;
+        }
+    }
 
     /// <summary>The colour the picker shows: the one it changes, as RGB.</summary>
     public Color PickerColor
     {
         get
         {
-            var rgb = ToRgb(TargetColorInDocument) ?? _pickerColorForNone;
+            var rgb = ToRgb(Colors.TargetColorIn(ColorMode)) ?? _pickerColorForNone;
             return Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue);
         }
     }
@@ -124,18 +148,40 @@ internal sealed class PaintColorsViewModel : ObservableObject
     public IRelayCommand ChooseNoneCommand { get; }
 
     /// <summary>
-    /// The user chose <paramref name="color"/> in the picker. Its alpha is ignored: cells are opaque.
+    /// Makes the FG colour the one the windows change. Clicking its button runs this even while the button is down,
+    /// which ticks nothing, so it takes the windows back from a tool's own colour too.
+    /// </summary>
+    public IRelayCommand ChooseForegroundCommand { get; }
+
+    /// <summary>Makes the BG colour the one the windows change, likewise.</summary>
+    public IRelayCommand ChooseBackgroundCommand { get; }
+
+    /// <summary><paramref name="color"/> as the active document would hold it, or null for none.</summary>
+    public IBrush? BrushOf(CellColor color) => ToBrush(ColorMode.Convert(color));
+
+    /// <summary>
+    /// <paramref name="color"/>'s name as the active document would hold it, such as Red, #FF8800 or None, in
+    /// <paramref name="format"/>.
+    /// </summary>
+    public string Describe(string format, CellColor color) =>
+        string.Format(CultureInfo.CurrentCulture, format, NameOf(ColorMode.Convert(color)));
+
+    /// <summary>
+    /// The user chose <paramref name="color"/> in the picker. Its alpha is ignored: cells are opaque. While the picker is
+    /// dragged, this runs many times, until <see cref="EndPicking"/>.
     /// </summary>
     public void PickColor(Color color)
     {
         var rgb = new RgbColor(color.R, color.G, color.B);
         _pickerColorForNone = rgb;
-        SetTargetColor(CellColor.FromRgb(rgb));
+        Colors.TargetColor = CellColor.FromRgb(rgb);
     }
 
-    private CellColor TargetColorInDocument => Target == PaintColorTarget.Foreground
-        ? Colors.ForegroundIn(ColorMode)
-        : Colors.BackgroundIn(ColorMode);
+    /// <summary>
+    /// Says that the user let go of the picker, so the colours it went through can count as one change of a tool's own
+    /// colour.
+    /// </summary>
+    public void EndPicking() => Colors.OptionTarget?.Values.EndAdjustment();
 
     private static RgbColor? ToRgb(CellColor color)
     {
@@ -153,25 +199,19 @@ internal sealed class PaintColorsViewModel : ObservableObject
     private static ImmutableSolidColorBrush ToBrush(RgbColor rgb) =>
         new(Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue));
 
-    private static string Describe(string format, CellColor color)
+    private static string NameOf(CellColor color)
     {
-        string name;
         if (color.TryGetAnsi(out var ansi))
-            name = AnsiColorNames.Get(ansi);
-        else if (color.TryGetRgb(out var rgb))
-            name = rgb.ToString().ToUpperInvariant();
-        else
-            name = Strings.PaintColorNone;
+            return AnsiColorNames.Get(ansi);
 
-        return string.Format(CultureInfo.CurrentCulture, format, name);
+        return color.TryGetRgb(out var rgb) ? rgb.ToString().ToUpperInvariant() : Strings.PaintColorNone;
     }
 
-    private void SetTargetColor(CellColor color)
+    // Each click is a change of its own.
+    private void ChooseSwatch(CellColor color)
     {
-        if (Target == PaintColorTarget.Foreground)
-            Colors.Foreground = color;
-        else
-            Colors.Background = color;
+        Colors.TargetColor = color;
+        EndPicking();
     }
 
     private void ChooseTargetIf(bool isChosen, PaintColorTarget target)
@@ -179,6 +219,25 @@ internal sealed class PaintColorsViewModel : ObservableObject
         if (isChosen)
             Target = target;
     }
+
+    private void OnTargetChanged()
+    {
+        FollowOptionTarget();
+        NotifyTargetChanged();
+    }
+
+    // A tool's own colour can change without the windows, such as when another of a gradient's nodes is selected.
+    private void FollowOptionTarget()
+    {
+        if (_followedOption is not null)
+            _followedOption.Values.Changed -= OnOptionValuesChanged;
+
+        _followedOption = Colors.OptionTarget;
+        if (_followedOption is not null)
+            _followedOption.Values.Changed += OnOptionValuesChanged;
+    }
+
+    private void OnOptionValuesChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(PickerColor));
 
     private void OnSessionChanged(object? sender, EventArgs e)
     {
@@ -209,6 +268,8 @@ internal sealed class PaintColorsViewModel : ObservableObject
         OnPropertyChanged(nameof(Target));
         OnPropertyChanged(nameof(IsForegroundTarget));
         OnPropertyChanged(nameof(IsBackgroundTarget));
+        OnPropertyChanged(nameof(IsForegroundOverridden));
+        OnPropertyChanged(nameof(IsBackgroundOverridden));
         OnPropertyChanged(nameof(TargetText));
         OnPropertyChanged(nameof(PickerColor));
     }

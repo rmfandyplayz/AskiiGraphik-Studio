@@ -6,9 +6,10 @@ using AskiiArt.Core.Documents;
 namespace AskiiArt.Core.Tools.Gradients;
 
 /// <summary>
-/// A gradient along a straight line (ADR 0084): where the line runs, and two or more nodes on it, one at each end. It
-/// never changes; every edit makes another, so the Gradient tool can keep each as an undo step. Distances along the
-/// line are as they look on screen, where a cell is usually narrower than it's tall.
+/// A gradient along a straight line (ADR 0084): where the line runs, two or more nodes on it, one at each end, and the
+/// midpoints between them that the user placed (ADR 0085). It never changes; every edit makes another, so the Gradient
+/// tool can keep each as an undo step. Distances along the line are as they look on screen, where a cell is usually
+/// narrower than it's tall.
 /// </summary>
 public sealed class Gradient : IEquatable<Gradient>
 {
@@ -17,9 +18,13 @@ public sealed class Gradient : IEquatable<Gradient>
 
     private readonly GradientNode[] _nodes;
 
-    // The nodes are in order, the first at position 0 and the last at 1.
+    // The nodes are in order, the first at position 0 and the last at 1. The last has no next node to be halfway to, so a
+    // node that becomes the last loses its midpoint.
     private Gradient(CanvasPoint start, CanvasPoint end, GradientNode[] nodes)
     {
+        if (nodes[^1].Midpoint is not null)
+            nodes[^1] = nodes[^1] with { Midpoint = null };
+
         Start = start;
         End = end;
         _nodes = nodes;
@@ -34,6 +39,22 @@ public sealed class Gradient : IEquatable<Gradient>
     /// <summary>The nodes, in order along the line. The first and the last are its ends.</summary>
     public IReadOnlyList<GradientNode> Nodes => _nodes;
 
+    /// <summary>
+    /// The midpoints the user placed, in order along the line. Those between two nodes at one place are left out, since
+    /// there's nothing of the line there.
+    /// </summary>
+    public IEnumerable<GradientMidpoint> Midpoints
+    {
+        get
+        {
+            for (var index = 0; index < _nodes.Length - 1; index++)
+            {
+                if (_nodes[index].Midpoint is { } midpoint && _nodes[index].Position < _nodes[index + 1].Position)
+                    yield return new GradientMidpoint(_nodes[index].Id, PositionBetween(index, midpoint));
+            }
+        }
+    }
+
     /// <summary>A gradient of two nodes, one at each end of the line, with the values in <paramref name="ends"/>.
     /// </summary>
     public static Gradient Between(CanvasPoint start, CanvasPoint end, GradientEnds ends)
@@ -41,8 +62,8 @@ public sealed class Gradient : IEquatable<Gradient>
         ArgumentNullException.ThrowIfNull(ends);
         return new Gradient(start, end,
         [
-            new GradientNode(0, 0, ends.StartInk, ends.StartDensity),
-            new GradientNode(1, 1, ends.EndInk, ends.EndDensity)
+            new GradientNode(0, 0, ends.Start),
+            new GradientNode(1, 1, ends.End)
         ]);
     }
 
@@ -87,32 +108,91 @@ public sealed class Gradient : IEquatable<Gradient>
         return (-(Start.X * perColumn + Start.Y * perRow), perColumn, perRow);
     }
 
-    /// <summary>
-    /// The gradient with <paramref name="changed"/>'s character and density for the node with its id, which stays where
-    /// it is.
-    /// </summary>
-    public Gradient With(GradientNode changed)
+    /// <summary>The gradient with <paramref name="values"/> for the node that has <paramref name="id"/>.</summary>
+    public Gradient With(int id, GradientNodeValues values)
     {
-        var index = RequireIndexOf(changed.Id);
+        var index = RequireIndexOf(id);
         var nodes = _nodes.ToArray();
-        nodes[index] = changed with { Position = nodes[index].Position };
+        nodes[index] = nodes[index] with { Values = values };
         return new Gradient(Start, End, nodes);
     }
 
-    /// <summary>The gradient with a node added at <paramref name="position"/> along the line, and the new node.</summary>
-    public (Gradient Gradient, GradientNode Added) Add(double position, GradientInk ink, double density)
+    /// <summary>
+    /// The gradient with a node added at <paramref name="position"/> along the line, and the new node. A midpoint of the
+    /// stretch it's in becomes one on either side of it, so that a node with the values the gradient has there changes
+    /// nothing.
+    /// </summary>
+    public (Gradient Gradient, GradientNode Added) Add(double position, GradientNodeValues values)
     {
-        var added = new GradientNode(_nodes.Max(node => node.Id) + 1, Math.Clamp(position, 0, 1), ink, density);
+        var place = Math.Clamp(position, 0, 1);
         var index = 1;
-        while (index < _nodes.Length - 1 && _nodes[index].Position <= added.Position)
+        while (index < _nodes.Length - 1 && _nodes[index].Position <= place)
             index++;
 
-        return (new Gradient(Start, End, [.. _nodes[..index], added, .. _nodes[index..]]), added);
+        var before = _nodes[index - 1];
+        var length = _nodes[index].Position - before.Position;
+        var fraction = length > 0 ? (place - before.Position) / length : 0;
+        var midpoints = MidpointCurve.Split(before.Midpoint, fraction);
+
+        var added = new GradientNode(_nodes.Max(node => node.Id) + 1, place, values, midpoints.After);
+        GradientNode[] nodes = [.. _nodes[..index], added, .. _nodes[index..]];
+        nodes[index - 1] = before with { Midpoint = midpoints.Before };
+        return (new Gradient(Start, End, nodes), added);
     }
 
     /// <summary>
+    /// Where along the line the midpoint after the node with <paramref name="id"/> is, or null when there's none.
+    /// </summary>
+    public double? MidpointAfter(int id)
+    {
+        var index = IndexOf(id);
+        if (index < 0 || _nodes[index].Midpoint is not { } midpoint)
+            return null;
+
+        return PositionBetween(index, midpoint);
+    }
+
+    /// <summary>
+    /// The node that <paramref name="position"/> along the line comes after, whose midpoint a click there places. There's
+    /// always some of the line between it and the next.
+    /// </summary>
+    public GradientNode NodeBefore(double position)
+    {
+        var index = _nodes.Length - 2;
+        while (index > 0 && (_nodes[index].Position > position || _nodes[index].Position >= 1))
+            index--;
+
+        return _nodes[index];
+    }
+
+    /// <summary>
+    /// The gradient with the midpoint after the node that has <paramref name="id"/> at <paramref name="position"/> along
+    /// the line, or as near to it as a midpoint between those two nodes can be.
+    /// </summary>
+    public Gradient PlaceMidpoint(int id, double position)
+    {
+        var index = RequireIndexOf(id);
+        if (index == _nodes.Length - 1)
+            throw new ArgumentException("There's no node after the last.", nameof(id));
+
+        var length = _nodes[index + 1].Position - _nodes[index].Position;
+        if (length <= 0)
+            return this;
+
+        var fraction = (position - _nodes[index].Position) / length;
+        return WithMidpoint(index, Math.Clamp(fraction, MidpointCurve.Lowest, MidpointCurve.Highest));
+    }
+
+    /// <summary>
+    /// The gradient without the midpoint after the node that has <paramref name="id"/>, so it goes evenly from that node
+    /// to the next.
+    /// </summary>
+    public Gradient RemoveMidpoint(int id) => WithMidpoint(RequireIndexOf(id), null);
+
+    /// <summary>
     /// The gradient with a middle node slid to <paramref name="position"/>, kept between the line's ends. It can pass
-    /// other middle nodes; sliding it right onto one leaves them in the order they were in.
+    /// other middle nodes; sliding it right onto one leaves them in the order they were in. A midpoint goes with the node
+    /// before it, and stays as far along the way to the next.
     /// </summary>
     public Gradient Slide(int id, double position)
     {
@@ -155,7 +235,8 @@ public sealed class Gradient : IEquatable<Gradient>
 
     /// <summary>
     /// The gradient without the node that has <paramref name="id"/>. Without one of its ends, the line starts or ends
-    /// at the next node instead, and the others stay where they are on the canvas.
+    /// at the next node instead, and the others stay where they are on the canvas. The midpoints on either side of a
+    /// middle node become one, so that taking away a node just added brings back the gradient as it was.
     /// </summary>
     /// <exception cref="InvalidOperationException">The gradient has only its ends.</exception>
     public Gradient Remove(int id)
@@ -171,6 +252,8 @@ public sealed class Gradient : IEquatable<Gradient>
         if (index == _nodes.Length - 1)
             return KeepPart(rest, 0, rest[^1].Position);
 
+        var midpoint = MidpointCurve.Join(_nodes[index - 1].Midpoint, _nodes[index].Midpoint);
+        rest[index - 1] = rest[index - 1] with { Midpoint = midpoint };
         return new Gradient(Start, End, rest);
     }
 
@@ -208,6 +291,17 @@ public sealed class Gradient : IEquatable<Gradient>
 
         return new Gradient(PointAt(from), PointAt(to), nodes);
     }
+
+    private Gradient WithMidpoint(int index, double? midpoint)
+    {
+        var nodes = _nodes.ToArray();
+        nodes[index] = nodes[index] with { Midpoint = midpoint };
+        return new Gradient(Start, End, nodes);
+    }
+
+    // Part of the way from a node to the next, as a position along the line.
+    private double PositionBetween(int index, double fraction) =>
+        double.Lerp(_nodes[index].Position, _nodes[index + 1].Position, fraction);
 
     private int IndexOf(int id) => Array.FindIndex(_nodes, node => node.Id == id);
 

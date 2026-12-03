@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.Core.Documents;
+using AskiiArt.Core.Tools.Options;
 
 namespace AskiiArt.Core.Tools;
 
@@ -10,7 +11,7 @@ namespace AskiiArt.Core.Tools;
 /// backgrounds. They're shared by every open document, so each is kept as chosen and converted to a
 /// document's colour mode only when used. An unset colour means none: text in the canvas's own ink,
 /// and no new background. One of the two is chosen (<see cref="Target"/>): it's the one the Color and Swatches
-/// windows change (ADR 0049).
+/// windows change (ADR 0049), unless one of a tool's own colours takes its place (<see cref="OptionTarget"/>).
 /// </summary>
 /// <remarks>Used on the UI thread only, like the tools.</remarks>
 public sealed class PaintColors
@@ -18,11 +19,12 @@ public sealed class PaintColors
     private CellColor _foreground;
     private CellColor _background;
     private PaintColorTarget _target;
+    private ColorOptionTarget? _optionTarget;
 
     /// <summary>Raised once after either colour changes, including after a swap.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Raised after <see cref="Target"/> changes.</summary>
+    /// <summary>Raised after <see cref="Target"/> or <see cref="OptionTarget"/> changes.</summary>
     public event EventHandler? TargetChanged;
 
     /// <summary>The FG colour, as chosen. Text is typed in it, and the FG brush paints it.</summary>
@@ -42,28 +44,55 @@ public sealed class PaintColors
     /// <summary>
     /// Which colour is chosen: the one the Color and Swatches windows change. Choosing the FG Brush or the BG Brush
     /// chooses its colour, and choosing the other colour while one of them is active switches to the other brush
-    /// (ADR 0049).
+    /// (ADR 0049). Choosing either, even the one that's chosen already, ends <see cref="OptionTarget"/>.
     /// </summary>
     public PaintColorTarget Target
     {
         get => _target;
         set
         {
-            if (value == _target)
+            if (value == _target && _optionTarget is null)
                 return;
 
             _target = value;
+            _optionTarget = null;
             TargetChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    /// <summary>The chosen colour, as chosen.</summary>
-    public CellColor TargetColor
+    /// <summary>
+    /// The tool's own colour that the Color and Swatches windows change in place of the FG or BG colour, such as a
+    /// gradient node's (ADR 0085), or null for none. <see cref="Target"/> stays as it is meanwhile, and is what they
+    /// change again after. The tool ends it once it doesn't show the option any more.
+    /// </summary>
+    public ColorOptionTarget? OptionTarget
     {
-        get => _target == PaintColorTarget.Foreground ? _foreground : _background;
+        get => _optionTarget;
         set
         {
-            if (_target == PaintColorTarget.Foreground)
+            if (value == _optionTarget)
+                return;
+
+            _optionTarget = value;
+            TargetChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The colour the Color and Swatches windows change, as chosen.</summary>
+    public CellColor TargetColor
+    {
+        get
+        {
+            if (_optionTarget is { } target)
+                return target.Values.Get(target.Option);
+
+            return _target == PaintColorTarget.Foreground ? _foreground : _background;
+        }
+        set
+        {
+            if (_optionTarget is { } target)
+                target.Values.Set(target.Option, value);
+            else if (_target == PaintColorTarget.Foreground)
                 Foreground = value;
             else
                 Background = value;
@@ -85,7 +114,9 @@ public sealed class PaintColors
     /// <summary>The BG colour as a document in <paramref name="colorMode"/> would hold it.</summary>
     public CellColor BackgroundIn(ColorMode colorMode) => colorMode.Convert(_background);
 
-    /// <summary>The chosen colour as a document in <paramref name="colorMode"/> would hold it.</summary>
+    /// <summary>
+    /// The colour the Color and Swatches windows change, as a document in <paramref name="colorMode"/> would hold it.
+    /// </summary>
     public CellColor TargetColorIn(ColorMode colorMode) => colorMode.Convert(TargetColor);
 
     private void SetColors(CellColor foreground, CellColor background)

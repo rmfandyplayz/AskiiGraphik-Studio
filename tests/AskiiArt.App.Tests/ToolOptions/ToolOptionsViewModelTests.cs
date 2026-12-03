@@ -20,6 +20,7 @@ using AskiiArt.Core.Tools.RampStrokes;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 
 namespace AskiiArt.App.Tests.ToolOptions;
 
@@ -271,7 +272,7 @@ public sealed class ToolOptionsViewModelTests : IDisposable
 
         text.IsOn = false;
         Assert.Equal([text], _viewModel.Items);
-        Assert.Equal(Strings.ToolWarningGradientAppliesToNothing, _viewModel.Warning);
+        Assert.Equal(Strings.ToolWarningGradientNeedsText, _viewModel.Warning);
     }
 
     [AvaloniaFact]
@@ -310,6 +311,58 @@ public sealed class ToolOptionsViewModelTests : IDisposable
 
         ClickOn(gradient, new CellPoint(3, 3));
         Assert.Equal(toolItems.Select(item => item.Name), _viewModel.Items.Select(item => item.Name));
+    }
+
+    // A node's colours (ADR 0085).
+    [AvaloniaFact]
+    public void AGradientsSelectedNode_ShowsItsColors_AsTheDocumentWouldHoldThem()
+    {
+        _canvas.Session.History.Execute(new SetColorModeCommand(ColorMode.Rgb));
+        _canvas.Colors.Set(CellColor.FromRgb(new RgbColor(160, 8, 8)), CellColor.FromAnsi(AnsiColor.Blue));
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        var options = _canvas.ToolSettings.For(GradientOptions.Group);
+        options.Set(GradientOptions.Foreground, true);
+        options.Set(GradientOptions.Background, true);
+
+        ClickOn(DrawGradient(), new CellPoint(0, 0));
+        Assert.Equal(["Character", "FG color", "BG color"], _viewModel.Items.Select(item => item.Name));
+        var foreground = Assert.IsType<ColorToolOptionItem>(_viewModel.Items[1]);
+        Assert.StartsWith("#A00808", foreground.Tooltip, StringComparison.Ordinal);
+        Assert.Equal(Color.FromRgb(160, 8, 8), ((ISolidColorBrush)foreground.Brush!).Color);
+
+        // As a change elsewhere does, this makes the gradient a step and ends it, so it's the next one's that shows.
+        _canvas.Session.History.Execute(new SetColorModeCommand(ColorMode.Ansi));
+        ClickOn(DrawGradient(), new CellPoint(0, 0));
+        foreground = Assert.IsType<ColorToolOptionItem>(_viewModel.Items[1]);
+        Assert.StartsWith(Strings.AnsiColorRed, foreground.Tooltip, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public void OnlyOneOfANodesColors_CanBeTheWindows_AndItsItemFollowsThat()
+    {
+        _canvas.Session.History.Execute(new SetColorModeCommand(ColorMode.Ansi));
+        _canvas.ViewModel.SelectTool(GradientTool.Id);
+        var options = _canvas.ToolSettings.For(GradientOptions.Group);
+        options.Set(GradientOptions.Foreground, true);
+        options.Set(GradientOptions.Background, true);
+        ClickOn(DrawGradient(), new CellPoint(0, 0));
+        var foreground = Assert.IsType<ColorToolOptionItem>(_viewModel.Items[1]);
+        var background = Assert.IsType<ColorToolOptionItem>(_viewModel.Items[2]);
+        var changed = new List<string?>();
+        foreground.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        foreground.IsChosen = true;
+        Assert.True(foreground.IsChosen);
+        background.IsChosen = true;
+        Assert.False(foreground.IsChosen);
+        Assert.Contains(nameof(ColorToolOptionItem.IsChosen), changed);
+
+        // Unticking one that isn't the chosen one leaves the windows where they are.
+        foreground.IsChosen = false;
+        Assert.True(background.IsChosen);
+
+        _canvas.Colors.Target = PaintColorTarget.Foreground;
+        Assert.False(background.IsChosen);
     }
 
     private static GradientTool ClickOn(GradientTool gradient, CellPoint cell)
@@ -459,7 +512,8 @@ public sealed class ToolOptionsViewModelTests : IDisposable
     public void ClickingTheCharacterBox_ShowsTheCharactersWindow()
     {
         var shown = 0;
-        using var viewModel = new ToolOptionsViewModel(_canvas.ViewModel, () => shown++);
+        using var viewModel = new ToolOptionsViewModel(_canvas.ViewModel, _canvas.CreatePaintColorsViewModel(),
+            () => shown++);
         _canvas.ViewModel.SelectTool(CharacterBrushTool.Id);
         var character = Assert.IsType<GlyphToolOptionItem>(viewModel.Items[3]);
 

@@ -4,13 +4,14 @@
 <!-- Placeholder Tool Options toolbar (steps 3.2 and 3.3): each option of the chosen tool, built from the tool's options
      as data (ADR 0047), then a warning when the tool can't be used. A number is a slider with its value beside it,
      a choice is a row of buttons or a dropdown, as the option asks, or a dropdown when it has more than two, a
-     character is a button showing it, which opens the Characters window (ADR 0053), and a toggle is a button that
-     stays down while it's on (ADR 0080). The root is a StackPanel so that a vertical toolbar can turn it, and the
-     options follow it. Nothing here takes the keyboard, so the canvas keeps it and [ and ] still work after a click.
-     -->
+     character is a button showing it, which opens the Characters window (ADR 0053), a toggle is a button that
+     stays down while it's on (ADR 0080), and a colour is a swatch that stays down while the Color and Swatches windows
+     change it (ADR 0085). The root is a StackPanel so that a vertical toolbar can turn it, and the options follow it.
+     Nothing here takes the keyboard, so the canvas keeps it and [ and ] still work after a click. -->
 <StackPanel xmlns="https://github.com/avaloniaui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             xmlns:options="using:AskiiArt.App.ToolOptions"
+            xmlns:painting="using:AskiiArt.App.Painting"
             xmlns:res="using:AskiiArt.App.Resources"
             x:Class="AskiiArt.App.ToolOptions.ToolOptionsToolbar"
             x:DataType="options:ToolOptionsViewModel"
@@ -80,6 +81,16 @@
          touch, and can't be made shorter, so it would make this toolbar taller than the others. -->
     <DataTemplate DataType="options:ToggleToolOptionItem">
       <ToggleButton Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=TwoWay}" />
+    </DataTemplate>
+    <DataTemplate DataType="options:ColorToolOptionItem">
+      <StackPanel Orientation="Horizontal" Spacing="{StaticResource AppSpacingSmall}">
+        <TextBlock Text="{Binding Name}" />
+        <ToggleButton Padding="{StaticResource AppColorsToolbarSwatchPadding}"
+                      IsChecked="{Binding IsChosen, Mode=TwoWay}"
+                      ToolTip.Tip="{Binding Tooltip}">
+          <painting:ColorSwatch Fill="{Binding Brush}" />
+        </ToggleButton>
+      </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="options:ChoiceToolOptionItem">
       <StackPanel Orientation="Horizontal" Spacing="{StaticResource AppSpacingSmall}">

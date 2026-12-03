@@ -39,3 +39,5 @@ Updated 2026-11-14: which colour the windows change moved from `PaintColorsViewM
 Updated 2026-11-16: the Brush Options toolbar is now the Colors toolbar (ADR 0047).
 
 Updated 2026-11-16: choosing the FG Brush or the BG Brush chooses its colour. Choosing a colour switches between those two only while one of them is active; with any other tool, it only chooses the colour (ADR 0049).
+
+Updated 2026-12-02: one of a tool's own colours, such as a gradient node's, can take the place of the FG or BG colour in the Color and Swatches windows (`PaintColors.OptionTarget`). The chosen swatch on the Colors toolbar shows darkened meanwhile (ADR 0085).

@@ -12,25 +12,33 @@ namespace AskiiArt.Core.Tools.Gradients;
 
 /// <summary>How a gradient is drawn, apart from its line and nodes.</summary>
 /// <param name="Ramp">The characters it goes through between its nodes'.</param>
-/// <param name="AppliesDensity">Whether its nodes' densities count.</param>
+/// <param name="Parts">What it applies to.</param>
 /// <param name="FadesToEmpty">
 /// Whether a low density fades to an empty cell, as the ramp's level 0 is, rather than to the art already there.
 /// </param>
-/// <param name="Foreground">The colour of its characters.</param>
-/// <param name="Background">The colour behind its characters. While it's unset, cells keep their own.</param>
+/// <param name="DithersAnsi">
+/// Whether an ANSI document's colours are mixed cell by cell, rather than change halfway.
+/// </param>
+/// <param name="ColorMode">The document's colour mode, which its nodes' colours are converted to.</param>
+/// <param name="Foreground">The colour of its characters while it doesn't apply to text colours.</param>
+/// <param name="Background">
+/// The colour behind its characters while it doesn't apply to backgrounds. While it's unset, cells keep their own.
+/// </param>
 /// <param name="CellWidthToHeight">A cell's width divided by its height, which sets how the line looks.</param>
 internal sealed record GradientLook(
     Ramp Ramp,
-    bool AppliesDensity,
+    GradientParts Parts,
     bool FadesToEmpty,
+    bool DithersAnsi,
+    ColorMode ColorMode,
     CellColor Foreground,
     CellColor Background,
     double CellWidthToHeight);
 
 /// <summary>
 /// Draws a gradient over the selected cells of the active layer, or over all of them when nothing is selected
-/// (ADR 0084). It's redrawn while it's edited, over up to every cell of the canvas, so it makes the cell edits itself
-/// rather than through a <see cref="CellEditBuilder"/>, which looks each one up.
+/// (ADRs 0084 and 0085). It's redrawn while it's edited, over up to every cell of the canvas, so it makes the cell
+/// edits itself rather than through a <see cref="CellEditBuilder"/>, which looks each one up.
 /// </summary>
 internal sealed class GradientFill
 {
@@ -39,6 +47,8 @@ internal sealed class GradientFill
     private readonly GradientLook _look;
     private readonly IGlyphDensityProvider _densities;
     private readonly Dictionary<Rune, int> _levels = [];
+    private readonly GradientColors? _foregrounds;
+    private readonly GradientColors? _backgrounds;
 
     private GradientFill(Layer layer, Gradient gradient, GradientLook look, IGlyphDensityProvider densities)
     {
@@ -46,6 +56,11 @@ internal sealed class GradientFill
         _sampler = new GradientSampler(gradient, look.Ramp, densities);
         _look = look;
         _densities = densities;
+        if (look.Parts.Foreground)
+            _foregrounds = ColorsOf(gradient, values => values.Foreground, look);
+
+        if (look.Parts.Background)
+            _backgrounds = ColorsOf(gradient, values => values.Background, look);
     }
 
     /// <summary>The step that draws the gradient, or null when no cell would change.</summary>
@@ -74,6 +89,14 @@ internal sealed class GradientFill
         {
             ArrayPool<CellEdit>.Shared.Return(edits);
         }
+    }
+
+    // Two RGB colours are blended, so in an RGB document only no colour is ever mixed cell by cell, and it always is.
+    private static GradientColors ColorsOf(Gradient gradient, Func<GradientNodeValues, CellColor> colorOf,
+        GradientLook look)
+    {
+        CellColor[] nodes = [.. gradient.Nodes.Select(node => look.ColorMode.Convert(colorOf(node.Values)))];
+        return new GradientColors(nodes, dithers: look.ColorMode == ColorMode.Rgb || look.DithersAnsi);
     }
 
     // In the order of the cells' indexes, as a cell edit command needs them.
@@ -110,7 +133,8 @@ internal sealed class GradientFill
         for (var x = left; x < right; x++)
         {
             var cell = row[x];
-            var changed = Draw(cell, _sampler.At(atRow + (x + 0.5) * perColumn));
+            var place = _sampler.PlaceAt(atRow + (x + 0.5) * perColumn);
+            var changed = Draw(cell, place, DitherPattern.ThresholdAt(x, y));
             if (changed == cell)
                 continue;
 
@@ -119,40 +143,63 @@ internal sealed class GradientFill
         }
     }
 
+    // The text's colour and the background go by the same threshold, so where both are mixed cell by cell, a cell has
+    // both from the same node, and they go together as the user chose them.
+    private Cell Draw(in Cell cell, in GradientPlace place, double threshold)
+    {
+        var foreground = _foregrounds?.At(place, threshold);
+        var drawn = cell;
+        if (_look.Parts.Text)
+            drawn = DrawText(cell, _sampler.At(place), foreground ?? _look.Foreground);
+        else if (cell.HasGlyph && foreground is { IsUnset: false } color)
+            drawn = cell.WithForeground(color);
+
+        if (_backgrounds is null)
+            return drawn;
+
+        var background = _backgrounds.At(place, threshold);
+        return background.IsUnset ? drawn : drawn.WithBackground(background);
+    }
+
     // With density, the cell is as far from what it fades to towards the gradient's character as the density says,
     // counted in the ramp's levels, so what's in between comes from the ramp.
-    private Cell Draw(in Cell cell, in GradientSample sample)
+    private Cell DrawText(in Cell cell, in GradientSample sample, CellColor foreground)
     {
-        if (!_look.AppliesDensity)
-            return Put(cell, sample.Glyph);
+        if (!_look.Parts.Density)
+            return Put(cell, sample.Glyph, foreground);
 
         var fadedLevel = _look.FadesToEmpty ? 0 : LevelOf(cell);
         var level = (int)Math.Round(double.Lerp(fadedLevel, sample.Level, sample.Density),
             MidpointRounding.AwayFromZero);
         var isFaded = fadedLevel == sample.Level ? sample.Density < 0.5 : level == fadedLevel;
         if (isFaded)
-            return Fade(cell);
+            return Fade(cell, foreground);
 
-        return Put(cell, level == sample.Level ? sample.Glyph : _look.Ramp.Glyphs[level - 1]);
+        return Put(cell, level == sample.Level ? sample.Glyph : _look.Ramp.Glyphs[level - 1], foreground);
     }
 
-    private Cell Fade(in Cell cell)
+    // Where the art shows, it keeps its own colour.
+    private Cell Fade(in Cell cell, CellColor foreground)
     {
         if (!_look.FadesToEmpty)
             return cell;
 
         // A ramp can have a space for its level 0, which hides the layers below as an empty cell doesn't.
         if (_look.Ramp.GlyphOf(0) is { } space)
-            return Put(cell, space);
+            return Put(cell, space, foreground);
 
         return cell.WithoutGlyph();
     }
 
-    // In the colours, as typing puts a character: with no background chosen, the cell keeps its own.
-    private Cell Put(in Cell cell, Rune glyph)
+    // As typing puts a character: with no background chosen, the cell keeps its own. The gradient's own backgrounds take
+    // the place of the chosen one.
+    private Cell Put(in Cell cell, Rune glyph, CellColor foreground)
     {
-        var background = _look.Background.IsUnset ? cell.Background : _look.Background;
-        return Cell.FromGlyph(glyph, _look.Foreground, background);
+        var background = cell.Background;
+        if (!_look.Parts.Background && !_look.Background.IsUnset)
+            background = _look.Background;
+
+        return Cell.FromGlyph(glyph, foreground, background);
     }
 
     // Looking up how dark a character is measures every character of the ramp, so it's done once for each.

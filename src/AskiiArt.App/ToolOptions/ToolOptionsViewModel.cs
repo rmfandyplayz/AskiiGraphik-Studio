@@ -4,6 +4,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using AskiiArt.App.Canvas;
+using AskiiArt.App.Painting;
 using AskiiArt.App.Resources;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools.Options;
@@ -20,6 +21,7 @@ namespace AskiiArt.App.ToolOptions;
 internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
 {
     private readonly CanvasViewModel _canvas;
+    private readonly PaintColorsViewModel _colors;
     private readonly Action? _showGlyphPicker;
     private readonly ObservableCollection<ToolOptionItem> _items = [];
 
@@ -30,17 +32,23 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
 
     /// <summary>Creates what the toolbar shows for <paramref name="canvas"/>'s chosen tool.</summary>
     /// <param name="canvas">The canvas, whose chosen tool and document the toolbar follows.</param>
+    /// <param name="colors">
+    /// What the Color and Swatches windows change, which the swatch of a colour option takes over (ADR 0085).
+    /// </param>
     /// <param name="showGlyphPicker">
     /// Shows where a character option's character is chosen, the Characters window (ADR 0053), or null if nowhere.
     /// </param>
-    public ToolOptionsViewModel(CanvasViewModel canvas, Action? showGlyphPicker = null)
+    public ToolOptionsViewModel(CanvasViewModel canvas, PaintColorsViewModel colors, Action? showGlyphPicker = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(colors);
 
         _canvas = canvas;
+        _colors = colors;
         _showGlyphPicker = showGlyphPicker;
         Items = new ReadOnlyObservableCollection<ToolOptionItem>(_items);
         canvas.PropertyChanged += OnCanvasChanged;
+        colors.PropertyChanged += OnColorsChanged;
         FollowDocument(canvas.Session.Document);
         Update();
     }
@@ -72,6 +80,7 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _canvas.PropertyChanged -= OnCanvasChanged;
+        _colors.PropertyChanged -= OnColorsChanged;
         FollowValues([]);
         FollowDocument(null);
     }
@@ -106,7 +115,7 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
 
             var (values, option) = shown[index];
             _shown.Insert(index, shown[index]);
-            _items.Insert(index, ToolOptionItem.Create(option, values, _showGlyphPicker));
+            _items.Insert(index, ToolOptionItem.Create(option, values, _colors, _showGlyphPicker));
         }
 
         // Options keep their order, so this only removes any if one moved, whose item was made anew above.
@@ -169,6 +178,16 @@ internal sealed class ToolOptionsViewModel : ObservableObject, IDisposable
             FollowDocument(_canvas.Session.Document);
             UpdateWarning();
         }
+    }
+
+    // What the windows change, and how the document holds colours, show on the colour options' swatches.
+    private void OnColorsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(PaintColorsViewModel.Target) or nameof(PaintColorsViewModel.ColorMode)))
+            return;
+
+        foreach (var item in Items.OfType<ColorToolOptionItem>())
+            item.Refresh();
     }
 
     // A value can change from elsewhere too, such as the [ and ] keys on the canvas, and so can the choices, such as

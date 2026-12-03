@@ -4,10 +4,16 @@
 using AskiiArt.App.Painting;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.Core.Documents;
+using AskiiArt.Core.Tools.Options;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace AskiiArt.App.Tests.Painting;
 
@@ -56,6 +62,33 @@ public sealed class ColorPanelViewTests : IDisposable
         var red = AnsiPalette.Vga[AnsiColor.Red];
         Assert.Equal(Color.FromRgb(red.Red, red.Green, red.Blue), _picker.Color);
         Assert.Equal(CellColor.FromAnsi(AnsiColor.Red), _canvas.Colors.Foreground);
+    }
+
+    // So that a drag in it is one step of a gradient's own, however many colours it goes through (ADR 0085). It's the
+    // slider beside the big square that's dragged, as the square takes no clicks until it has worked out its colours.
+    [AvaloniaFact]
+    public void ADragInThePicker_IsOneAdjustmentOfAToolsColor()
+    {
+        var option = new ColorToolOption("color", "Color");
+        var values = new ToolOptionValues(new ToolOptionGroup("test.colors", [option]));
+        _canvas.Colors.OptionTarget = new ColorOptionTarget(values, option);
+        var changes = 0;
+        var changesAtEachEnd = new List<int>();
+        values.Changed += (_, _) => changes++;
+        values.AdjustmentEnded += (_, _) => changesAtEachEnd.Add(changes);
+        var slider = _picker.GetVisualDescendants().OfType<ColorSlider>().First(part => part.IsEffectivelyVisible);
+
+        _window.MouseDown(PointAt(0.5), MouseButton.Left);
+        _window.MouseMove(PointAt(0.6));
+        _window.MouseMove(PointAt(0.7));
+        Assert.True(changes > 1);
+        Assert.Empty(changesAtEachEnd);
+
+        _window.MouseUp(PointAt(0.7), MouseButton.Left);
+        Assert.Equal(changes, Assert.Single(changesAtEachEnd));
+
+        Point PointAt(double place) =>
+            slider.TranslatePoint(new Point(slider.Bounds.Width / 2, slider.Bounds.Height * place), _window)!.Value;
     }
 
     [AvaloniaFact]
