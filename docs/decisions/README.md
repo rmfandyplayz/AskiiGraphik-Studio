@@ -92,3 +92,5 @@ How ADRs work (status values, superseding, small corrections) is described in [A
 | [0083](0083-the-curve-tool-and-undo-while-building-a-shape.md) | The Curve tool, and Undo while building a shape | Accepted |
 | [0084](0084-the-gradient-tool.md) | The Gradient tool | Accepted |
 | [0085](0085-gradient-colours-and-midpoints.md) | Gradient colours and midpoints | Accepted |
+| [0086](0086-architecture-docs-by-topic.md) | The architecture docs are split by topic | Accepted |
+| [0087](0087-platform-traits.md) | Platform differences are traits | Accepted |

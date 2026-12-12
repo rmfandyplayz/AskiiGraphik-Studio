@@ -7,7 +7,7 @@ using AskiiArt.Docking.Solving;
 namespace AskiiArt.Docking.Dragging;
 
 /// <summary>
-/// The size a window gets when it comes off a side to float, by a drag or from its menu (docs/DOCKING.md §5.2). A window
+/// The size a window gets when it comes off a side to float, by a drag or from its menu (docking.md §5.2). A window
 /// alone in its column fills the app window's height, which would make a clumsy floating window, so that one goes back to
 /// the size it last floated at, or half its height if it's never floated.
 /// </summary>

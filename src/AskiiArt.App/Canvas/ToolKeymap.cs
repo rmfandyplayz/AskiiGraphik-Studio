@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Written with Claude Code (Anthropic).
 
+using AskiiArt.App.Hosting;
 using AskiiArt.Core.Tools;
 using Avalonia.Input;
 
@@ -31,8 +32,8 @@ internal sealed class ToolKeymap
     {
     }
 
-    /// <summary>The default keys for macOS, or for Windows and Linux.</summary>
-    public static ToolKeymap CreateDefault(bool isMacOS)
+    /// <summary>The default keys on <paramref name="platform"/>.</summary>
+    public static ToolKeymap CreateDefault(PlatformTraits platform)
     {
         var keymap = new ToolKeymap();
         keymap.Bind(Key.Home, ToolModifiers.None, ToolKey.Home);
@@ -44,8 +45,8 @@ internal sealed class ToolKeymap
 
         // Command is Ctrl on Windows and Linux and Cmd on macOS; Alt is Option on macOS. A long
         // jump adds Cmd to the jump's keys on a Mac, and Shift elsewhere.
-        var jump = isMacOS ? ToolModifiers.Alt : ToolModifiers.Command;
-        var longJump = jump | (isMacOS ? ToolModifiers.Command : ToolModifiers.Shift);
+        var jump = platform.HasMacCaretKeys ? ToolModifiers.Alt : ToolModifiers.Command;
+        var longJump = jump | (platform.HasMacCaretKeys ? ToolModifiers.Command : ToolModifiers.Shift);
         foreach (var arrow in _arrows)
         {
             keymap.Bind(arrow.Key, ToolModifiers.None, arrow.One);
@@ -54,7 +55,7 @@ internal sealed class ToolKeymap
             keymap.Bind(arrow.Key, longJump, arrow.LongJump);
         }
 
-        if (isMacOS)
+        if (platform.HasMacCaretKeys)
         {
             keymap.Bind(Key.Left, ToolModifiers.Command, ToolKey.Home);
             keymap.Bind(Key.Right, ToolModifiers.Command, ToolKey.End);
@@ -69,9 +70,6 @@ internal sealed class ToolKeymap
 
         return keymap;
     }
-
-    /// <summary>The default keys for the platform the app is running on.</summary>
-    public static ToolKeymap ForCurrentPlatform() => CreateDefault(OperatingSystem.IsMacOS());
 
     /// <summary>The tool key for <paramref name="key"/> pressed with exactly <paramref name="modifiers"/>, or null.</summary>
     public ToolKey? Find(Key key, ToolModifiers modifiers)

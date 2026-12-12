@@ -26,15 +26,7 @@ internal sealed record AppDataLocations(string RootFolder, string? SettingsRootF
     /// </summary>
     public static AppDataLocations ForCurrentUser() => new(
         Path.Combine(ExistingFolder(Environment.SpecialFolder.LocalApplicationData), FolderName),
-        Path.Combine(ExistingFolder(SettingsFolder), FolderName));
-
-    /// <summary>
-    /// On macOS, .NET's roaming folder is ~/.config, which Mac apps don't use, and its local one is
-    /// the Application Support folder they do (ADR 0026).
-    /// </summary>
-    public static Environment.SpecialFolder SettingsFolder => OperatingSystem.IsMacOS()
-        ? Environment.SpecialFolder.LocalApplicationData
-        : Environment.SpecialFolder.ApplicationData;
+        Path.Combine(ExistingFolder(PlatformTraits.Current.SettingsFolder), FolderName));
 
     // GetFolderPath returns an empty string when the OS has no such folder (for example a Linux
     // account without a home directory). The temp folder still lets the app run.

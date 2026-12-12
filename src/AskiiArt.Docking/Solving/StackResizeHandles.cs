@@ -20,7 +20,7 @@ public sealed record StackResizeHandle(StackResizeHandleId Id, LayoutRect Bounds
 
 /// <summary>
 /// The handles that resize a side's windows: in the gaps between widgets and along a widget side's inner edge
-/// (docs/DOCKING.md §3.1), and on every border of a dock (§3.3). The border between two dock columns belongs to the outer
+/// (docking.md §3.1), and on every border of a dock (§3.3). The border between two dock columns belongs to the outer
 /// one, so dragging it only resizes that.
 /// </summary>
 public static class StackResizeHandles

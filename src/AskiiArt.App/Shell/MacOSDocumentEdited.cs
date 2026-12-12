@@ -9,21 +9,19 @@ namespace AskiiArt.App.Shell;
 /// <summary>
 /// Sets AppKit's "document edited" state on a macOS window, which puts a dot in its close button
 /// while there are unsaved changes, as Mac apps do (ADR 0023). Avalonia doesn't expose it, so it's
-/// set on the native window Avalonia hands out. Does nothing on other platforms.
+/// set on the native window Avalonia hands out. Does nothing on other platforms, whose windows aren't
+/// NSWindows.
 /// </summary>
 internal static class MacOSDocumentEdited
 {
     private const string ObjectiveCRuntime = "/usr/lib/libobjc.A.dylib";
 
-    // What Avalonia's macOS backend calls a window's handle, which is then the NSWindow.
+    // What Avalonia's macOS backend, and no other, calls a window's handle, which is then the NSWindow.
     private const string NativeWindowDescriptor = "NSWindow";
 
     public static void Set(Window window, bool isEdited)
     {
         ArgumentNullException.ThrowIfNull(window);
-
-        if (!OperatingSystem.IsMacOS())
-            return;
 
         var handle = window.TryGetPlatformHandle();
         if (handle is not { HandleDescriptor: NativeWindowDescriptor } || handle.Handle == IntPtr.Zero)

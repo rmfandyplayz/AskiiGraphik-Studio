@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using AskiiArt.App.Canvas.FrameRate;
 using AskiiArt.App.Canvas.Rendering;
+using AskiiArt.App.Hosting;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tools;
@@ -433,7 +434,7 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
     internal CellPoint? BrushTopLeft => _brushTopLeft;
 
     /// <summary>Which keys go to the tool, and as what. Tests swap in another platform's keys.</summary>
-    internal ToolKeymap Keymap { get; set; } = ToolKeymap.ForCurrentPlatform();
+    internal ToolKeymap Keymap { get; set; } = ToolKeymap.CreateDefault(PlatformTraits.Current);
 
     // The whole control takes pointer input, including the pasteboard, before anything is drawn.
     public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
@@ -950,7 +951,7 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
         var pans = _panStart is not null || _isSpaceHeld || Tool?.PansWithPrimaryButton == true;
         var moves = _pointerCell is { } cell && Tool?.ShowsMoveCursorAt(cell) == true;
         if (pans || moves)
-            Cursor = _panCursor ??= new Cursor(PanCursor.TypeFor(OperatingSystem.IsMacOS()));
+            Cursor = _panCursor ??= new Cursor(PlatformTraits.Current.PanCursor);
         else
             Cursor = null;
     }
@@ -1159,5 +1160,6 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
 
     // Ctrl on Windows and Linux, Cmd on macOS.
     private static KeyModifiers PlatformCommandModifiers() =>
-        Application.Current?.PlatformSettings?.HotkeyConfiguration.CommandModifiers ?? KeyModifiers.Control;
+        Application.Current?.PlatformSettings?.HotkeyConfiguration.CommandModifiers ??
+        PlatformTraits.Current.CommandModifiers;
 }

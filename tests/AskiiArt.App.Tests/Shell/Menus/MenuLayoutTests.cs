@@ -5,6 +5,7 @@ using AskiiArt.App.Actions;
 using AskiiArt.App.Canvas;
 using AskiiArt.App.Documents;
 using AskiiArt.App.Editing;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Layers;
 using AskiiArt.App.Ramps;
 using AskiiArt.App.Resources;
@@ -28,7 +29,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void WindowsAndLinux_HaveTheirMenus_AndHelpWithOpenLogFolderAndAbout()
     {
-        var layout = MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false);
+        var layout = MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false);
 
         Assert.False(layout.IsSystemMenuBar);
         Assert.Empty(layout.ApplicationMenu);
@@ -56,7 +57,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void MacOS_PutsAboutInTheApplicationMenu_AndNoQuitInTheFileMenu()
     {
-        var layout = MenuLayout.CreateDefault(isMacOS: true, includeDebugMenu: false);
+        var layout = MenuLayout.CreateDefault(PlatformTraits.MacOS, includeDebugMenu: false);
 
         Assert.True(layout.IsSystemMenuBar);
         var about = Assert.IsType<ActionMenuEntry>(Assert.Single(layout.ApplicationMenu));
@@ -91,8 +92,8 @@ public sealed class MenuLayoutTests
     [Fact]
     public void OnlyMacOS_HasADockMenu_WithNewAndOpen()
     {
-        var mac = MenuLayout.CreateDefault(isMacOS: true, includeDebugMenu: false);
-        var windows = MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false);
+        var mac = MenuLayout.CreateDefault(PlatformTraits.MacOS, includeDebugMenu: false);
+        var windows = MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false);
 
         Assert.Equal([DocumentActionIds.New, DocumentActionIds.Open], ActionIdsIn(mac.DockMenu));
         Assert.Empty(windows.DockMenu);
@@ -103,8 +104,9 @@ public sealed class MenuLayoutTests
     [InlineData(true)]
     public void DebugMenu_IsLastAndOnlyThereWhenRequested(bool isMacOS)
     {
-        var withDebug = MenuLayout.CreateDefault(isMacOS, includeDebugMenu: true);
-        var withoutDebug = MenuLayout.CreateDefault(isMacOS, includeDebugMenu: false);
+        var platform = isMacOS ? PlatformTraits.MacOS : PlatformTraits.Windows;
+        var withDebug = MenuLayout.CreateDefault(platform, includeDebugMenu: true);
+        var withoutDebug = MenuLayout.CreateDefault(platform, includeDebugMenu: false);
 
         Assert.Equal(nameof(Strings.MenuDebug), withDebug.WindowMenus[^1].LabelKey);
         Assert.Equal(
@@ -133,10 +135,11 @@ public sealed class MenuLayoutTests
     [InlineData(true, true)]
     public void EveryMenuEntry_RefersToARegisteredAction_AndHasALabel(bool isMacOS, bool includeDebugMenu)
     {
-        var layout = MenuLayout.CreateDefault(isMacOS, includeDebugMenu);
+        var platform = isMacOS ? PlatformTraits.MacOS : PlatformTraits.Windows;
+        var layout = MenuLayout.CreateDefault(platform, includeDebugMenu);
         using var canvas = new TestCanvas();
         var registry = new ActionRegistry(TestActions.CreateProviders(canvas, new FakeAppShell(),
-            includeDebugActions: includeDebugMenu, isMacOS: isMacOS));
+            includeDebugActions: includeDebugMenu, platform: platform));
 
         foreach (var actionId in layout.ActionIds().Concat(ShellToolbars.CreateDefault().ActionIds()))
         {

@@ -7,7 +7,7 @@ using AskiiArt.Docking.Solving;
 namespace AskiiArt.Docking.Dragging;
 
 /// <summary>
-/// Opening a window from the Window menu (docs/DOCKING.md §6). Rules 1 to 4 are <see cref="LayoutEdits.OpenWindow"/>.
+/// Opening a window from the Window menu (docking.md §6). Rules 1 to 4 are <see cref="LayoutEdits.OpenWindow"/>.
 /// Rule 5, floating when nothing else can take it, is here, because where it floats depends on the app window's size.
 /// </summary>
 public static class WindowOpening

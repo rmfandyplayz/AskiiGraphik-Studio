@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.App.Canvas;
+using AskiiArt.App.Hosting;
 using AskiiArt.Core.Tools;
 using Avalonia.Input;
 
@@ -9,8 +10,8 @@ namespace AskiiArt.App.Tests.Canvas;
 
 public sealed class ToolKeymapTests
 {
-    private static readonly ToolKeymap _windows = ToolKeymap.CreateDefault(isMacOS: false);
-    private static readonly ToolKeymap _macOS = ToolKeymap.CreateDefault(isMacOS: true);
+    private static readonly ToolKeymap _windows = ToolKeymap.CreateDefault(PlatformTraits.Windows);
+    private static readonly ToolKeymap _macOS = ToolKeymap.CreateDefault(PlatformTraits.MacOS);
 
     [Theory]
     [InlineData(Key.Left, ToolModifiers.None, ToolKey.Left)]
@@ -55,7 +56,7 @@ public sealed class ToolKeymapTests
     [InlineData(true)]
     public void ShiftArrow_IsABigStep_OnEveryPlatform(bool isMacOS)
     {
-        var keymap = ToolKeymap.CreateDefault(isMacOS);
+        var keymap = ToolKeymap.CreateDefault(isMacOS ? PlatformTraits.MacOS : PlatformTraits.Windows);
 
         Assert.Equal(
             [ToolKey.FarLeft, ToolKey.FarRight, ToolKey.FarUp, ToolKey.FarDown],

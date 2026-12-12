@@ -32,7 +32,7 @@ public static partial class LayoutEdits
 
     /// <summary>
     /// Opens a window: back where it was if that's still possible, otherwise on a side with room for a widget, or else as
-    /// a tab in the largest dock window (docs/DOCKING.md §6, rules 1 to 4). With none of those it stays closed: floating
+    /// a tab in the largest dock window (docking.md §6, rules 1 to 4). With none of those it stays closed: floating
     /// it, rule 5, needs the app window's size, so <see cref="AskiiArt.Docking.Dragging.WindowOpening"/> does that.
     /// </summary>
     public static DockingLayout OpenWindow(DockingLayout layout, string windowId, double defaultSideWidth)
@@ -187,7 +187,7 @@ public static partial class LayoutEdits
         return [.. groups.Take(groups.Count - 1), groups[^1] with { IsTitleOnly = false }];
     }
 
-    // docs/DOCKING.md §6: a side that alone has room, then the one with no toolbar at its middle, then the one with
+    // docking.md §6: a side that alone has room, then the one with no toolbar at its middle, then the one with
     // fewer windows, then the right.
     private static SideEdge? SideForNewWidget(DockingLayout layout)
     {
@@ -203,7 +203,7 @@ public static partial class LayoutEdits
         return PreferredSide(layout);
     }
 
-    // docs/DOCKING.md §6, rules 2 and 3, for when both sides could take a window: the one with no toolbar at its
+    // docking.md §6, rules 2 and 3, for when both sides could take a window: the one with no toolbar at its
     // middle, then the one with fewer windows, then the right.
     private static SideEdge PreferredSide(DockingLayout layout)
     {
@@ -217,7 +217,7 @@ public static partial class LayoutEdits
             : SideEdge.Right;
     }
 
-    // docs/DOCKING.md §6, rule 4. Every dock runs the full height of the app window, so a group's area goes with its
+    // docking.md §6, rule 4. Every dock runs the full height of the app window, so a group's area goes with its
     // column's width times its share of the column. A title-only group shows no contents, so it doesn't count. A tie goes
     // to the right, as in rule 3, then to the column nearer the edge and the window nearer the top.
     private static WindowPlace? LargestDockWindow(DockingLayout layout)

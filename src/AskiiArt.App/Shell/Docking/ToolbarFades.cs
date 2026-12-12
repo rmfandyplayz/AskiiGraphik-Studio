@@ -10,7 +10,7 @@ namespace AskiiArt.App.Shell.Docking;
 internal readonly record struct ToolbarFadeAmounts(double Start, double End);
 
 /// <summary>
-/// The fade on each side of a toolbar that has more to scroll to (docs/DOCKING.md §4.2). It's a mask over the
+/// The fade on each side of a toolbar that has more to scroll to (docking.md §4.2). It's a mask over the
 /// buttons rather than a shape painted on top, because the toolbar is see-through and a painted shape would show.
 /// </summary>
 internal static class ToolbarFades

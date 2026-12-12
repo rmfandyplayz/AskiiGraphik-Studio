@@ -30,7 +30,7 @@ public sealed class StringsTests
     public void EveryShellAction_HasALabelInStringsResx()
     {
         var shellActions = new ShellActions(new FakeAppShell(), new AppDataLocations("root"), includeDebugActions: true,
-            isMacOS: true);
+            PlatformTraits.MacOS);
         var docking = new ShellDocking(new FakeAppSettings(), NullLogger<ShellDocking>.Instance);
         var registry = new ActionRegistry([shellActions, new WindowMenuActions(docking), new ToolbarMenuActions(docking), new WindowFrameActions(docking)]);
 

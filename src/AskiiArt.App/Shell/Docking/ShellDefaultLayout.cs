@@ -6,7 +6,7 @@ using AskiiArt.Docking.Layouts;
 namespace AskiiArt.App.Shell.Docking;
 
 /// <summary>
-/// Where everything starts, and what Reset Layout goes back to (docs/DOCKING.md §9). The owner's layout from step 3.2
+/// Where everything starts, and what Reset Layout goes back to (docking.md §9). The owner's layout from step 3.2
 /// (ADR 0047): File, Tool Options and Colors along the top, View, Tools and Edit along the bottom.
 /// </summary>
 internal static class ShellDefaultLayout

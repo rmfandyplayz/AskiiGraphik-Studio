@@ -191,7 +191,7 @@
   <!-- How fast the outline's dashes run around it, in logical pixels a second. -->
   <x:Double x:Key="AppLandingAntsSpeed">24</x:Double>
 
-  <!-- Windows and toolbars (docs/DOCKING.md). -->
+  <!-- Windows and toolbars (docking.md). -->
   <!-- Around widgets, and around toolbars in the canvas region, so their edges line up. -->
   <x:Double x:Key="AppDockingMargin">8</x:Double>
   <!-- How far the pointer has to move before a press on a grip counts as a drag. -->

@@ -479,7 +479,7 @@ public sealed class LayoutSolverTests
                 Assert.True(toolbar.Right <= solved.CanvasRegion.Right + Tolerance);
             });
 
-            // ...and never pass a window's top or bottom edge (docs/DOCKING.md §2).
+            // ...and never pass a window's top or bottom edge (docking.md §2).
             foreach (var window in windows.Where(window => window.Width > 0))
             {
                 Assert.All(toolbars, toolbar => Assert.True(toolbar.Y >= StackTop(solved, window) - Tolerance));

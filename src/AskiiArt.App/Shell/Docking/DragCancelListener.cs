@@ -8,7 +8,7 @@ using Avalonia.Interactivity;
 
 namespace AskiiArt.App.Shell.Docking;
 
-/// <summary>While a drag lasts, Esc or the app losing focus cancels it (docs/DOCKING.md §5).</summary>
+/// <summary>While a drag lasts, Esc or the app losing focus cancels it (docking.md §5).</summary>
 /// <param name="host">Something in the window that the drag is in.</param>
 /// <param name="cancel">Cancels the drag.</param>
 internal sealed class DragCancelListener(Visual host, Action cancel)

@@ -17,7 +17,7 @@ internal sealed record ToolbarSolution(
 /// <summary>
 /// Puts each toolbar on its anchor, inside the canvas region less a margin. The margin equals the widgets',
 /// so a toolbar never passes a window's top or bottom edge. Toolbars along one edge share its length, and a
-/// toolbar on a neighbouring edge starts after a corner toolbar (docs/DOCKING.md §4.3). A toolbar with no room
+/// toolbar on a neighbouring edge starts after a corner toolbar (docking.md §4.3). A toolbar with no room
 /// for even its minimum length is left out, corners first, until there's room again. A floating toolbar goes
 /// where it was put, moved just enough to stay inside, and nothing moves for it.
 /// </summary>

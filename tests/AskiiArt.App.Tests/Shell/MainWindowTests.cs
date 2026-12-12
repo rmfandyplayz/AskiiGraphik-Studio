@@ -7,6 +7,7 @@ using AskiiArt.App.Canvas;
 using AskiiArt.App.Characters;
 using AskiiArt.App.Documents;
 using AskiiArt.App.Editing;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Layers;
 using AskiiArt.App.Painting;
 using AskiiArt.App.Ramps;
@@ -56,7 +57,8 @@ public sealed class MainWindowTests : IDisposable
         // With the macOS-only actions too, so the macOS menu layout can be built as well.
         _ramps = _canvas.CreateRampsPanelViewModel(_shell);
         _characters = _canvas.CreateCharactersPanelViewModel(_shell);
-        _actions = new ActionRegistry(TestActions.CreateProviders(_canvas, _shell, _dialogs, isMacOS: true,
+        _actions = new ActionRegistry(TestActions.CreateProviders(_canvas, _shell, _dialogs,
+            platform: PlatformTraits.MacOS,
             ramps: _ramps, characters: _characters));
     }
 
@@ -76,7 +78,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void MainWindow_CanBeShown()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
 
         window.Show();
 
@@ -88,7 +90,7 @@ public sealed class MainWindowTests : IDisposable
     public void DamagedSettings_AreReportedOnce_WhenTheWindowOpens()
     {
         _settings.HasDamageNotice = true;
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
 
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -99,7 +101,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void ClosedWindow_IgnoresLatePositionReports()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
         window.Close();
         Dispatcher.UIThread.RunJobs();
@@ -111,7 +113,7 @@ public sealed class MainWindowTests : IDisposable
     public void ClosedWindow_StopsFollowingTheTitle()
     {
         // On macOS later windows follow the same title, so a closed one mustn't keep listening.
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
         var titleWhenClosed = window.Title;
         window.Close();
@@ -125,7 +127,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void WindowMenu_HasItsMenus_WithTheirActions()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
 
         var menuBar = NativeMenu.GetMenu(window);
 
@@ -151,7 +153,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void PressingCtrlQ_InTheMainWindow_QuitsOnWindowsAndLinux()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
 
         window.KeyPress(Key.Q, RawInputModifiers.Control, PhysicalKey.Q, "q");
@@ -163,7 +165,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void ZoomShortcuts_InTheMainWindow_ZoomTheCanvas()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
 
         window.KeyPress(Key.OemPlus, RawInputModifiers.Control, PhysicalKey.Equal, "=");
@@ -178,7 +180,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void UndoAndRedoShortcuts_InTheMainWindow_UndoAndRedoTyping()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
         _canvas.ViewModel.SelectTool(TextTool.Id);
         var tool = _canvas.ViewModel.ActiveTool;
@@ -274,7 +276,7 @@ public sealed class MainWindowTests : IDisposable
     public void TheMenusSelectAll_WithATextBoxFocused_SelectsItsText_AndLeavesTheCanvasAlone()
     {
         // In the macOS menu bar, Cmd+A runs the menu item before the window sees the key.
-        var (window, textBox) = ShowWindowWithATextBoxFocused(isMacOS: true);
+        var (window, textBox) = ShowWindowWithATextBoxFocused(PlatformTraits.MacOS);
 
         MenuItem(window, Strings.MenuSelect, Strings.ActionSelectAll).Command!.Execute(null);
 
@@ -285,7 +287,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void TheMenusUndoAndRedo_WithATextBoxFocused_UndoAndRedoItsTyping_AndLeaveTheDocumentAlone()
     {
-        var (window, textBox) = ShowWindowWithATextBoxFocused(isMacOS: true);
+        var (window, textBox) = ShowWindowWithATextBoxFocused(PlatformTraits.MacOS);
         var before = textBox.Text;
         SelectionEdits.SelectAll(_canvas.Session);
         textBox.CaretIndex = before!.Length;
@@ -357,7 +359,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void TheMenusUndo_IsAvailable_WhileATextBoxHasTheKeyboard_EvenWithNothingToUndoInTheDocument()
     {
-        var (window, _) = ShowWindowWithATextBoxFocused(isMacOS: true);
+        var (window, _) = ShowWindowWithATextBoxFocused(PlatformTraits.MacOS);
         var undo = MenuItem(window, Strings.MenuEdit, Strings.ActionUndo).Command!;
         var changes = 0;
         undo.CanExecuteChanged += (_, _) => changes++;
@@ -398,7 +400,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void Closing_WithoutUnsavedChanges_ClosesWithoutAsking()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
 
         window.Close();
@@ -421,7 +423,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void ShowGrid_IsACheckBoxMenuItemThatFollowsTheGrid()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         var viewMenu = NativeMenu.GetMenu(window)!.Items.Cast<NativeMenuItem>()
             .Single(item => item.Header == Strings.MenuView);
         var showGrid = viewMenu.Menu!.Items.OfType<NativeMenuItem>()
@@ -438,7 +440,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void Toolbar_HasAButtonPerAction_ThatRunsItAndDoesntTakeFocus()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
 
         var buttons = ToolbarButtons(window);
@@ -453,7 +455,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void ToolbarShowGrid_IsAToggleThatFollowsTheGrid()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
         var showGrid = ToolbarButtons(window).OfType<ToggleButton>()
             .Single(button => (string?)button.Content == UiText.WithoutAccessKey(Strings.ActionShowGrid));
@@ -483,7 +485,8 @@ public sealed class MainWindowTests : IDisposable
     public void InTheSystemMenuBar_AMenuActionsOtherShortcuts_GetWindowKeyBindings()
     {
         // The menu item only shows (and triggers) Zoom In's first shortcut, Cmd+=.
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: true, includeDebugMenu: false), KeyModifiers.Meta);
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.MacOS, includeDebugMenu: false),
+            KeyModifiers.Meta);
 
         Assert.DoesNotContain(window.KeyBindings,
             binding => binding.Gesture == new KeyGesture(Key.OemPlus, KeyModifiers.Meta));
@@ -503,7 +506,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void ApplicationMenu_OnMacOS_HasAboutWithTheAppName()
     {
-        var builder = CreateBuilder(MenuLayout.CreateDefault(isMacOS: true, includeDebugMenu: false));
+        var builder = CreateBuilder(MenuLayout.CreateDefault(PlatformTraits.MacOS, includeDebugMenu: false));
 
         var applicationMenu = builder.BuildApplicationMenu(KeyModifiers.Meta);
 
@@ -516,7 +519,7 @@ public sealed class MainWindowTests : IDisposable
     [AvaloniaFact]
     public void ApplicationMenu_OnWindowsAndLinux_IsNotCreated()
     {
-        var builder = CreateBuilder(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var builder = CreateBuilder(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
 
         Assert.Null(builder.BuildApplicationMenu(KeyModifiers.Control));
     }
@@ -528,7 +531,7 @@ public sealed class MainWindowTests : IDisposable
     public void TheColorAndRampsWindows_StartClosed_AndOpenWithTheirViews(string windowId, Type viewType)
     {
         var docking = new ShellDocking(_settings, NullLogger<ShellDocking>.Instance);
-        var window = CreateBuilder(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false), docking)
+        var window = CreateBuilder(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false), docking)
             .Build(KeyModifiers.Control);
         _windows.Add(window);
         window.Show();
@@ -548,7 +551,7 @@ public sealed class MainWindowTests : IDisposable
     public void TheRampsWindow_ListsTheRamps_WithItsButtonsBelow()
     {
         var docking = new ShellDocking(_settings, NullLogger<ShellDocking>.Instance);
-        var window = CreateBuilder(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false), docking)
+        var window = CreateBuilder(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false), docking)
             .Build(KeyModifiers.Control);
         _windows.Add(window);
         window.Show();
@@ -567,7 +570,7 @@ public sealed class MainWindowTests : IDisposable
     public void TheToolState_IsRestoredWhenTheWindowIsBuilt_AndSavedWhenItCloses()
     {
         _settings.SetText(RememberedToolState.ColorsKey, """{ "foreground": "red", "background": null }""");
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         Assert.Equal(CellColor.FromAnsi(AnsiColor.Red), _canvas.Colors.Foreground);
 
         _canvas.Colors.Set(CellColor.FromAnsi(AnsiColor.Blue), CellColor.Unset);
@@ -585,7 +588,7 @@ public sealed class MainWindowTests : IDisposable
     public void TheColorsAndToolOptionsToolbars_ShowByDefault_AndHide(string toolbarId, Type viewType)
     {
         var docking = new ShellDocking(_settings, NullLogger<ShellDocking>.Instance);
-        var window = CreateBuilder(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false), docking)
+        var window = CreateBuilder(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false), docking)
             .Build(KeyModifiers.Control);
         _windows.Add(window);
         window.Show();
@@ -759,9 +762,10 @@ public sealed class MainWindowTests : IDisposable
         Assert.True(MenuBarOf(window).IsOpen);
     }
 
-    private MainWindow ShowWindow(ShellDocking docking, bool isMacOS = false)
+    private MainWindow ShowWindow(ShellDocking docking, PlatformTraits? platform = null)
     {
-        var window = CreateBuilder(MenuLayout.CreateDefault(isMacOS, includeDebugMenu: false), docking)
+        var layout = MenuLayout.CreateDefault(platform ?? PlatformTraits.Windows, includeDebugMenu: false);
+        var window = CreateBuilder(layout, docking)
             .Build(KeyModifiers.Control);
         _windows.Add(window);
         window.Show();
@@ -771,7 +775,7 @@ public sealed class MainWindowTests : IDisposable
 
     private MainWindow ShowWindowWithTheCanvasFocused()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
         Dispatcher.UIThread.RunJobs();
         window.GetVisualDescendants().OfType<CanvasControl>().Single().Focus();
@@ -781,10 +785,10 @@ public sealed class MainWindowTests : IDisposable
 
     // The main window with the Ramps window open and the typing in one of its text boxes, which holds some text and can
     // be typed in. With the macOS menus, the menu bar has the first shortcut of each item, so the window doesn't.
-    private (MainWindow Window, TextBox TextBox) ShowWindowWithATextBoxFocused(bool isMacOS = false)
+    private (MainWindow Window, TextBox TextBox) ShowWindowWithATextBoxFocused(PlatformTraits? platform = null)
     {
         var docking = new ShellDocking(_settings, NullLogger<ShellDocking>.Instance);
-        var window = ShowWindow(docking, isMacOS);
+        var window = ShowWindow(docking, platform);
         docking.ToggleWindow(ShellDockingIds.RampsPanel);
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
@@ -838,7 +842,7 @@ public sealed class MainWindowTests : IDisposable
 
     private MainWindow ShowWindowWithUnsavedChanges()
     {
-        var window = BuildWindow(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        var window = BuildWindow(MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         window.Show();
         _canvas.ViewModel.SelectTool(TextTool.Id);
         var tool = _canvas.ViewModel.ActiveTool;

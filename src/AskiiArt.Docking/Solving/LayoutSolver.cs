@@ -7,7 +7,7 @@ namespace AskiiArt.Docking.Solving;
 
 /// <summary>
 /// Fits a layout to the app window: sides first, then toolbars in what's left, then the safe area
-/// (docs/DOCKING.md §2). It has no state and changes nothing, so it can run on every layout pass, and on a
+/// (docking.md §2). It has no state and changes nothing, so it can run on every layout pass, and on a
 /// layout that's only being previewed.
 /// </summary>
 public static class LayoutSolver

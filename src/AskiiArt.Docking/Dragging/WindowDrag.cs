@@ -6,7 +6,7 @@ using AskiiArt.Docking.Solving;
 
 namespace AskiiArt.Docking.Dragging;
 
-/// <summary>What dropping on a window drop zone does (docs/DOCKING.md §5.2).</summary>
+/// <summary>What dropping on a window drop zone does (docking.md §5.2).</summary>
 public enum WindowDropKind
 {
     /// <summary>
@@ -82,7 +82,7 @@ public sealed record WindowDragPreview(
 public sealed record IncomingTab(string ShowingWindowId, int Index, LayoutRect GroupBounds);
 
 /// <summary>
-/// One drag of a window, as data (docs/DOCKING.md §5.2). The zones are worked out once, from the layout without the
+/// One drag of a window, as data (docking.md §5.2). The zones are worked out once, from the layout without the
 /// window, and stay put while the windows move apart to make room for a marker showing roughly where it would go. The
 /// window follows the pointer anywhere, like a toolbar, and a floating drop moves it back inside.
 /// </summary>
@@ -249,7 +249,7 @@ public sealed class WindowDrag
         ? new Arrival(WindowDropKind.DockColumn, zone.Edge, 0, 0, 0)
         : new Arrival(zone.Kind, zone.Edge, zone.Column, zone.Position, zone.Tab);
 
-    // In the order of docs/DOCKING.md §5.2's table, since the first zone the pointer is over wins.
+    // In the order of docking.md §5.2's table, since the first zone the pointer is over wins.
     private List<WindowDropZone> ZonesFor(SideEdge edge)
     {
         var groups = GroupsOn(edge);
@@ -393,7 +393,7 @@ public sealed class WindowDrag
         return new IncomingTab(group.Selected, zone.Tab, group.Bounds);
     }
 
-    // docs/DOCKING.md §5.2: the windows make room for a marker where the window would go. It's thin on a border in a
+    // docking.md §5.2: the windows make room for a marker where the window would go. It's thin on a border in a
     // dock, and elsewhere as deep as a dock's bands, so it shows how big its zone is. Among a dock's windows, or where
     // a column would go, the room is wider by the padding each way, so the marker keeps the same distance from
     // everything. On a side's edge strip it's as wide as the bands, as the owner asked. On a widget side the widgets

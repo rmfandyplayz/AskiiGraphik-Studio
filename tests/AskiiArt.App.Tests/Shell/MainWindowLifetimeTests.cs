@@ -6,6 +6,7 @@ using AskiiArt.App.Canvas;
 using AskiiArt.App.Characters;
 using AskiiArt.App.Documents;
 using AskiiArt.App.Editing;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Layers;
 using AskiiArt.App.Ramps;
 using AskiiArt.App.Resources;
@@ -38,7 +39,8 @@ public sealed class MainWindowLifetimeTests : IDisposable
     {
         _ramps = _canvas.CreateRampsPanelViewModel(_shell);
         _characters = _canvas.CreateCharactersPanelViewModel(_shell);
-        _actions = new ActionRegistry(TestActions.CreateProviders(_canvas, _shell, _dialogs, isMacOS: true,
+        _actions = new ActionRegistry(TestActions.CreateProviders(_canvas, _shell, _dialogs,
+            platform: PlatformTraits.MacOS,
             ramps: _ramps, characters: _characters));
     }
 
@@ -121,7 +123,8 @@ public sealed class MainWindowLifetimeTests : IDisposable
 
     private MainWindowLifetime CreateLifetime(bool keepsRunningWithoutWindow)
     {
-        var builder = new MainWindowBuilder(_actions, MenuLayout.CreateDefault(isMacOS: true, includeDebugMenu: false),
+        var builder = new MainWindowBuilder(_actions,
+            MenuLayout.CreateDefault(PlatformTraits.MacOS, includeDebugMenu: false),
             ShellToolbars.CreateDefault(), _canvas.ViewModel, new WindowTitle(_canvas.ActiveDocument),
             _canvas.CreateDocumentFiles(_dialogs, _shell), _shell,
             new ShellDocking(_settings, NullLogger<ShellDocking>.Instance), _settings,

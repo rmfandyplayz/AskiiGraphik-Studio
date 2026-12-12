@@ -21,16 +21,18 @@ Every non-obvious decision is recorded as an Architecture Decision Record (ADR) 
   - `Deprecated`: no longer applies, and nothing replaces it.
 - **Changing a decision:** write a new ADR, set the old one to `Superseded by NNNN`, and add a one-line pointer at the top of the old one. Never delete an ADR; the history of why things changed is useful.
 - **Small corrections** that don't change the decision (a renamed type, an updated number) are edited in place, with a dated `Updated YYYY-MM-DD: ...` line at the bottom.
-- **Same step:** the step that changes a decision also updates the affected ADRs, ARCHITECTURE.md (with the owner's OK) and CLAUDE.md.
+- **Same step:** the step that changes a decision also updates the affected ADRs, the architecture docs and CLAUDE.md.
 - **Index:** `docs/decisions/README.md` lists every ADR with its title and status, and is kept current.
-- **Conflicts:** if code contradicts an Accepted ADR or ARCHITECTURE.md, Claude Code points it out and asks the owner which is right, instead of silently following either.
+- **Conflicts:** if code contradicts an Accepted ADR or the architecture docs, Claude Code points it out and asks the owner which is right, instead of silently following either.
 
 ## Alternatives
 
-- **Only ARCHITECTURE.md.** It holds the agreed structure, but it gets unwieldy if every small decision and its reasons go in, and it keeps no history of why things changed.
+- **Only the architecture docs.** They hold the agreed structure, but it gets unwieldy if every small decision and its reasons go in, and it keeps no history of why things changed.
 - **Commit messages or PR descriptions.** Hard to find later, and they can't be marked as superseded.
 
 ## Consequences
 
 - Reasons for decisions survive between sessions and can be reviewed by the owner.
 - Each step has a small documentation cost. The step-end check in CLAUDE.md keeps ADRs from going stale.
+
+Updated 2026-12-11: ARCHITECTURE.md is now the index of `docs/architecture/` (ADR 0086), and its changes are listed in the step's summary rather than needing an OK first.

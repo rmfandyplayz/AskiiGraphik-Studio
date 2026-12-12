@@ -9,7 +9,7 @@ using static AskiiArt.Docking.Tests.TestLayouts;
 
 namespace AskiiArt.Docking.Tests.Solving;
 
-/// <summary>The room the solver leaves for a drop's marker while a window is held (docs/DOCKING.md §5.2).</summary>
+/// <summary>The room the solver leaves for a drop's marker while a window is held (docking.md §5.2).</summary>
 public sealed class DropRoomTests
 {
     private const double Tolerance = 0.001;

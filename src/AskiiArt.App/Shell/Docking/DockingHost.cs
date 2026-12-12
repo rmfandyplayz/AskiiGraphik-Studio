@@ -26,7 +26,7 @@ internal sealed class ToolbarFrameCreatedEventArgs(string toolbarId, ToolbarFram
 /// </summary>
 internal sealed partial class DockingHost : Panel
 {
-    // From back to front (docs/DOCKING.md §2). Floating toolbars and windows add their place in the layout's list to
+    // From back to front (docking.md §2). Floating toolbars and windows add their place in the layout's list to
     // their layer. A floating toolbar's sub-toolbar shares its layer.
     private const int WindowLayer = 0;
     private const int StackResizeHandleLayer = 1;
@@ -98,7 +98,7 @@ internal sealed partial class DockingHost : Panel
 
     /// <summary>
     /// How much of each edge windows and toolbars take from the canvas. It holds still during a drag, so the art
-    /// doesn't slide around under the preview (docs/DOCKING.md §8).
+    /// doesn't slide around under the preview (docking.md §8).
     /// </summary>
     public LayoutInsets SafeArea =>
         _drag?.SafeAreaAtStart ?? _windowDrag?.SafeAreaAtStart ?? _safeAreaDuringResize ?? _solved?.SafeArea ?? default;

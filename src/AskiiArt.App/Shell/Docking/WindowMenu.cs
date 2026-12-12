@@ -11,7 +11,7 @@ namespace AskiiArt.App.Shell.Docking;
 
 /// <summary>
 /// A window's menu, which its title's right-click and its menu button both open, as does right-clicking a dock window's
-/// tab (docs/DOCKING.md §3.2). It offers the kinds of window this one isn't, then Close: Float and Turn into Dock for a
+/// tab (docking.md §3.2). It offers the kinds of window this one isn't, then Close: Float and Turn into Dock for a
 /// widget, Turn into Widget and Turn into Dock for a floating window, and Float and Turn into Widget for a dock window.
 /// An item that can't work where the window is now is greyed out, except a dock window's Turn into Widget, which is left
 /// out.

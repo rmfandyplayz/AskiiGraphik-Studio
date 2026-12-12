@@ -26,7 +26,7 @@ internal sealed class DockTabMenuRequestedEventArgs(string windowId, Control tab
 }
 
 /// <summary>
-/// The tab strip a dock window has in place of its title, even with one tab (docs/DOCKING.md §3.3). Every window in a
+/// The tab strip a dock window has in place of its title, even with one tab (docking.md §3.3). Every window in a
 /// group has one, with the same tabs, and only the one showing is visible. Too many tabs scroll, with fades like a
 /// toolbar's, and the tab showing is scrolled clear of them. Placeholder: the owner designs the real one.
 /// </summary>

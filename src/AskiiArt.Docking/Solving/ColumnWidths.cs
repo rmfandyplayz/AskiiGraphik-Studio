@@ -4,7 +4,7 @@
 namespace AskiiArt.Docking.Solving;
 
 /// <summary>
-/// How wide each column is when the app window is too narrow for them all (docs/DOCKING.md §7). They shrink together,
+/// How wide each column is when the app window is too narrow for them all (docking.md §7). They shrink together,
 /// in proportion, but none below the narrowest a window can be. Once every column is that narrow, the canvas region gives
 /// way instead. The widths the user asked for stay in the layout, so regrowing the app window brings them back.
 /// </summary>

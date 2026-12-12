@@ -3,7 +3,9 @@
 
 # Docking spec
 
-How windows and toolbars behave, from the owner's brief of 2026-11-04 and their answers to the questions on it. This is the target for steps 2.5b to 2.5g, which are building it in stages (`docs/ROADMAP.md`). The decision to replace the Dock library is ADR 0035.
+Part of the architecture docs ([ARCHITECTURE.md](../ARCHITECTURE.md)), with section numbers of its own.
+
+How windows and toolbars behave, from the owner's brief of 2026-11-04 and their answers to the questions on it. Steps 2.5b to 2.5g built it. The decision to replace the Dock library is ADR 0035.
 
 The owner approved all of this on 2026-11-04. All sizes and speeds are theme tokens, tuned in testing. Menu wording is a placeholder.
 

@@ -107,7 +107,7 @@ public static partial class LayoutEdits
     }
 
     /// <summary>
-    /// The side a floating window turned into a dock goes to (docs/DOCKING.md §3.2), of those with room for a column: a
+    /// The side a floating window turned into a dock goes to (docking.md §3.2), of those with room for a column: a
     /// dock, then the side the widget opening rules choose, then the side with no toolbar at its middle, fewer windows,
     /// and the right. Null if neither side has room.
     /// </summary>

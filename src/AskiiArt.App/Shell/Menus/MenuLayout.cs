@@ -4,6 +4,7 @@
 using AskiiArt.App.Canvas;
 using AskiiArt.App.Documents;
 using AskiiArt.App.Editing;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Layers;
 using AskiiArt.App.Ramps;
 using AskiiArt.App.Resources;
@@ -53,7 +54,7 @@ internal sealed record MenuLayout(
     /// </summary>
     public IReadOnlyList<MenuEntry> DockMenu { get; init; } = [];
 
-    public static MenuLayout CreateDefault(bool isMacOS, bool includeDebugMenu)
+    public static MenuLayout CreateDefault(PlatformTraits platform, bool includeDebugMenu)
     {
         var windowMenus = new List<MenuDefinition>();
         IReadOnlyList<MenuEntry> applicationMenu;
@@ -164,12 +165,12 @@ internal sealed record MenuLayout(
             new ActionMenuEntry(WindowMenuActionIds.ResetLayout)
         ]);
 
-        if (isMacOS)
+        if (platform.HasSystemMenuBar)
         {
             // macOS convention: About and Quit live in the application menu. Avalonia supplies
             // the Quit item there (with Cmd+Q), so the Quit action isn't listed again.
             applicationMenu = [new ActionMenuEntry(ShellActionIds.About, nameof(Strings.MenuAboutAppFormat))];
-            windowMenus.Add(new MenuDefinition(nameof(Strings.MenuFile), [.. FileEntries(isMacOS)]));
+            windowMenus.Add(new MenuDefinition(nameof(Strings.MenuFile), [.. FileEntries(platform)]));
             windowMenus.Add(editMenu);
             windowMenus.Add(selectMenu);
             windowMenus.Add(documentMenu);
@@ -185,7 +186,7 @@ internal sealed record MenuLayout(
             applicationMenu = [];
             windowMenus.Add(new MenuDefinition(nameof(Strings.MenuFile),
             [
-                .. FileEntries(isMacOS),
+                .. FileEntries(platform),
                 new SeparatorMenuEntry(),
                 new ActionMenuEntry(ShellActionIds.Quit)
             ]));
@@ -225,20 +226,20 @@ internal sealed record MenuLayout(
         }
 
         IReadOnlyList<MenuEntry> dockMenu = [];
-        if (isMacOS)
+        if (platform.KeepsRunningWithoutWindow)
             dockMenu = [new ActionMenuEntry(DocumentActionIds.New), new ActionMenuEntry(DocumentActionIds.Open)];
 
-        return new MenuLayout(applicationMenu, windowMenus, IsSystemMenuBar: isMacOS) { DockMenu = dockMenu };
+        return new MenuLayout(applicationMenu, windowMenus, platform.HasSystemMenuBar) { DockMenu = dockMenu };
     }
 
     // The File menu's own items; on Windows and Linux, Quit follows them. On macOS, Close sits where
     // Mac apps put it.
-    private static IEnumerable<MenuEntry> FileEntries(bool isMacOS)
+    private static IEnumerable<MenuEntry> FileEntries(PlatformTraits platform)
     {
         yield return new ActionMenuEntry(DocumentActionIds.New);
         yield return new ActionMenuEntry(DocumentActionIds.Open);
         yield return new SeparatorMenuEntry();
-        if (isMacOS)
+        if (platform.KeepsRunningWithoutWindow)
             yield return new ActionMenuEntry(ShellActionIds.CloseWindow);
 
         yield return new ActionMenuEntry(DocumentActionIds.Save);

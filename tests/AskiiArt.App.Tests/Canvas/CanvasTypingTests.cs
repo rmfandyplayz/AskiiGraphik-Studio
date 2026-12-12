@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.App.Canvas;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools.Text;
@@ -93,7 +94,7 @@ public sealed class CanvasTypingTests : IDisposable
     public void JumpKeys_MoveTheCaretSeveralCells_AndShiftArrowIsLeftAlone()
     {
         // The Windows and Linux keys, whatever the test machine: Ctrl+Right jumps, Ctrl+Shift+Down jumps further.
-        _control.Keymap = ToolKeymap.CreateDefault(isMacOS: false);
+        _control.Keymap = ToolKeymap.CreateDefault(PlatformTraits.Windows);
         Click(new CellPoint(0, 0));
 
         Press(Key.Right, PhysicalKey.ArrowRight, RawInputModifiers.Control);

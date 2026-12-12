@@ -7,7 +7,7 @@ using AskiiArt.Docking.Solving;
 namespace AskiiArt.Docking.Dragging;
 
 /// <summary>
-/// Turning a window into a dock window from its menu (docs/DOCKING.md §3.2). Unlike the other conversions this needs the
+/// Turning a window into a dock window from its menu (docking.md §3.2). Unlike the other conversions this needs the
 /// app window's size, because a floating window becomes a new column, and a column only goes where it fits.
 /// </summary>
 public static class WindowConversions

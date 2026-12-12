@@ -25,20 +25,11 @@ public sealed class AppDataLocationsTests
     [Fact]
     public void ForCurrentUser_PutsSettingsWhereArchitecture15Says()
     {
-        var folder = Environment.GetFolderPath(AppDataLocations.SettingsFolder, Environment.SpecialFolderOption.Create);
+        var folder = Environment.GetFolderPath(PlatformTraits.Current.SettingsFolder,
+            Environment.SpecialFolderOption.Create);
 
         Assert.Equal(Path.Combine(folder, AppDataLocations.FolderName, "settings.json"),
             AppDataLocations.ForCurrentUser().SettingsFile);
-    }
-
-    [Fact]
-    public void SettingsFolder_OnMacOS_IsApplicationSupport_NotDotConfig()
-    {
-        if (!OperatingSystem.IsMacOS())
-            return;
-
-        Assert.EndsWith(Path.Combine("Library", "Application Support"),
-            Environment.GetFolderPath(AppDataLocations.SettingsFolder), StringComparison.Ordinal);
     }
 
     [Fact]

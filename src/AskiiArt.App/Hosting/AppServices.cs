@@ -65,7 +65,7 @@ internal static class AppServices
             provider.GetRequiredService<IAppShell>(),
             locations,
             includeDebugActions: BuildInfo.IsDebugBuild,
-            isMacOS: OperatingSystem.IsMacOS()));
+            PlatformTraits.Current));
         services.AddSingleton<IActionProvider>(provider => new CanvasActions(
             provider.GetRequiredService<CanvasViewModel>(),
             includeDebugActions: BuildInfo.IsDebugBuild));
@@ -188,7 +188,7 @@ internal static class AppServices
         services.AddSingleton<GlyphDensityCache>();
         services.AddSingleton<CanvasViewModel>();
 
-        services.AddSingleton(MenuLayout.CreateDefault(OperatingSystem.IsMacOS(),
+        services.AddSingleton(MenuLayout.CreateDefault(PlatformTraits.Current,
             includeDebugMenu: BuildInfo.IsDebugBuild));
         services.AddSingleton(ShellToolbars.CreateDefault());
         services.AddSingleton<MainWindowBuilder>();

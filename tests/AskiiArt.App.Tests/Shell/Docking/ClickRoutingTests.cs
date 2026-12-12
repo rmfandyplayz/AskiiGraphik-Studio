@@ -5,6 +5,7 @@ using System.Text;
 using AskiiArt.App.Actions;
 using AskiiArt.App.Canvas;
 using AskiiArt.App.Editing;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Layers;
 using AskiiArt.App.Painting;
 using AskiiArt.App.Resources;
@@ -55,7 +56,8 @@ public sealed class ClickRoutingTests : IDisposable
         var actions = new ActionRegistry(TestActions.CreateProviders(_canvas, _shell, _dialogs, layers: layers,
             ramps: ramps, characters: characters));
         var settings = new FakeAppSettings();
-        var builder = new MainWindowBuilder(actions, MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false),
+        var builder = new MainWindowBuilder(actions,
+            MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false),
             ShellToolbars.CreateDefault(), _canvas.ViewModel, new WindowTitle(_canvas.ActiveDocument),
             _canvas.CreateDocumentFiles(_dialogs, _shell), _shell, _docking, settings,
             new HistoryPanelViewModel(_canvas.ActiveDocument), layers, _canvas.CreatePaintColorsViewModel(),

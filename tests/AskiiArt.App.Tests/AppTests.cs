@@ -4,6 +4,7 @@
 using AskiiArt.App.Actions;
 using AskiiArt.App.Canvas;
 using AskiiArt.App.Editing;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Layers;
 using AskiiArt.App.Resources;
 using AskiiArt.App.Settings;
@@ -29,7 +30,8 @@ public sealed class AppTests : IDisposable
         // Avalonia's macOS menu exporter reads the application menu once, after Initialize and before
         // OnFrameworkInitializationCompleted, and never looks again. A menu set any later is ignored and
         // the user sees Avalonia's default "About Avalonia" menu instead.
-        using var services = ServicesWithMenuLayout(MenuLayout.CreateDefault(isMacOS: true, includeDebugMenu: false));
+        using var services = ServicesWithMenuLayout(
+            MenuLayout.CreateDefault(PlatformTraits.MacOS, includeDebugMenu: false));
         var app = new App(services);
 
         app.Initialize();
@@ -43,7 +45,8 @@ public sealed class AppTests : IDisposable
     [AvaloniaFact]
     public void Initialize_OnWindowsAndLinux_SetsNoApplicationMenu()
     {
-        using var services = ServicesWithMenuLayout(MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false));
+        using var services = ServicesWithMenuLayout(
+            MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false));
         var app = new App(services);
 
         app.Initialize();

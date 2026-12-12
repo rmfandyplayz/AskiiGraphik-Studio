@@ -6,7 +6,7 @@ using AskiiArt.Docking.Layouts;
 namespace AskiiArt.Docking.Solving;
 
 /// <summary>
-/// Where a sub-toolbar goes (docs/DOCKING.md §4.4). An anchored parent's sits on the canvas side, and the toolbars of
+/// Where a sub-toolbar goes (docking.md §4.4). An anchored parent's sits on the canvas side, and the toolbars of
 /// the neighbouring edges move out of its way. A floating parent's sits on the side it remembers, flips if there's no
 /// room there, and moves nothing, as a floating toolbar moves nothing.
 /// </summary>

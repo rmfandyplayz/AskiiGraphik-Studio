@@ -11,7 +11,7 @@ namespace AskiiArt.Docking.Layouts;
 public readonly record struct LayoutPoint(double X, double Y);
 
 /// <summary>
-/// Where every window and toolbar is meant to be (docs/DOCKING.md). This is what the user asked for, not
+/// Where every window and toolbar is meant to be (docking.md). This is what the user asked for, not
 /// what fits right now: <see cref="Solving.LayoutSolver"/> fits it to the app window without changing it,
 /// so shrinking the window and growing it again restores everything.
 /// </summary>

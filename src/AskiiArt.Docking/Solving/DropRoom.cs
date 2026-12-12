@@ -20,7 +20,7 @@ public enum DropRoomKind
 
 /// <summary>
 /// Room the solver leaves empty for a dragged window's marker, so that the windows around it move apart to show where the
-/// window would go (docs/DOCKING.md §5.2). It's an input to the solver, like a sub-toolbar, and never saved.
+/// window would go (docking.md §5.2). It's an input to the solver, like a sub-toolbar, and never saved.
 /// </summary>
 /// <param name="Kind">What kind of room.</param>
 /// <param name="Edge">The side it's on.</param>

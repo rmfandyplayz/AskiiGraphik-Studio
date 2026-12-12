@@ -15,7 +15,7 @@ namespace AskiiArt.App.Shell;
 /// builds only) Throw Test Exception and Allow Tiny Window.
 /// </summary>
 internal sealed class ShellActions(IAppShell shell, AppDataLocations locations, bool includeDebugActions,
-    bool isMacOS) : IActionProvider
+    PlatformTraits platform) : IActionProvider
 {
     public IEnumerable<AppAction> CreateActions()
     {
@@ -26,7 +26,7 @@ internal sealed class ShellActions(IAppShell shell, AppDataLocations locations, 
             [new ActionShortcut(Key.Q, ShortcutModifiers.Command)]);
 
         // Elsewhere closing the window quits the app, which Quit already does.
-        if (isMacOS)
+        if (platform.KeepsRunningWithoutWindow)
         {
             yield return new AppAction(
                 ShellActionIds.CloseWindow,

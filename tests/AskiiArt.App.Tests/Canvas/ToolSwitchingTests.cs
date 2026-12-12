@@ -3,6 +3,7 @@
 
 using System.Text;
 using AskiiArt.App.Canvas;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Resources;
 using AskiiArt.App.Shell.Menus;
 using AskiiArt.App.Shell.Toolbars;
@@ -120,7 +121,7 @@ public sealed class ToolSwitchingTests : IDisposable
         var toolActions = new ToolActions(Canvas).CreateActions()
             .Select(action => action.Id)
             .Where(id => id.StartsWith("tool.", StringComparison.Ordinal));
-        var toolsMenu = MenuLayout.CreateDefault(isMacOS: false, includeDebugMenu: false).WindowMenus
+        var toolsMenu = MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false).WindowMenus
             .Single(menu => menu.LabelKey == nameof(Strings.MenuTools));
 
         Assert.Equal(toolActions, toolsMenu.Entries.OfType<ActionMenuEntry>().Select(entry => entry.ActionId));

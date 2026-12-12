@@ -71,17 +71,18 @@ public sealed class ShellActionsTests
     [Fact]
     public void CloseWindow_ExistsOnlyOnMacOS_WithCommandW_AndClosesTheWindow()
     {
-        Assert.False(Registry(isMacOS: false).Contains(ShellActionIds.CloseWindow));
+        Assert.False(Registry(platform: PlatformTraits.Windows).Contains(ShellActionIds.CloseWindow));
 
-        var closeWindow = Registry(isMacOS: true).Get(ShellActionIds.CloseWindow);
+        var closeWindow = Registry(platform: PlatformTraits.MacOS).Get(ShellActionIds.CloseWindow);
         closeWindow.Command.Execute(null);
 
         Assert.Equal(1, _shell.CloseMainWindowCount);
         Assert.Equal([new ActionShortcut(Key.W, ShortcutModifiers.Command)], closeWindow.DefaultShortcuts);
     }
 
-    private ActionRegistry Registry(bool includeDebugActions = false, bool isMacOS = false)
+    private ActionRegistry Registry(bool includeDebugActions = false, PlatformTraits? platform = null)
     {
-        return new ActionRegistry([new ShellActions(_shell, _locations, includeDebugActions, isMacOS)]);
+        return new ActionRegistry(
+            [new ShellActions(_shell, _locations, includeDebugActions, platform ?? PlatformTraits.Windows)]);
     }
 }

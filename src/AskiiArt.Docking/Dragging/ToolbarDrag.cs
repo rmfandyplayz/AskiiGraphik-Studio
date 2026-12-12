@@ -30,7 +30,7 @@ public sealed record ToolbarDragPreview(
 /// <summary>
 /// One drag of a toolbar, as data: what's a drop zone, and what a drop would do for any pointer position. A preview
 /// and a drop both come from <see cref="LayoutAt"/>, so they can't disagree. The other toolbars are out of sight for
-/// the whole drag, and each zone has the same place in every drag, whatever else is on its edge (docs/DOCKING.md §5.1).
+/// the whole drag, and each zone has the same place in every drag, whatever else is on its edge (docking.md §5.1).
 /// </summary>
 public sealed class ToolbarDrag
 {

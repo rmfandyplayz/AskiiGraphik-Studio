@@ -4,6 +4,7 @@
 using AskiiArt.App.Actions;
 using AskiiArt.App.Documents;
 using AskiiArt.App.Errors;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Resources;
 using AskiiArt.App.Settings;
 using AskiiArt.App.Shell;
@@ -62,7 +63,7 @@ internal sealed partial class App : Application
             ReducedMotion.Apply(Resources);
 
         // Mac apps keep running with no window open (ADR 0023).
-        var keepsRunningWithoutWindow = OperatingSystem.IsMacOS();
+        var keepsRunningWithoutWindow = PlatformTraits.Current.KeepsRunningWithoutWindow;
         if (keepsRunningWithoutWindow)
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -102,11 +103,6 @@ internal sealed partial class App : Application
     }
 
     // Ctrl on Windows and Linux, Cmd on macOS, as Avalonia reports it for this platform.
-    private KeyModifiers PlatformCommandModifiers()
-    {
-        if (PlatformSettings?.HotkeyConfiguration is { } hotkeys)
-            return hotkeys.CommandModifiers;
-
-        return OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-    }
+    private KeyModifiers PlatformCommandModifiers() =>
+        PlatformSettings?.HotkeyConfiguration.CommandModifiers ?? PlatformTraits.Current.CommandModifiers;
 }
