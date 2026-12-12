@@ -10,6 +10,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.GlyphSets;
 using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
+using AskiiArt.Core.Tools.Filling;
 using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Lines;
 
@@ -115,6 +116,20 @@ public sealed class CharactersPanelViewModelTests : IDisposable
         Assert.Equal(LineTool.Id, _canvas.ViewModel.SelectedTool.Descriptor.Id);
         Assert.Equal(LineStyle.SingleCharacter,
             LineStyleOptions.ReadStyle(_canvas.ToolSettings.For(LineStyleOptions.Group)));
+    }
+
+    // Fill puts the Character Brush's character too (ADR 0088).
+    [Fact]
+    public void ClickingACharacter_WhileFillIsChosen_KeepsIt_AndTurnsItsCharacterOn()
+    {
+        _canvas.ViewModel.SelectTool(FillTool.Id);
+        _canvas.ToolSettings.For(FillOptions.Group).Set(FillOptions.Character, false);
+
+        _viewModel.Glyphs.Single(glyph => glyph.Text == "A").ChooseCommand.Execute(null);
+
+        Assert.Equal(new Rune('A'), Character);
+        Assert.Equal(FillTool.Id, _canvas.ViewModel.SelectedTool.Descriptor.Id);
+        Assert.True(_canvas.ToolSettings.For(FillOptions.Group).Get(FillOptions.Character));
     }
 
     // A gradient's selected node has a character of its own (ADR 0084).

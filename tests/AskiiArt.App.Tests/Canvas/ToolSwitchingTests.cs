@@ -15,8 +15,11 @@ using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Filling;
 using AskiiArt.Core.Tools.Hand;
+using AskiiArt.Core.Tools.Matching;
 using AskiiArt.Core.Tools.Moving;
+using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Text;
 using Avalonia;
@@ -100,7 +103,7 @@ public sealed class ToolSwitchingTests : IDisposable
             [
                 ToolGroupActionIds.Hand, ToolGroupActionIds.Move, ToolGroupActionIds.Select, ToolGroupActionIds.Text,
                 ToolGroupActionIds.Brush, ToolGroupActionIds.Eraser, ToolGroupActionIds.Shapes,
-                ToolGroupActionIds.Fill
+                ToolGroupActionIds.Fill, ToolGroupActionIds.Eyedropper
             ],
             actions.Keys.Where(id => id.StartsWith("toolGroup.", StringComparison.Ordinal)));
     }
@@ -348,7 +351,7 @@ public sealed class ToolSwitchingTests : IDisposable
     public void DraggingSidewaysWithTheMagicWand_RaisesTheTolerance_ByOneEveryTwoPixels()
     {
         var tolerance = _canvas.ToolSettings.For(MagicWandOptions.Group);
-        tolerance.Set(MagicWandOptions.Tolerance, 0);
+        tolerance.Set(CellMatchOptions.Tolerance, 0);
         Canvas.SelectTool(MagicWandTool.Id);
         Dispatcher.UIThread.RunJobs();
         var cellWidth = _control.Viewport!.CellSize.Width;
@@ -356,13 +359,69 @@ public sealed class ToolSwitchingTests : IDisposable
         _window.MouseDown(CentreOf(new CellPoint(1, 1)), MouseButton.Left);
         _window.MouseMove(CentreOf(new CellPoint(2, 1)));
 
-        var expected = Math.Min(100, (int)(cellWidth / MagicWandTool.PixelsPerToleranceStep));
-        Assert.Equal(expected, tolerance.Get(MagicWandOptions.Tolerance));
+        var expected = Math.Min(100, (int)(cellWidth / CellMatchOptions.PixelsPerToleranceStep));
+        Assert.Equal(expected, tolerance.Get(CellMatchOptions.Tolerance));
 
         _window.MouseUp(CentreOf(new CellPoint(2, 1)), MouseButton.Left);
 
         Assert.Equal(SelectionMask.All(_canvas.Document.CanvasSize), _canvas.Session.Selection.Mask);
-        Assert.Equal(expected, tolerance.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(expected, tolerance.Get(CellMatchOptions.Tolerance));
+    }
+
+    [AvaloniaFact]
+    public void Fill_FillsThroughTheCanvas_AndASidewaysDragRaisesItsTolerance_AsOneStep()
+    {
+        var options = _canvas.ToolSettings.For(FillOptions.Group);
+        options.Set(FillOptions.Match, "lightness");
+        options.Set(CellMatchOptions.Tolerance, 0);
+        Canvas.SelectTool(FillTool.Id);
+        Dispatcher.UIThread.RunJobs();
+        var cellWidth = _control.Viewport!.CellSize.Width;
+
+        _window.MouseDown(CentreOf(new CellPoint(1, 1)), MouseButton.Left);
+        Assert.Equal(new Rune('#'), Layer.GetCell(new CellPoint(19, 9)).Glyph);
+        _window.MouseMove(CentreOf(new CellPoint(2, 1)));
+        _window.MouseUp(CentreOf(new CellPoint(2, 1)), MouseButton.Left);
+
+        Assert.Equal(Math.Min(100, (int)(cellWidth / CellMatchOptions.PixelsPerToleranceStep)),
+            options.Get(CellMatchOptions.Tolerance));
+        Assert.Equal(1, _canvas.Session.History.UndoCount);
+    }
+
+    [AvaloniaFact]
+    public void Esc_DuringAFill_OnlyTakesItBack_AndTheNextEscSwitchesToTheHandTool()
+    {
+        Canvas.SelectTool(FillTool.Id);
+        Dispatcher.UIThread.RunJobs();
+
+        _window.MouseDown(CentreOf(new CellPoint(1, 1)), MouseButton.Left);
+        PressEscape();
+        _window.MouseUp(CentreOf(new CellPoint(1, 1)), MouseButton.Left);
+
+        Assert.True(Layer.GetCell(new CellPoint(1, 1)).IsEmpty);
+        Assert.IsType<FillTool>(Canvas.ActiveTool);
+
+        PressEscape();
+
+        Assert.IsType<HandTool>(Canvas.ActiveTool);
+    }
+
+    [AvaloniaFact]
+    public void TheIKey_ChoosesTheEyedropper_WhichPicksTheCharacterBrushsCharacter_AndStaysChosen()
+    {
+        var cells = new CellEditBuilder(_canvas.Document, Layer.Id);
+        cells.Set(new CellPoint(3, 1), Cell.FromGlyph(new Rune('x')));
+        cells.Build()!.Apply(_canvas.Document);
+        PressLetter(Key.I, PhysicalKey.I, "i");
+        Assert.IsType<EyedropperTool>(Canvas.ActiveTool);
+        Dispatcher.UIThread.RunJobs();
+
+        Click(new CellPoint(3, 1));
+
+        Assert.Equal(new Rune('x'),
+            _canvas.ToolSettings.For(CharacterBrushOptions.Group).Get(CharacterBrushOptions.Character));
+        Assert.IsType<EyedropperTool>(Canvas.ActiveTool);
+        Assert.False(_canvas.Session.History.CanUndo);
     }
 
     [AvaloniaFact]

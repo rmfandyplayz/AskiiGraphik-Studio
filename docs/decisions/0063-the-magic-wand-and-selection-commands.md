@@ -36,3 +36,5 @@ Step 4.3 adds the Magic Wand and the rest of ARCHITECTURE §10's selection comma
 
 - A click holds 4 bytes per cell while it lasts: 1 MB at 500 × 500, 64 MB at the 4096 × 4096 maximum. Measured on 500 × 500 in a Debug build, a click takes 5 to 18 ms, within §21's 100 ms.
 - A tool needing screen distances now gets the cell width from the canvas, as the Polygonal Lasso's markers get their reach.
+
+Updated 2026-12-11: the matching is shared with Fill, so `MagicWandMatch` and `MagicWandSample` are now `CellMatch` and `CellMatchSample` in `Tools/Matching`, and `PixelsPerToleranceStep` is in `CellMatchOptions`. There's a fifth match, Same Cell, which takes cells with the same character and both colours (ADR 0088).

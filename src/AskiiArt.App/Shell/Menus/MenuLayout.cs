@@ -134,7 +134,9 @@ internal sealed record MenuLayout(
             new ActionMenuEntry(ToolActionIds.Curve),
             new ActionMenuEntry(ToolActionIds.Rectangle),
             new ActionMenuEntry(ToolActionIds.Ellipse),
-            new ActionMenuEntry(ToolActionIds.Gradient)
+            new ActionMenuEntry(ToolActionIds.Fill),
+            new ActionMenuEntry(ToolActionIds.Gradient),
+            new ActionMenuEntry(ToolActionIds.Eyedropper)
         ]);
 
         var viewMenu = new MenuDefinition(nameof(Strings.MenuView),

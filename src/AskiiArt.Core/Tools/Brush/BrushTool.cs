@@ -2,12 +2,12 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.Core.Commands;
-using AskiiArt.Core.Compositing;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Tools.Footprints;
 using AskiiArt.Core.Tools.Options;
+using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.RampStrokes;
 
 namespace AskiiArt.Core.Tools.Brush;
@@ -44,17 +44,11 @@ public sealed class BrushTool : ITool
     private readonly EditingSession _session;
     private readonly PaintColors _colors;
     private readonly BrushTipSource _tip;
+    private readonly CellPicker _picker;
     private readonly RampSource _ramp;
     private readonly ToolOptionValues _options;
     private readonly Func<IGlyphDensityProvider> _densities;
     private ToolOverlay _overlay = ToolOverlay.None;
-    private Gesture _gesture;
-
-    // The cell a pick last read.
-    private CellPoint _lastPickedCell;
-
-    // The colours a pick replaces, which Esc gives back.
-    private (CellColor Foreground, CellColor Background) _colorsBeforePick;
 
     private RampStroke? _stroke;
 
@@ -84,17 +78,11 @@ public sealed class BrushTool : ITool
         _session = session;
         _colors = colors;
         _tip = tip;
+        _picker = new CellPicker(session, colors);
         _ramp = ramp;
         _options = options;
         _densities = densities;
         _tip.Values.Changed += OnTipChanged;
-    }
-
-    private enum Gesture
-    {
-        None,
-        Painting,
-        Picking
     }
 
     /// <summary>Raised when the tip's size or shape changes, so the canvas outlines the new one.</summary>
@@ -133,7 +121,7 @@ public sealed class BrushTool : ITool
     {
         if (input.Modifiers.HasFlag(ToolModifiers.Alt))
         {
-            StartPicking(input.Cell);
+            _picker.Start(input.Cell, PickedParts.Colors);
             return;
         }
 
@@ -145,7 +133,6 @@ public sealed class BrushTool : ITool
         var ramp = _ramp.Ramp;
         var foreground = _colors.ForegroundIn(document.ColorMode);
         var background = _colors.BackgroundIn(document.ColorMode);
-        _gesture = Gesture.Painting;
         _stroke = new RampStroke(_session, ramp,
             _tip.FalloffWith(_options.Get(RampBrushOptions.Softness) / 100.0),
             target: _options.Get(RampBrushOptions.Intensity) / 100.0, strength: 1, movesAtLeastOneLevel: false,
@@ -160,14 +147,8 @@ public sealed class BrushTool : ITool
     /// </summary>
     public void PointerMoved(ToolPointerInput input)
     {
-        if (_gesture == Gesture.Picking && input.Cell != _lastPickedCell)
-        {
-            Pick(input.Cell);
-        }
-        else if (_gesture == Gesture.Painting)
-        {
-            _stroke?.MoveTo(input);
-        }
+        _picker.MoveTo(input.Cell);
+        _stroke?.MoveTo(input);
     }
 
     /// <inheritdoc/>
@@ -179,14 +160,11 @@ public sealed class BrushTool : ITool
     /// </summary>
     public bool KeyPressed(ToolKey key, ToolModifiers modifiers)
     {
-        if (key != ToolKey.Escape || _gesture == Gesture.None)
+        if (key != ToolKey.Escape || (_stroke is null && !_picker.IsPicking))
             return false;
 
-        if (_gesture == Gesture.Painting)
-            _stroke?.Cancel();
-        else if (_gesture == Gesture.Picking)
-            _colors.Set(_colorsBeforePick.Foreground, _colorsBeforePick.Background);
-
+        _stroke?.Cancel();
+        _picker.Cancel();
         EndGesture();
         return true;
     }
@@ -209,36 +187,12 @@ public sealed class BrushTool : ITool
     private void EndGesture()
     {
         var hadStroke = _stroke is not null;
-        _gesture = Gesture.None;
         _stroke = null;
+        _picker.End();
 
         // A size changed during the stroke shows only now.
         if (hadStroke && _overlay.Footprint != _tip.Footprint)
             OverlayChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    // Picking works on any layer, locked or hidden, because it takes what the canvas shows. A monochrome document
-    // shows no colours, and picking there would only lose the ones chosen, so it does nothing.
-    private void StartPicking(CellPoint point)
-    {
-        if (_session.Document.ColorMode == ColorMode.Monochrome)
-            return;
-
-        _gesture = Gesture.Picking;
-        _colorsBeforePick = (_colors.Foreground, _colors.Background);
-        Pick(point);
-    }
-
-    private void Pick(CellPoint point)
-    {
-        _lastPickedCell = point;
-        var document = _session.Document;
-        if (!document.CanvasSize.Contains(point))
-            return;
-
-        // A cell with no glyph shows no text colour, so it gives none, as does one in the canvas's own ink.
-        var shown = Compositor.CompositeCell(document.ActiveFrame, point);
-        _colors.Set(shown.Foreground, shown.Background);
     }
 
     // Every glyph the stroke reaches takes the colours, even one it doesn't move a whole level, which keeps its

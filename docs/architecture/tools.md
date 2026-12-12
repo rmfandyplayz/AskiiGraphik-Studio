@@ -40,7 +40,8 @@ Every tool belongs to one `ToolGroup`, which has the shortcut letter and its too
 | Brush | B | Brush, FG Brush, BG Brush, Character Brush | 0049, 0053 |
 | Eraser | E | Eraser, Soft Eraser, BG Eraser | 0050 |
 | Shapes | U | Line, Curve, Rectangle, Ellipse | 0079, 0080, 0083 |
-| Fill | G | Gradient, which Fill will join | 0084 |
+| Fill | G | Fill, Gradient | 0084, 0088 |
+| Eyedropper | I | Eyedropper | 0088 |
 
 #### Options
 
@@ -75,7 +76,7 @@ Pressing Esc cancels the gesture and leaves no trace. Some tools take Undo for t
 
 ### 8.2 Planned tools
 
-Still to come: fill, eyedropper, table and line brush. Each tool's detailed behavior is specified with the owner when its milestone or step starts.
+Still to come: table and line brush. Each tool's detailed behavior is specified with the owner when its milestone or step starts.
 
 ### 8.3 Erasers
 
@@ -92,7 +93,7 @@ A soft background eraser was parked on 2026-11-24, with M8's idea for erasing te
 
 ### 8.4 Brushes
 
-The Brush group (ADR 0049) has four brushes, which share one size and shape (ADR 0047). Alt+click (Option+click) picks colour up from what the canvas shows, so there's no separate eyedropper tool for colour.
+The Brush group (ADR 0049) has four brushes, which share one size and shape (ADR 0047). Alt+click (Option+click) picks up from what the canvas shows, as the Eyedropper does (§8.7).
 
 - **Brush** paints a ramp's characters (§7, ADR 0045), along the ramp it shares with the Soft Eraser (§8.3).
   - **Blending:** its middle paints at the chosen intensity, and its edge fades by the chosen softness. Each cell moves towards the intensity by how strongly the brush covers it, once per stroke.
@@ -103,7 +104,7 @@ The Brush group (ADR 0049) has four brushes, which share one size and shape (ADR
 - **FG Brush and BG Brush** (step 2b.3b) paint colour onto cells that are already there: text colour or background. Choosing one chooses the colour the colour windows change, and choosing the other colour while one of them is active switches to the other brush (ADRs 0042, 0043).
 - **Character Brush** (step 3.6, ADR 0053) puts one chosen character in every cell under the tip, hard-edged, in the FG and BG colours as typing gives them. Alt+click picks the character and both colours.
   - **The Characters window** chooses the character. It lists Recent (the 16 characters painted with last), the user's character sets and built-in Unicode blocks. User sets are made from typed characters, edited live, and imported and exported as `.asciicharset` files, as ramps are (§7).
-  - **Sharing:** the character is also the one the Line tool's Single character style draws (§8.5). Choosing one in the Characters window keeps the Line tool rather than switching to the Character Brush (ADR 0079).
+  - **Sharing:** the character is also the one that the Line tool's Single character style draws (§8.5) and that Fill puts down (§8.7), and the Eyedropper picks it. Choosing one in the Characters window keeps the Line tool or Fill rather than switching to the Character Brush (ADRs 0079, 0088).
   - A character the document's character set can't hold paints nothing.
 
 ### 8.5 Lines and shapes
@@ -145,3 +146,24 @@ The **Gradient** tool (ADRs 0084, 0085) fills the selection, or the whole canvas
 - **A midpoint** between two nodes says where the gradient is halfway. Its curve (`MidpointCurve`) is one whose every stretch is the same kind of curve, so adding a node never changes the characters or a blend of RGB colours.
 - **Editing:** `Gradient` is immutable, so each change the user makes is another one, kept as a step of the tool's own until Enter.
 - **Drawing:** it's drawn live as real cells (`LiveShape`). `GradientFill` makes the edits for a whole canvas at once, since every pointer move redraws it.
+
+### 8.7 Fill and the Eyedropper
+
+**Fill** (ADR 0088) fills the cells that match the one clicked.
+
+- **What it puts down** (`FillParts`): the Character Brush's character, the FG colour and the BG colour, in any mix. Whatever is off stays as it was. Colours don't count in a monochrome document.
+- **Which cells:** the Magic Wand's Area, Sample, Match and Tolerance (§10.2), with values of Fill's own, in code the two share (`Tools/Matching`). Fill compares by Same Cell at first.
+- **The selection:** it fills only inside it, and doesn't spread through cells outside it. A click outside it fills nothing.
+- **The gesture:** the press fills at once, as real cells (`LiveShape`). Dragging sideways changes the tolerance, where the match has one, and the fill follows. Letting go makes one step and Esc takes it back.
+- A character the document's character set can't hold fills nothing.
+
+**The Eyedropper** (ADR 0088) picks up from a cell, as the canvas shows it, and goes on while it's dragged. The modifiers held at the press say what:
+
+| Held | What it picks |
+|---|---|
+| Nothing | The character, for every tool that uses the Character Brush's |
+| Alt (Option) | The character and both colours |
+| Ctrl (Cmd) | The background colour |
+| Shift | The text colour |
+
+The brushes' and Fill's Alt+click share its code (`CellPicker`).

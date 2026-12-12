@@ -4,10 +4,12 @@
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Curves;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Filling;
 using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Moving;
+using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
 using AskiiArt.Core.Tools.Text;
@@ -52,10 +54,15 @@ public static class BuiltInToolGroups
     public static ToolGroup Shapes { get; } = new("askiiart.group.shapes", "ToolGroupShapes", "tool.shapes", 'U',
         [LineTool.Id, CurveTool.Id, BoxShapeTool.RectangleId, BoxShapeTool.EllipseId]);
 
-    /// <summary>The Gradient tool, on G, which Fill will share (ADR 0084).</summary>
+    /// <summary>Fill, then the Gradient tool, on G (ADR 0084, ADR 0088).</summary>
     public static ToolGroup Fill { get; } =
-        new("askiiart.group.fill", "ToolGradient", "tool.gradient", 'G', [GradientTool.Id]);
+        new("askiiart.group.fill", "ToolGroupFill", "tool.fill", 'G', [FillTool.Id, GradientTool.Id]);
+
+    /// <summary>The Eyedropper, on I (ADR 0088).</summary>
+    public static ToolGroup Eyedropper { get; } =
+        new("askiiart.group.eyedropper", "ToolEyedropper", "tool.eyedropper", 'I', [EyedropperTool.Id]);
 
     /// <summary>Every built-in group, in the order the Tools toolbar shows them.</summary>
-    public static IReadOnlyList<ToolGroup> All { get; } = [Hand, Move, Select, Text, Brush, Eraser, Shapes, Fill];
+    public static IReadOnlyList<ToolGroup> All { get; } =
+        [Hand, Move, Select, Text, Brush, Eraser, Shapes, Fill, Eyedropper];
 }

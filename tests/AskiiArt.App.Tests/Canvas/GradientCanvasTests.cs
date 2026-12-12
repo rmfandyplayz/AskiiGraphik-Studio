@@ -7,6 +7,7 @@ using AskiiArt.App.Tests.Fakes;
 using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools;
+using AskiiArt.Core.Tools.Filling;
 using AskiiArt.Core.Tools.Gradients;
 using Avalonia;
 using Avalonia.Controls;
@@ -56,14 +57,28 @@ public sealed class GradientCanvasTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void TheGKey_ChoosesTheGradientTool()
+    public void TheGKey_ChoosesFill_AndThen2TheGradientTool()
     {
-        _window.KeyPress(Key.G, RawInputModifiers.None, PhysicalKey.G, "g");
-        _window.KeyTextInput("g");
-        _window.KeyRelease(Key.G, RawInputModifiers.None, PhysicalKey.G, "g");
-        Dispatcher.UIThread.RunJobs();
+        PressLetter(Key.G, PhysicalKey.G, "g");
+        Assert.IsType<FillTool>(_canvas.ViewModel.ActiveTool);
 
+        PressLetter(Key.D2, PhysicalKey.Digit2, "2");
         Assert.IsType<GradientTool>(_canvas.ViewModel.ActiveTool);
+
+        PressLetter(Key.V, PhysicalKey.V, "v");
+        PressLetter(Key.G, PhysicalKey.G, "g");
+        Assert.IsType<GradientTool>(_canvas.ViewModel.ActiveTool);
+
+        PressLetter(Key.D1, PhysicalKey.Digit1, "1");
+        Assert.IsType<FillTool>(_canvas.ViewModel.ActiveTool);
+
+        void PressLetter(Key key, PhysicalKey physicalKey, string text)
+        {
+            _window.KeyPress(key, RawInputModifiers.None, physicalKey, text);
+            _window.KeyTextInput(text);
+            _window.KeyRelease(key, RawInputModifiers.None, physicalKey, text);
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     [AvaloniaFact]

@@ -238,7 +238,9 @@ public sealed class MenuLayoutTests
                 ToolActionIds.Curve,
                 ToolActionIds.Rectangle,
                 ToolActionIds.Ellipse,
-                ToolActionIds.Gradient
+                ToolActionIds.Fill,
+                ToolActionIds.Gradient,
+                ToolActionIds.Eyedropper
             ],
             ActionIdsIn(menu.Entries));
     }

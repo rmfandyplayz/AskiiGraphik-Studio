@@ -6,6 +6,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Tools.Matching;
 using AskiiArt.Core.Tools.Options;
 
 namespace AskiiArt.Core.Tools.Selecting;
@@ -24,9 +25,6 @@ public sealed class MagicWandTool : ITool
     /// <summary>The tool's id.</summary>
     public const string Id = "askiiart.select.wand";
 
-    /// <summary>How far the pointer moves sideways, in logical pixels, to change the tolerance by 1 percent.</summary>
-    public const double PixelsPerToleranceStep = 2;
-
     private readonly EditingSession _session;
     private readonly ToolOptionValues _options;
     private readonly Func<IGlyphDensityProvider> _densities;
@@ -34,10 +32,10 @@ public sealed class MagicWandTool : ITool
     private readonly SelectionArrows _arrows;
 
     // The click in progress, or null when there's none.
-    private Click? _click;
+    private MatchClick? _click;
 
     // What the click compares, taken when it's first needed and again after the document changes.
-    private MagicWandSample? _sample;
+    private CellMatchSample? _sample;
 
     // The shape last worked out, and the tolerance it was worked out for.
     private SelectionMask? _shape;
@@ -93,8 +91,7 @@ public sealed class MagicWandTool : ITool
     {
         End();
         _arrows.EndMove();
-        var settings = MagicWandOptions.Read(_options);
-        _click = new Click(input.Cell, input.Position.X, settings);
+        _click = MatchClick.At(input, MagicWandOptions.Read(_options));
         _session.Document.Changed += OnDocumentChanged;
         _session.ActiveLayerChanged += OnActiveLayerChanged;
         _combiner.Start(input.Modifiers);
@@ -103,16 +100,14 @@ public sealed class MagicWandTool : ITool
 
     /// <summary>
     /// Dragging right raises the tolerance and dragging left lowers it, one percent every
-    /// <see cref="PixelsPerToleranceStep"/> logical pixels from where the button went down.
+    /// <see cref="CellMatchOptions.PixelsPerToleranceStep"/> logical pixels from where the button went down.
     /// </summary>
     public void PointerMoved(ToolPointerInput input)
     {
         if (_click is not { } click)
             return;
 
-        var pixels = (input.Position.X - click.StartX) * input.CellWidthOnScreen;
-        var steps = (int)(pixels / PixelsPerToleranceStep);
-        _options.Set(MagicWandOptions.Tolerance, click.Settings.Tolerance + steps);
+        _options.Set(CellMatchOptions.Tolerance, click.ToleranceAt(input));
         UpdatePreview();
     }
 
@@ -158,7 +153,7 @@ public sealed class MagicWandTool : ITool
         _arrows.Detach();
     }
 
-    private int Tolerance => _options.Get(MagicWandOptions.Tolerance);
+    private int Tolerance => _options.Get(CellMatchOptions.Tolerance);
 
     private void UpdatePreview()
     {
@@ -183,7 +178,7 @@ public sealed class MagicWandTool : ITool
 
         if (_sample is null || _sample.CanvasSize != canvasSize)
         {
-            _sample = MagicWandSample.Take(_session, click.Settings.SamplesVisibleLayers, click.Settings.Match,
+            _sample = CellMatchSample.Take(_session, click.Settings.SamplesVisibleLayers, click.Settings.Match,
                 _densities());
         }
 
@@ -198,7 +193,7 @@ public sealed class MagicWandTool : ITool
             return;
 
         End();
-        _options.Set(MagicWandOptions.Tolerance, click.Settings.Tolerance);
+        _options.Set(CellMatchOptions.Tolerance, click.Settings.Tolerance);
     }
 
     private void End()
@@ -243,7 +238,4 @@ public sealed class MagicWandTool : ITool
         Overlay = overlay;
         OverlayChanged?.Invoke(this, EventArgs.Empty);
     }
-
-    // A click: the cell it started on, where across the canvas the pointer was, in cells, and the options then.
-    private readonly record struct Click(CellPoint Cell, double StartX, MagicWandSettings Settings);
 }

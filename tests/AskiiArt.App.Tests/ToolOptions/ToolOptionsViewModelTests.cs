@@ -12,6 +12,7 @@ using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Filling;
 using AskiiArt.Core.Tools.Footprints;
 using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
@@ -273,6 +274,36 @@ public sealed class ToolOptionsViewModelTests : IDisposable
         text.IsOn = false;
         Assert.Equal([text], _viewModel.Items);
         Assert.Equal(Strings.ToolWarningGradientNeedsText, _viewModel.Warning);
+    }
+
+    // Fill says which of its options count too (ADR 0088).
+    [AvaloniaFact]
+    public void Fill_ShowsItsCharacterAndTolerance_OnlyWhileTheyCount_AndWarnsWithNothingTurnedOn()
+    {
+        _canvas.ViewModel.SelectTool(FillTool.Id);
+        Assert.Equal(["Character", "Character", "Area", "Sample", "Match"], _viewModel.Items.Select(item => item.Name));
+        Assert.Equal(["Same Cell", "Same Glyph", "Lightness", "Text Color", "Background Color"],
+            Choice("Match").Choices.Select(choice => choice.Name));
+        Assert.Equal("Same Cell", Choice("Match").SelectedChoice?.Name);
+
+        Choice("Match").SelectedChoice = Choice("Match").Choices[2];
+        var character = Assert.IsType<ToggleToolOptionItem>(_viewModel.Items[0]);
+        character.IsOn = false;
+
+        Assert.Equal(["Character", "Area", "Sample", "Match", "Tolerance"], _viewModel.Items.Select(item => item.Name));
+        Assert.Equal(Strings.ToolWarningFillNeedsCharacter, _viewModel.Warning);
+    }
+
+    [AvaloniaFact]
+    public void FillsMatch_IsNotTheMagicWands()
+    {
+        _canvas.ViewModel.SelectTool(FillTool.Id);
+        Choice("Area").SelectedChoice = Choice("Area").Choices[1];
+
+        _canvas.ViewModel.SelectTool(MagicWandTool.Id);
+
+        Assert.Equal("Contiguous", Choice("Area").SelectedChoice?.Name);
+        Assert.Equal("Same Glyph", Choice("Match").SelectedChoice?.Name);
     }
 
     [AvaloniaFact]

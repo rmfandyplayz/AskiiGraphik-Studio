@@ -36,7 +36,8 @@ internal sealed record ToolbarLayout(IReadOnlyList<MenuEntry> Entries)
         new ActionMenuEntry(ToolGroupActionIds.Brush),
         new ActionMenuEntry(ToolGroupActionIds.Eraser),
         new ActionMenuEntry(ToolGroupActionIds.Shapes),
-        new ActionMenuEntry(ToolGroupActionIds.Fill)
+        new ActionMenuEntry(ToolGroupActionIds.Fill),
+        new ActionMenuEntry(ToolGroupActionIds.Eyedropper)
     ]);
 
     /// <summary>

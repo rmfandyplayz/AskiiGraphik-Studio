@@ -35,3 +35,5 @@ Step 3.6 adds a Character Brush that paints one chosen character, and a Characte
 - Search by name and the window's final look are left for later; the owner plans a dedicated pop-up for both this window and the Ramps window.
 
 Updated 2026-12-02: while a gradient's node is selected, the Characters window shows and sets that node's character, and neither changes the Character Brush nor switches to it (ADR 0084).
+
+Updated 2026-12-11: Fill puts the Character Brush's character too, and the Eyedropper picks it. Choosing a character in the Characters window while Fill is active turns its Character option on and keeps Fill (ADR 0088).

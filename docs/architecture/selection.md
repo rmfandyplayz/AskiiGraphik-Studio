@@ -15,7 +15,7 @@ Part of the architecture docs. Section numbers are shared by all of them; [ARCHI
 ### 10.2 Making one
 
 - **Tools:** rectangle, ellipse, lasso (freehand), polygonal lasso and magic wand. A cell is in a shape when its centre is, and a lasso fills every loop it goes round (ADR 0060).
-- **The magic wand** (ADR 0063) works contiguously or globally, matches by glyph, lightness, text colour or background colour, and samples either the active layer or all visible layers. It joins cells along their sides only, and compares lightness and colours within a tolerance, which dragging sideways during a click also changes.
+- **The magic wand** (ADR 0063) works contiguously or globally, matches by the whole cell, glyph, lightness, text colour or background colour, and samples either the active layer or all visible layers. It joins cells along their sides only, and compares lightness and colours within a tolerance, which dragging sideways during a click also changes. Fill uses the same matching (`Tools/Matching`, §8.7, ADR 0088).
 - **Commands:** select all, select none, invert, grow, shrink, select the cells with glyphs, and select the cells with a background colour. Grow and Shrink go one cell, corners included, and Shrink keeps cells along the canvas's edges (ADR 0063).
 - **Combine modes** (ADR 0060): replace, add, subtract and intersect. Shift, Alt or both held at the press pick add, subtract or intersect for that gesture; otherwise a Mode option shared by the selection tools does. Pressed during a drag, Shift makes the box look square and Alt draws it from the middle.
 

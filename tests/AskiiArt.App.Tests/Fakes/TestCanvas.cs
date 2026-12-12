@@ -18,11 +18,13 @@ using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Curves;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Filling;
 using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Moving;
 using AskiiArt.Core.Tools.Options;
+using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
 using AskiiArt.Core.Tools.Text;
@@ -69,7 +71,9 @@ internal sealed class TestCanvas : IDisposable
                 CurveTool.Definition,
                 BoxShapeTool.RectangleDefinition,
                 BoxShapeTool.EllipseDefinition,
-                GradientTool.Definition
+                FillTool.Definition,
+                GradientTool.Definition,
+                EyedropperTool.Definition
             ],
             BuiltInToolGroups.All);
         ViewModel = new CanvasViewModel(ActiveDocument, tools, Colors, ToolSettings, Fonts, Atlases, Densities);

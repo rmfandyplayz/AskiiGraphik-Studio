@@ -7,6 +7,7 @@ using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tests.Selection;
 using AskiiArt.Core.Tools;
+using AskiiArt.Core.Tools.Matching;
 using AskiiArt.Core.Tools.Options;
 using AskiiArt.Core.Tools.Selecting;
 
@@ -57,7 +58,7 @@ public sealed class MagicWandToolTests
     public void Global_SelectsEveryMatchingCell()
     {
         TestCells.Paint(_session.ActiveLayer, "aab·a", "·a·aa", "a·a··");
-        Options.Set(MagicWandOptions.Area, "global");
+        Options.Set(CellMatchOptions.Area, "global");
 
         Click(0, 0);
 
@@ -80,14 +81,14 @@ public sealed class MagicWandToolTests
         // In the test font, '*' is 0.6, 'A' 0.62, '#' 0.7 and '@' 0.9.
         TestCells.Paint(_session.ActiveLayer, "*A#@·");
         Options.Set(MagicWandOptions.Match, "lightness");
-        Options.Set(MagicWandOptions.Area, "global");
-        Options.Set(MagicWandOptions.Tolerance, 5);
+        Options.Set(CellMatchOptions.Area, "global");
+        Options.Set(CellMatchOptions.Tolerance, 5);
 
         Click(0, 0);
 
         Assert.Equal(["##···", "·····", "·····"], Selected);
 
-        Options.Set(MagicWandOptions.Tolerance, 10);
+        Options.Set(CellMatchOptions.Tolerance, 10);
         Click(0, 0);
 
         Assert.Equal(["###··", "·····", "·····"], Selected);
@@ -99,8 +100,8 @@ public sealed class MagicWandToolTests
         // In the test font, '.' is 0.1 and ':' 0.2.
         TestCells.Paint(_session.ActiveLayer, ".:·  ");
         Options.Set(MagicWandOptions.Match, "lightness");
-        Options.Set(MagicWandOptions.Area, "global");
-        Options.Set(MagicWandOptions.Tolerance, 10);
+        Options.Set(CellMatchOptions.Area, "global");
+        Options.Set(CellMatchOptions.Tolerance, 10);
 
         Click(2, 0);
 
@@ -116,8 +117,8 @@ public sealed class MagicWandToolTests
         layer.SetCell(new CellPoint(2, 0), TestCells.Glyph('c', TestCells.Rgb(250, 0, 0), CellColor.Unset));
         layer.SetCell(new CellPoint(3, 0), TestCells.Glyph('d'));
         Options.Set(MagicWandOptions.Match, "text-color");
-        Options.Set(MagicWandOptions.Area, "global");
-        Options.Set(MagicWandOptions.Tolerance, 10);
+        Options.Set(CellMatchOptions.Area, "global");
+        Options.Set(CellMatchOptions.Tolerance, 10);
 
         Click(0, 0);
 
@@ -133,11 +134,32 @@ public sealed class MagicWandToolTests
         layer.SetCell(new CellPoint(1, 0),
             TestCells.Glyph('b', TestCells.Rgb(red.Red, red.Green, red.Blue), CellColor.Unset));
         Options.Set(MagicWandOptions.Match, "text-color");
-        Options.Set(MagicWandOptions.Tolerance, 0);
+        Options.Set(CellMatchOptions.Tolerance, 0);
 
         Click(0, 0);
 
         Assert.Equal(["##···", "·····", "·····"], Selected);
+    }
+
+    [Fact]
+    public void SameCell_MatchesTheSameCharacterInTheSameColors_AndBlankCellsByTheirBackground()
+    {
+        var red = TestCells.Rgb(255, 0, 0);
+        var almostRed = TestCells.Rgb(254, 0, 0);
+        TestCells.Paint(_session.ActiveLayer, "aaab·", "· ···");
+        _session.ActiveLayer.SetCell(new CellPoint(0, 0), TestCells.Glyph('a', red, red));
+        _session.ActiveLayer.SetCell(new CellPoint(1, 0), TestCells.Glyph('a', red, red));
+        _session.ActiveLayer.SetCell(new CellPoint(2, 0), TestCells.Glyph('a', almostRed, red));
+        _session.ActiveLayer.SetCell(new CellPoint(0, 1), Cell.FromBackground(red));
+        Options.Set(MagicWandOptions.Match, "cell");
+        Options.Set(CellMatchOptions.Area, "global");
+        Options.Set(CellMatchOptions.Tolerance, 100);
+
+        Click(0, 0);
+        Assert.Equal(["##···", "·····", "·····"], Selected);
+
+        Click(1, 1);
+        Assert.Equal(["····#", "·####", "#####"], Selected);
     }
 
     [Fact]
@@ -147,7 +169,7 @@ public sealed class MagicWandToolTests
         layer.SetCell(new CellPoint(1, 0), Cell.FromBackground(TestCells.Rgb(0, 0, 0)));
         layer.SetCell(new CellPoint(2, 0), TestCells.Glyph('x'));
         Options.Set(MagicWandOptions.Match, "background-color");
-        Options.Set(MagicWandOptions.Tolerance, 100);
+        Options.Set(CellMatchOptions.Tolerance, 100);
 
         Click(0, 0);
 
@@ -165,7 +187,7 @@ public sealed class MagicWandToolTests
 
         Assert.Equal(["#####", "·····", "·····"], Selected);
 
-        Options.Set(MagicWandOptions.Sample, "visible-layers");
+        Options.Set(CellMatchOptions.Sample, "visible-layers");
         Click(0, 0);
 
         Assert.Equal(["##···", "·····", "·····"], Selected);
@@ -178,7 +200,7 @@ public sealed class MagicWandToolTests
         var top = TestCells.AddLayer(_session.Document);
         TestCells.Paint(top, "··b··");
         _session.History.Execute(new SetLayerPropertiesCommand(top.Id, top.Properties with { IsVisible = false }));
-        Options.Set(MagicWandOptions.Sample, "visible-layers");
+        Options.Set(CellMatchOptions.Sample, "visible-layers");
 
         Click(0, 0);
 
@@ -205,57 +227,57 @@ public sealed class MagicWandToolTests
     {
         TestCells.Paint(_session.ActiveLayer, "*A#@·");
         Options.Set(MagicWandOptions.Match, "lightness");
-        Options.Set(MagicWandOptions.Tolerance, 5);
+        Options.Set(CellMatchOptions.Tolerance, 5);
 
         Press(0, 0);
         Move(1, 0);
 
-        Assert.Equal(10, Options.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(10, Options.Get(CellMatchOptions.Tolerance));
         Assert.Equal(["###··", "·····", "·····"], TestMasks.Describe(_tool.Overlay.SelectionPreview!.Result));
 
         Release(1, 0);
 
         Assert.Equal(["###··", "·····", "·····"], Selected);
-        Assert.Equal(10, Options.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(10, Options.Get(CellMatchOptions.Tolerance));
     }
 
     [Fact]
     public void DraggingLeft_LowersTheTolerance_NoLowerThanZero()
     {
-        Options.Set(MagicWandOptions.Tolerance, 10);
+        Options.Set(CellMatchOptions.Tolerance, 10);
 
         Press(4, 0);
         Move(3, 0);
 
-        Assert.Equal(5, Options.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(5, Options.Get(CellMatchOptions.Tolerance));
 
         Move(0, 0);
 
-        Assert.Equal(0, Options.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(0, Options.Get(CellMatchOptions.Tolerance));
     }
 
     [Fact]
     public void DraggingUpOrDown_LeavesTheToleranceAlone()
     {
-        Options.Set(MagicWandOptions.Tolerance, 10);
+        Options.Set(CellMatchOptions.Tolerance, 10);
 
         Press(2, 0);
         Move(2, 2);
 
-        Assert.Equal(10, Options.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(10, Options.Get(CellMatchOptions.Tolerance));
     }
 
     [Fact]
     public void Escape_CancelsTheClick_AndPutsTheToleranceBack()
     {
         TestCells.Paint(_session.ActiveLayer, "aab··");
-        Options.Set(MagicWandOptions.Tolerance, 10);
+        Options.Set(CellMatchOptions.Tolerance, 10);
 
         Press(0, 0);
         Move(2, 0);
 
         Assert.True(_tool.KeyPressed(ToolKey.Escape, ToolModifiers.None));
-        Assert.Equal(10, Options.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(10, Options.Get(CellMatchOptions.Tolerance));
         Assert.Equal(ToolOverlay.None, _tool.Overlay);
 
         Release(2, 0);
@@ -273,13 +295,13 @@ public sealed class MagicWandToolTests
     [Fact]
     public void Deactivating_CancelsTheClick_AndPutsTheToleranceBack()
     {
-        Options.Set(MagicWandOptions.Tolerance, 10);
+        Options.Set(CellMatchOptions.Tolerance, 10);
 
         Press(0, 0);
         Move(3, 0);
         _tool.Deactivate();
 
-        Assert.Equal(10, Options.Get(MagicWandOptions.Tolerance));
+        Assert.Equal(10, Options.Get(CellMatchOptions.Tolerance));
         Assert.Equal(ToolOverlay.None, _tool.Overlay);
     }
 
@@ -343,7 +365,7 @@ public sealed class MagicWandToolTests
     {
         TestCells.Paint(_session.ActiveLayer, "ab·ba");
         Click(0, 0);
-        Options.Set(MagicWandOptions.Area, "global");
+        Options.Set(CellMatchOptions.Area, "global");
 
         Click(0, 0);
 
@@ -367,14 +389,14 @@ public sealed class MagicWandToolTests
     {
         Assert.Equal([SelectionToolOptions.Group, MagicWandOptions.Group], MagicWandTool.Definition.OptionGroups);
         Assert.Equal(
-            [MagicWandOptions.Area, MagicWandOptions.Sample, MagicWandOptions.Match, MagicWandOptions.Tolerance],
+            [CellMatchOptions.Area, CellMatchOptions.Sample, MagicWandOptions.Match, CellMatchOptions.Tolerance],
             MagicWandOptions.Group.Options);
     }
 
     [Fact]
     public void TheDefaults_AreContiguousSameGlyphOnTheActiveLayer_At10Percent()
     {
-        Assert.Equal(new MagicWandSettings(true, false, MagicWandMatch.Glyph, 10),
+        Assert.Equal(new CellMatchSettings(true, false, CellMatch.Glyph, 10),
             MagicWandOptions.Read(new ToolOptionValues(MagicWandOptions.Group)));
     }
 

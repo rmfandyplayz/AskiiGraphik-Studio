@@ -266,7 +266,8 @@ internal sealed class CharactersPanelViewModel : ObservableObject
             _canvas.SelectTool(CharacterBrushTool.Id);
     }
 
-    // Only a tool that says what it shows has a character of its own. The others' is the Character Brush's.
+    // Only a tool that says what it shows can have a character of its own, as a gradient's node does. The others' is the
+    // Character Brush's.
     private ShownToolOption CharacterToChoose()
     {
         foreach (var shown in _canvas.ActiveTool.ShownOptions ?? [])

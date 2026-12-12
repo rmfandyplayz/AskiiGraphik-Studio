@@ -8,13 +8,14 @@ using AskiiArt.Core.Editing;
 using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Selection;
 
-namespace AskiiArt.Core.Tools.Selecting;
+namespace AskiiArt.Core.Tools.Matching;
 
 /// <summary>
-/// What the Magic Wand compares, for every cell of the canvas, taken once at the start of a click (ADR 0063), so a
-/// drag that changes the tolerance only compares again and fills. Read it on the UI thread.
+/// What a click compares cells by, for every cell of the canvas, taken once when it starts (ADR 0063), so a drag that
+/// changes the tolerance only compares again and spreads. The Magic Wand and Fill use it (ADR 0088). Read it on the UI
+/// thread.
 /// </summary>
-internal sealed class MagicWandSample
+internal sealed class CellMatchSample
 {
     // A colour key for a cell with no colour to compare: no background, or a text colour left as the default.
     private const int Unset = -1;
@@ -24,13 +25,13 @@ internal sealed class MagicWandSample
 
     private static readonly Rune _space = new(' ');
 
-    private readonly MagicWandMatch _match;
+    private readonly CellMatch _match;
     private readonly int[] _keys;
     private readonly float[] _lightness;
     private bool[] _matches = [];
     private bool[] _visited = [];
 
-    private MagicWandSample(CanvasSize canvasSize, MagicWandMatch match, int[] keys, float[] lightness)
+    private CellMatchSample(CanvasSize canvasSize, CellMatch match, int[] keys, float[] lightness)
     {
         CanvasSize = canvasSize;
         _match = match;
@@ -45,13 +46,15 @@ internal sealed class MagicWandSample
     /// Takes a sample of <paramref name="session"/>'s active layer, or of its visible layers together, for comparing
     /// cells by <paramref name="match"/>. Glyphs' lightness comes from <paramref name="densities"/>.
     /// </summary>
-    public static MagicWandSample Take(EditingSession session, bool samplesVisibleLayers, MagicWandMatch match,
+    public static CellMatchSample Take(EditingSession session, bool samplesVisibleLayers, CellMatch match,
         IGlyphDensityProvider densities)
     {
         var canvasSize = session.Document.CanvasSize;
         var width = canvasSize.Width;
-        var keys = match == MagicWandMatch.Lightness ? [] : new int[canvasSize.CellCount];
-        var lightness = match == MagicWandMatch.Lightness ? new float[canvasSize.CellCount] : [];
+        var keys = match == CellMatch.Lightness ? [] : new int[canvasSize.CellCount];
+        var lightness = match == CellMatch.Lightness ? new float[canvasSize.CellCount] : [];
+
+        var looks = match == CellMatch.SameCell ? new Dictionary<Cell, int>() : [];
 
         // A row at a time, so the sample never holds a copy of every cell.
         var row = new Cell[width];
@@ -69,13 +72,16 @@ internal sealed class MagicWandSample
                 var cell = row[x];
                 switch (match)
                 {
-                    case MagicWandMatch.Lightness:
+                    case CellMatch.SameCell:
+                        keys[rowStart + x] = KeyOf(cell, looks);
+                        break;
+                    case CellMatch.Lightness:
                         lightness[rowStart + x] = HasInk(cell) ? (float)densities.GetDensity(cell.Glyph) : 0;
                         break;
-                    case MagicWandMatch.TextColor:
+                    case CellMatch.TextColor:
                         keys[rowStart + x] = HasInk(cell) ? KeyOf(cell.Foreground) : NoInk;
                         break;
-                    case MagicWandMatch.BackgroundColor:
+                    case CellMatch.BackgroundColor:
                         keys[rowStart + x] = KeyOf(cell.Background);
                         break;
                     default:
@@ -85,14 +91,15 @@ internal sealed class MagicWandSample
             }
         }
 
-        return new MagicWandSample(canvasSize, match, keys, lightness);
+        return new CellMatchSample(canvasSize, match, keys, lightness);
     }
 
     /// <summary>
     /// The cells that match the one at <paramref name="seed"/> within <paramref name="tolerance"/> percent: only those
-    /// joined to it along their sides when <paramref name="isContiguous"/>, otherwise every one.
+    /// joined to it along their sides when <paramref name="isContiguous"/>, otherwise every one. With
+    /// <paramref name="area"/>, only cells in it count, so none are joined through cells outside it.
     /// </summary>
-    public SelectionMask Select(CellPoint seed, int tolerance, bool isContiguous)
+    public SelectionMask Select(CellPoint seed, int tolerance, bool isContiguous, SelectionMask? area = null)
     {
         var width = CanvasSize.Width;
         var count = width * CanvasSize.Height;
@@ -101,9 +108,12 @@ internal sealed class MagicWandSample
 
         var matches = _matches.AsSpan(0, count);
         FindMatches(seed.Y * width + seed.X, tolerance, matches);
+        if (area is not null)
+            KeepWithin(area, matches);
+
         var builder = new SelectionMaskBuilder(CanvasSize);
         if (isContiguous)
-            Fill(seed, matches, builder);
+            Spread(seed, matches, builder);
         else
             AddAll(matches, builder);
 
@@ -112,6 +122,18 @@ internal sealed class MagicWandSample
 
     // A space and an empty cell both leave their cell blank.
     private static bool HasInk(Cell cell) => cell.HasGlyph && cell.Glyph != _space;
+
+    // A number for how the cell looks, the same for every cell that looks the same.
+    private static int KeyOf(Cell cell, Dictionary<Cell, int> looks)
+    {
+        var look = HasInk(cell) ? cell : Cell.FromBackground(cell.Background);
+        if (looks.TryGetValue(look, out var known))
+            return known;
+
+        var key = looks.Count;
+        looks.Add(look, key);
+        return key;
+    }
 
     private static int KeyOf(CellColor color)
     {
@@ -127,7 +149,7 @@ internal sealed class MagicWandSample
     private void FindMatches(int seedIndex, int tolerance, Span<bool> matches)
     {
         var share = Math.Clamp(tolerance, 0, 100) / 100.0;
-        if (_match == MagicWandMatch.Lightness)
+        if (_match == CellMatch.Lightness)
         {
             // A hair over the share, so lightnesses that differ by exactly the tolerance match despite rounding.
             var seedLightness = _lightness[seedIndex];
@@ -139,7 +161,7 @@ internal sealed class MagicWandSample
         }
 
         var seedKey = _keys[seedIndex];
-        if (_match == MagicWandMatch.Glyph || seedKey < 0)
+        if (_match is CellMatch.SameCell or CellMatch.Glyph || seedKey < 0)
         {
             for (var index = 0; index < matches.Length; index++)
                 matches[index] = _keys[index] == seedKey;
@@ -157,6 +179,25 @@ internal sealed class MagicWandSample
         Math.Abs((key >> 16) - (seedKey >> 16)) <= reach
         && Math.Abs((key >> 8 & 0xFF) - (seedKey >> 8 & 0xFF)) <= reach
         && Math.Abs((key & 0xFF) - (seedKey & 0xFF)) <= reach;
+
+    private void KeepWithin(SelectionMask area, Span<bool> matches)
+    {
+        var width = CanvasSize.Width;
+        for (var row = 0; row < CanvasSize.Height; row++)
+        {
+            var cells = matches.Slice(row * width, width);
+            var next = 0;
+
+            // The selection can reach off the canvas once its cells have been moved there.
+            foreach (var (column, length) in area.RunsInRow(row))
+            {
+                cells[next..Math.Clamp(column, next, width)].Clear();
+                next = Math.Clamp(column + length, next, width);
+            }
+
+            cells[next..].Clear();
+        }
+    }
 
     private void AddAll(ReadOnlySpan<bool> matches, SelectionMaskBuilder builder)
     {
@@ -183,8 +224,8 @@ internal sealed class MagicWandSample
     }
 
     // A scanline fill: each run of matching cells is added whole, and the rows above and below are searched along it
-    // for runs to fill next. Cells meet only along their sides.
-    private void Fill(CellPoint seed, ReadOnlySpan<bool> matches, SelectionMaskBuilder builder)
+    // for runs to add next. Cells meet only along their sides.
+    private void Spread(CellPoint seed, ReadOnlySpan<bool> matches, SelectionMaskBuilder builder)
     {
         var width = CanvasSize.Width;
         var height = CanvasSize.Height;
@@ -219,7 +260,7 @@ internal sealed class MagicWandSample
         }
     }
 
-    // Pushes the first cell of each run of matching cells not yet filled in the row, between the columns.
+    // Pushes the first cell of each run of matching cells not yet added in the row, between the columns.
     private void PushRuns(ReadOnlySpan<bool> matches, ReadOnlySpan<bool> visited, int row, int left, int right,
         Stack<CellPoint> pending)
     {

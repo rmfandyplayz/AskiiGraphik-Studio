@@ -1031,53 +1031,57 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
     <value>Intersect</value>
     <comment>Tool Options toolbar: only the cells both the shape and the selection hold stay selected. Shift and Alt together pick it for one selection.</comment>
   </data>
-  <data name="ToolOptionWandArea" xml:space="preserve">
+  <data name="ToolOptionMatchArea" xml:space="preserve">
     <value>Area</value>
-    <comment>Tool Options toolbar: whether the Magic Wand selects only the matching cells joined to the clicked one, or every matching cell.</comment>
+    <comment>Tool Options toolbar: whether the Magic Wand selects, and Fill fills, only the matching cells joined to the clicked one, or every matching cell.</comment>
   </data>
-  <data name="ToolOptionWandContiguous" xml:space="preserve">
+  <data name="ToolOptionMatchContiguous" xml:space="preserve">
     <value>Contiguous</value>
-    <comment>Tool Options toolbar: the Magic Wand selects only the matching cells joined to the clicked one along their sides.</comment>
+    <comment>Tool Options toolbar: only the matching cells joined to the clicked one along their sides are selected, or filled.</comment>
   </data>
-  <data name="ToolOptionWandGlobal" xml:space="preserve">
+  <data name="ToolOptionMatchGlobal" xml:space="preserve">
     <value>Global</value>
-    <comment>Tool Options toolbar: the Magic Wand selects every matching cell on the canvas.</comment>
+    <comment>Tool Options toolbar: every matching cell on the canvas is selected, or filled. Fill stays inside the selection.</comment>
   </data>
-  <data name="ToolOptionWandSample" xml:space="preserve">
+  <data name="ToolOptionMatchSample" xml:space="preserve">
     <value>Sample</value>
-    <comment>Tool Options toolbar: which layers the Magic Wand looks at to compare cells.</comment>
+    <comment>Tool Options toolbar: which layers the Magic Wand and Fill look at to compare cells.</comment>
   </data>
-  <data name="ToolOptionWandActiveLayer" xml:space="preserve">
+  <data name="ToolOptionMatchActiveLayer" xml:space="preserve">
     <value>Active Layer</value>
-    <comment>Tool Options toolbar: the Magic Wand compares the active layer's cells.</comment>
+    <comment>Tool Options toolbar: the active layer's cells are compared.</comment>
   </data>
-  <data name="ToolOptionWandVisibleLayers" xml:space="preserve">
+  <data name="ToolOptionMatchVisibleLayers" xml:space="preserve">
     <value>Visible Layers</value>
-    <comment>Tool Options toolbar: the Magic Wand compares cells as the canvas shows every visible layer together.</comment>
+    <comment>Tool Options toolbar: cells are compared as the canvas shows every visible layer together.</comment>
   </data>
-  <data name="ToolOptionWandMatch" xml:space="preserve">
+  <data name="ToolOptionMatch" xml:space="preserve">
     <value>Match</value>
-    <comment>Tool Options toolbar: what the Magic Wand compares cells by.</comment>
+    <comment>Tool Options toolbar: what the Magic Wand and Fill compare cells by.</comment>
   </data>
-  <data name="ToolOptionWandMatchGlyph" xml:space="preserve">
+  <data name="ToolOptionMatchSameCell" xml:space="preserve">
+    <value>Same Cell</value>
+    <comment>Tool Options toolbar: cells match that have the same character, the same text color and the same background color. A space and an empty cell count as the same character. Tolerance does nothing here.</comment>
+  </data>
+  <data name="ToolOptionMatchGlyph" xml:space="preserve">
     <value>Same Glyph</value>
-    <comment>Tool Options toolbar: the Magic Wand selects cells with the same character. A space and an empty cell count as the same. Tolerance does nothing here.</comment>
+    <comment>Tool Options toolbar: cells match that have the same character. A space and an empty cell count as the same. Tolerance does nothing here.</comment>
   </data>
-  <data name="ToolOptionWandMatchLightness" xml:space="preserve">
+  <data name="ToolOptionMatchLightness" xml:space="preserve">
     <value>Lightness</value>
-    <comment>Tool Options toolbar: the Magic Wand selects cells whose character puts about as much ink on its cell, within the tolerance.</comment>
+    <comment>Tool Options toolbar: cells match whose character puts about as much ink on its cell, within the tolerance.</comment>
   </data>
-  <data name="ToolOptionWandMatchTextColor" xml:space="preserve">
+  <data name="ToolOptionMatchTextColor" xml:space="preserve">
     <value>Text Color</value>
-    <comment>Tool Options toolbar: the Magic Wand selects cells whose text colour is close, within the tolerance.</comment>
+    <comment>Tool Options toolbar: cells match whose text color is close, within the tolerance.</comment>
   </data>
-  <data name="ToolOptionWandMatchBackgroundColor" xml:space="preserve">
+  <data name="ToolOptionMatchBackgroundColor" xml:space="preserve">
     <value>Background Color</value>
-    <comment>Tool Options toolbar: the Magic Wand selects cells whose background colour is close, within the tolerance.</comment>
+    <comment>Tool Options toolbar: cells match whose background color is close, within the tolerance.</comment>
   </data>
-  <data name="ToolOptionWandTolerance" xml:space="preserve">
+  <data name="ToolOptionMatchTolerance" xml:space="preserve">
     <value>Tolerance</value>
-    <comment>Tool Options toolbar: how far a cell may differ from the clicked one and still be selected. Dragging left or right while clicking with the Magic Wand changes it too.</comment>
+    <comment>Tool Options toolbar: how far a cell may differ from the clicked one and still match. Dragging left or right while clicking with the Magic Wand or Fill changes it too.</comment>
   </data>
   <data name="ToolOptionSize" xml:space="preserve">
     <value>Size</value>
@@ -1337,11 +1341,11 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolOptionCharacter" xml:space="preserve">
     <value>Character</value>
-    <comment>Tool Options toolbar: the character the Character Brush paints, which the Line tool's Single character style draws with too, or the selected node of a gradient. Clicking it opens the Characters window.</comment>
+    <comment>Tool Options toolbar: the character the Character Brush paints, which the Line tool's Single character style and Fill use too and the Eyedropper picks, or the selected node of a gradient. Clicking it opens the Characters window.</comment>
   </data>
   <data name="ToolWarningCharacterDoesNotFit" xml:space="preserve">
     <value>This character needs a Unicode document</value>
-    <comment>Tool Options toolbar: the chosen character can't go in an ASCII document, so the Character Brush won't paint.</comment>
+    <comment>Tool Options toolbar: the chosen character can't go in an ASCII document, so the Character Brush won't paint and Fill won't fill.</comment>
   </data>
   <data name="ActionToggleCharacters" xml:space="preserve">
     <value>_Characters</value>
@@ -1641,7 +1645,7 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolGradient" xml:space="preserve">
     <value>Gradient</value>
-    <comment>The Tools toolbar and the Tools menu: fills the selection, or the whole canvas, with a gradient of characters or colors along a line. Key G.</comment>
+    <comment>The Fill group's sub-toolbar and the Tools menu: fills the selection, or the whole canvas, with a gradient of characters or colors along a line. Key 2 chooses it while Fill is chosen.</comment>
   </data>
   <data name="UndoStepGradient" xml:space="preserve">
     <value>Gradient</value>
@@ -1695,5 +1699,41 @@ Click to change it in the Color and Swatches windows. Click again to go back to 
   <data name="ToolWarningGradientNeedsText" xml:space="preserve">
     <value>Turn on Text to draw a gradient</value>
     <comment>Tool Options toolbar, in a monochrome document: the gradient has nothing to apply to, so the Gradient tool draws nothing.</comment>
+  </data>
+  <data name="ToolFill" xml:space="preserve">
+    <value>Fill</value>
+    <comment>The Fill group's sub-toolbar and the Tools menu: fills the cells that match the clicked one with a character, the FG color, the BG color, or any of those together. Key 1 chooses it while Gradient is chosen.</comment>
+  </data>
+  <data name="ToolGroupFill" xml:space="preserve">
+    <value>Fill</value>
+    <comment>Tools toolbar: the Fill group's button, which chooses Fill or Gradient, whichever was used last. G chooses it too.</comment>
+  </data>
+  <data name="ToolEyedropper" xml:space="preserve">
+    <value>Eyedropper</value>
+    <comment>The Tools toolbar and the Tools menu: picks characters and colors up from the canvas. Key I.</comment>
+  </data>
+  <data name="UndoStepFill" xml:space="preserve">
+    <value>Fill</value>
+    <comment>History: cells filled with the Fill tool.</comment>
+  </data>
+  <data name="ToolOptionFillCharacter" xml:space="preserve">
+    <value>Character</value>
+    <comment>Tool Options toolbar: a button that stays down while Fill puts the chosen character in the cells. The character itself shows further along, in a box of its own.</comment>
+  </data>
+  <data name="ToolOptionFillForeground" xml:space="preserve">
+    <value>FG color</value>
+    <comment>Tool Options toolbar: a button that stays down while Fill gives the text the FG color.</comment>
+  </data>
+  <data name="ToolOptionFillBackground" xml:space="preserve">
+    <value>BG color</value>
+    <comment>Tool Options toolbar: a button that stays down while Fill gives the cells the BG color.</comment>
+  </data>
+  <data name="ToolWarningFillNothing" xml:space="preserve">
+    <value>Turn on Character, FG color or BG color to fill</value>
+    <comment>Tool Options toolbar: there's nothing to fill with, so Fill does nothing.</comment>
+  </data>
+  <data name="ToolWarningFillNeedsCharacter" xml:space="preserve">
+    <value>Turn on Character to fill</value>
+    <comment>Tool Options toolbar, in a monochrome document: there's nothing to fill with, so Fill does nothing.</comment>
   </data>
 </root>

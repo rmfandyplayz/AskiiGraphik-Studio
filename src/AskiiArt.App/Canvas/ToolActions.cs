@@ -6,10 +6,12 @@ using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Curves;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Filling;
 using AskiiArt.Core.Tools.Gradients;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Moving;
+using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
 using AskiiArt.Core.Tools.Text;
@@ -38,7 +40,9 @@ internal static class ToolActionIds
     public const string Curve = Prefix + CurveTool.Id;
     public const string Rectangle = Prefix + BoxShapeTool.RectangleId;
     public const string Ellipse = Prefix + BoxShapeTool.EllipseId;
+    public const string Fill = Prefix + FillTool.Id;
     public const string Gradient = Prefix + GradientTool.Id;
+    public const string Eyedropper = Prefix + EyedropperTool.Id;
 
     private const string Prefix = "tool.";
 
@@ -57,6 +61,7 @@ internal static class ToolGroupActionIds
     public static string Eraser { get; } = For(BuiltInToolGroups.Eraser.Id);
     public static string Shapes { get; } = For(BuiltInToolGroups.Shapes.Id);
     public static string Fill { get; } = For(BuiltInToolGroups.Fill.Id);
+    public static string Eyedropper { get; } = For(BuiltInToolGroups.Eyedropper.Id);
 
     public static string For(string groupId) => Prefix + groupId;
 }

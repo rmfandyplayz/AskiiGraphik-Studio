@@ -127,4 +127,7 @@ public static class UndoStepNames
 
     /// <summary>A gradient drawn with the Gradient tool.</summary>
     public const string Gradient = "UndoStepGradient";
+
+    /// <summary>Matching cells filled with the Fill tool.</summary>
+    public const string Fill = "UndoStepFill";
 }
