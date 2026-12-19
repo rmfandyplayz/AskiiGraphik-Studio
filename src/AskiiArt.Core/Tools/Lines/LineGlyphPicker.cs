@@ -22,7 +22,7 @@ public sealed class LineGlyphPicker
     private static readonly LineCharacters _doubleBox = new('═', '║', '╲', '╱', '╬', LineWeight.Double);
 
     private readonly double _cellWidthToHeight;
-    private readonly bool _canHoldBoxCharacters;
+    private readonly CharacterSet _characterSet;
     private readonly PreciseLineMatcher? _preciseMatcher;
 
     /// <summary>
@@ -37,7 +37,7 @@ public sealed class LineGlyphPicker
             throw new ArgumentOutOfRangeException(nameof(cellWidthToHeight), cellWidthToHeight, "Must be above 0.");
 
         _cellWidthToHeight = cellWidthToHeight;
-        _canHoldBoxCharacters = LineStyleOptions.CanHoldBoxCharacters(characterSet);
+        _characterSet = characterSet;
         _preciseMatcher = PreciseLineMatcher.Create(cellWidthToHeight, glyphs, characterSet);
     }
 
@@ -45,8 +45,7 @@ public sealed class LineGlyphPicker
     /// The style lines are drawn in when <paramref name="style"/> is chosen: Standard for a box-drawing style in a
     /// document that can't hold box-drawing characters, otherwise the style itself.
     /// </summary>
-    public LineStyle Drawn(LineStyle style) =>
-        style.IsBox() && !_canHoldBoxCharacters ? LineStyle.Standard : style;
+    public LineStyle Drawn(LineStyle style) => LineStyleOptions.DrawnIn(_characterSet, style);
 
     /// <summary>
     /// The cells <paramref name="path"/> passes through, in the order it goes, each with its character in

@@ -10,6 +10,7 @@ using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Curves;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Shapes;
+using AskiiArt.Core.Tools.Tables;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -62,7 +63,7 @@ public sealed class ShapesCanvasTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Keys2To4_ChooseTheCurveTheRectangleAndTheEllipse_WhileAShapeToolIsChosen()
+    public void Keys2To5_ChooseTheCurveTheRectangleTheEllipseAndTheTable_WhileAShapeToolIsChosen()
     {
         PressKey(Key.U, PhysicalKey.U, "u");
 
@@ -74,6 +75,9 @@ public sealed class ShapesCanvasTests : IDisposable
 
         PressKey(Key.D4, PhysicalKey.Digit4, "4");
         Assert.Equal(BoxShapeTool.EllipseId, Canvas.ActiveTool.Descriptor.Id);
+
+        PressKey(Key.D5, PhysicalKey.Digit5, "5");
+        Assert.IsType<TableTool>(Canvas.ActiveTool);
     }
 
     [AvaloniaFact]

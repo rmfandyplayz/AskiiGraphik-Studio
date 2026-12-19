@@ -547,6 +547,26 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | A cell with no character gives nothing to a plain click or Alt+click. Ctrl+click and Shift+click there set the colour to None when the cell has none | `Core/Tools/Picking/CellPicker.cs` | 5.6 |
 | Both tools have the normal arrow as their pointer | `Canvas/CanvasControl.cs` | 5.6 |
 
+### The Table tool (step 5.7, ADR 0089)
+
+| Choice | Where | Step |
+|---|---|---|
+| The tool is named "Table", last in the Shapes group (key 5) and after Ellipse in the Tools menu, and its undo step is named "Table" too | `ToolTable` and `UndoStepTable` in `Strings.resx`, `MenuLayout.cs` | 5.7 |
+| The options are named "Style", "Dividers", "Columns", "Rows", "Include joins", "Fill", "Rounded corners" and "Character", in that order. Dividers starts on "Same as border". Columns and Rows are sliders from 1 to 30, starting at 3 | `Core/Tools/Tables/TableOptions.cs`, `Strings.resx` | 5.7 |
+| Options that do nothing are left out: Dividers outside the box styles and in ASCII-only documents, Include joins with Single character, Rounded corners with Heavy box and Double box, and Character unless the lines or the fill use it. The Rectangle still always shows all of its own | `Core/Tools/Tables/TableOptions.cs` | 5.7 |
+| Dividers has a value of its own for each border style, so it's remembered apart for Box, Heavy box and Double box | `Core/Tools/Tables/TableOptions.cs` | 5.7 |
+| Spaced evenly, what's left over makes the first columns or rows one cell wider each. Asking for more than fit gives as many as fit, and the slider goes back to that number | `Core/Tools/Tables/TableLines.cs` | 5.7 |
+| Changing Columns or Rows of a placed table also sets what the next table starts with. Adding or removing a divider on the canvas doesn't | `Core/Tools/Tables/TableTool.cs` | 5.7 |
+| A placed table shows a ring at each corner, as a gradient's nodes do, with a dot in it while the pointer is on it. A line shows along the divider or edge under the pointer, and a faded one where a click on the edge would add a divider | `Core/Tools/Tables/TableTool.cs`, `Canvas/Rendering/CanvasScenePainter.cs` | 5.7 |
+| A divider fits where it leaves at least one empty cell on both sides. Clicking an edge anywhere else does nothing | `Core/Tools/Tables/TableLines.cs` | 5.7 |
+| Dragging an edge or a corner spreads the dividers as they were. A table can't be dragged smaller than one canvas cell in each of its own, and an edge can't cross the one opposite. Shift keeps a dragged corner looking square, and Alt does nothing there | `Core/Tools/Tables/TableTool.cs` | 5.7 |
+| Where a divider meets the border, or just beside it when zoomed out, the pointer takes the divider. Where two dividers cross, it takes the nearer | `Core/Tools/Tables/Table.cs` | 5.7 |
+| A press inside a cell or beside a placed table does nothing, so a new table needs Enter first. The table can't be moved as a whole | `Core/Tools/Tables/TableTool.cs` | 5.7 |
+| Delete removes the divider under the pointer as Backspace does. Away from one neither does anything, rather than empty the selected cells | `Core/Tools/Tables/TableTool.cs` | 5.7 |
+| Changing the look (Style, Dividers, Fill, the colours and so on) redraws the table being edited and is no undo step. One drag of the Columns or Rows slider is one | `Core/Tools/Tables/TableTool.cs` | 5.7 |
+| Choosing a character in the Characters window makes the Style "Single character" unless the fill already uses it, as with the Rectangle | `Core/Tools/Shapes/ShapeOptions.cs` | 5.7 |
+| The pointer stays the normal arrow, over dividers and corners too | `Canvas/CanvasControl.cs` | 5.7 |
+
 ## Ideas to revisit
 
 The owner's ideas, parked until the stage they belong to.
@@ -560,6 +580,8 @@ The owner's ideas, parked until the stage they belong to.
 - **Precise lines' two halves alike** (raised after 5.1's testing, 2026-11-24; **after 5.2, in its own session**): the two halves of a Precise ellipse can pick characters that aren't mirror images, such as `'` on one side and `` ` `` on the other, or `,` against `.`. It comes from where the path is sampled in each cell and from the glyphs themselves not being mirror images. The owner will try the Line tool in the app and report what to tune.
 
 - **Big text as a plugin** (raised in M5's planning, 2026-11-24; **for M9**): big text was left out of M5, since text from any online generator already pastes in. A plugin could add it: FIGlet's `.flf` and TOIlet's `.tlf` formats are well documented and users could load their own fonts, but only FIGlet's own small set of fonts is clearly licensed to bundle; the big online collections mostly state no licence.
+
+- **More for tables** (left out of 5.7's planning, 2026-12-18; **no milestone yet**): cells merged across columns or rows, a shaded header row, typing straight into a cell and moving to the next with Tab, and dragging a placed table to move it as a whole. The Text tool works in a finished table until then.
 
 - **How arrow runs bring the selection into view** (raised when M4 closed, 2026-11-24; **the owner's UX call, no milestone yet**): the owner found some of 4.11b's behaviour undesirable, though working as built (ADR 0077), and will decide what it should do.
 

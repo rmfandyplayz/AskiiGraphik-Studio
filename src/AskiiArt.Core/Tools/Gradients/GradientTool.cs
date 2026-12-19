@@ -38,15 +38,11 @@ public sealed class GradientTool : ITool
     private readonly RampSource _ramp;
     private readonly Func<double> _cellWidthToHeight;
     private readonly Func<IGlyphDensityProvider> _densities;
-    private readonly GradientSteps _steps = new();
+    private readonly ToolSteps<GradientDraft> _steps = new(GradientDraft.Nothing);
 
     // What the gradient draws in the document, from its first node until it's finished or something else changes.
-    private LiveShape? _shape;
+    private readonly LiveEdit _live;
     private Drawing? _drawn;
-
-    // The document's newest undo step as this gradient left it, so a change from elsewhere can be told from its own.
-    private IDocumentCommand? _newestStep;
-    private bool _isDrawing;
 
     private bool _isPlacing;
 
@@ -80,12 +76,15 @@ public sealed class GradientTool : ITool
         _ramp = GradientOptions.RampIn(context.Settings);
         _cellWidthToHeight = context.CellWidthToHeight;
         _densities = context.Densities;
+        _live = new LiveEdit(_session, UndoStepNames.Gradient);
 
         ShownOptions = OptionsToShow();
         _options.Changed += OnOptionsChanged;
         _options.ChoicesChanged += OnOptionsChanged;
         _colors.Changed += OnOptionsChanged;
         _session.Document.Changed += OnDocumentChanged;
+        _live.Interrupted += OnInterrupted;
+        _live.ActiveLayerChanged += OnActiveLayerChanged;
         _nodeOptions.Changed += OnNodeOptionsChanged;
         _nodeOptions.AdjustmentEnded += OnNodeAdjustmentEnded;
     }
@@ -303,10 +302,7 @@ public sealed class GradientTool : ITool
         if (!_session.CanEditActiveLayer || !CanDraw())
             return false;
 
-        _shape = new LiveShape(_session, UndoStepNames.Gradient);
-        _newestStep = _session.History.NewestStep;
-        _session.History.StateChanged += OnHistoryChanged;
-        _session.ActiveLayerChanged += OnActiveLayerChanged;
+        _live.Start();
         _steps.Push(GradientDraft.OfFirstNode(_pointerCell));
         _isStarting = true;
         return true;
@@ -514,13 +510,10 @@ public sealed class GradientTool : ITool
     // Ends the gradient and forgets its steps, leaving what it drew in the document.
     private void Clear()
     {
-        _session.History.StateChanged -= OnHistoryChanged;
-        _session.ActiveLayerChanged -= OnActiveLayerChanged;
+        _live.End();
         LetGo();
         _steps.Clear();
-        _shape = null;
         _drawn = null;
-        _newestStep = null;
         Refresh();
     }
 
@@ -541,34 +534,17 @@ public sealed class GradientTool : ITool
         ShowOverlay(gradient);
     }
 
-    // Takes back what the gradient drew last and draws it as it is now, unless nothing would change. The document says
-    // it changed once for both.
+    // Draws the gradient as it is now in place of what it drew last, unless nothing would change.
     private void Draw(Gradient? gradient)
     {
-        if (_shape is not { } shape)
-            return;
-
         var drawing = gradient is not null && CanDraw() ? new Drawing(gradient, LookNow()) : null;
         if (drawing == _drawn)
             return;
 
-        _isDrawing = true;
-        try
-        {
-            using (_session.Document.BeginChanges())
-            {
-                shape.TakeBack();
-                if (drawing is not null)
-                    shape.Show(GradientFill.Create(_session, drawing.Gradient, drawing.Look, _densities()));
-            }
-        }
-        finally
-        {
-            _isDrawing = false;
-        }
-
+        _live.Draw(() => drawing is null
+            ? null
+            : GradientFill.Create(_session, drawing.Gradient, drawing.Look, _densities()));
         _drawn = drawing;
-        _newestStep = _session.History.NewestStep;
     }
 
     private GradientLook LookNow() =>
@@ -786,12 +762,8 @@ public sealed class GradientTool : ITool
     private void OnNodeAdjustmentEnded(object? sender, EventArgs e) => _adjusted = null;
 
     // Something other than the gradient changed the history, such as a click in the History window, so the gradient
-    // ends where it is. Saving changes no step.
-    private void OnHistoryChanged(object? sender, EventArgs e)
-    {
-        if (!_isDrawing && !ReferenceEquals(_session.History.NewestStep, _newestStep))
-            Clear();
-    }
+    // ends where it is.
+    private void OnInterrupted(object? sender, EventArgs e) => Clear();
 
     // The gradient stays on the layer it was drawn on, whose art it fades to.
     private void OnActiveLayerChanged(object? sender, EventArgs e) => Finish();

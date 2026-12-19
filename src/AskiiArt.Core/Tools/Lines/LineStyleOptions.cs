@@ -66,9 +66,15 @@ public static class LineStyleOptions
     public static LineStyle ReadStyle(ToolOptionValues values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var chosen = values.Get(StyleOf(values));
-        return _choices.First(entry => entry.Value.Value == chosen).Key;
+        return StyleWith(values.Get(StyleOf(values)));
     }
+
+    /// <summary>The choice that stands for <paramref name="style"/>, for an option of styles of its own.</summary>
+    internal static ToolOptionChoice ChoiceOf(LineStyle style) => _choices[style];
+
+    /// <summary>The style whose choice has <paramref name="choiceValue"/>.</summary>
+    internal static LineStyle StyleWith(string choiceValue) =>
+        _choices.First(entry => entry.Value.Value == choiceValue).Key;
 
     /// <summary>
     /// Whether lines in <paramref name="style"/> join the line characters already there, as Include joins in
@@ -119,6 +125,13 @@ public static class LineStyleOptions
 
         return null;
     }
+
+    /// <summary>
+    /// The style lines are drawn in when <paramref name="style"/> is chosen: Standard for a box-drawing style in a
+    /// document whose <paramref name="characterSet"/> can't hold box-drawing characters, otherwise the style itself.
+    /// </summary>
+    internal static LineStyle DrawnIn(CharacterSet characterSet, LineStyle style) =>
+        style.IsBox() && !CanHoldBoxCharacters(characterSet) ? LineStyle.Standard : style;
 
     /// <summary>Whether a document using <paramref name="characterSet"/> can hold box-drawing characters.</summary>
     public static bool CanHoldBoxCharacters(CharacterSet characterSet) => characterSet.Allows(_boxCharacter);

@@ -1589,7 +1589,7 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolOptionIncludeJoins" xml:space="preserve">
     <value>Include joins</value>
-    <comment>Tool Options toolbar: a button that stays down while it's on. Lines and shape outlines join the lines already there, as ┬ ┼ ╋ in the box-drawing styles and + in the others.</comment>
+    <comment>Tool Options toolbar: a button that stays down while it's on. Lines, rectangles and tables join the lines already there, as ┬ ┼ ╋ in the box-drawing styles and + in the others.</comment>
   </data>
   <data name="ToolOptionLineStyleSingleCharacter" xml:space="preserve">
     <value>Single character</value>
@@ -1615,9 +1615,29 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
     <value>Ellipse</value>
     <comment>The Shapes group's sub-toolbar and the Tools menu: draws the ellipse that fits the box dragged out. Key 4 chooses it while a shape tool is chosen.</comment>
   </data>
+  <data name="ToolTable" xml:space="preserve">
+    <value>Table</value>
+    <comment>The Shapes group's sub-toolbar and the Tools menu: drags out a table, whose lines can be moved, added and taken away until Enter. Key 5 chooses it while a shape tool is chosen.</comment>
+  </data>
+  <data name="ToolOptionTableDividers" xml:space="preserve">
+    <value>Dividers</value>
+    <comment>Tool Options toolbar: the style of the lines inside a table, next to its border's Style. Shown while that's a box-drawing one.</comment>
+  </data>
+  <data name="ToolOptionTableDividersSame" xml:space="preserve">
+    <value>Same as border</value>
+    <comment>Tool Options toolbar: a table's dividers are drawn in the same style as its border.</comment>
+  </data>
+  <data name="ToolOptionTableColumns" xml:space="preserve">
+    <value>Columns</value>
+    <comment>Tool Options toolbar: how many columns the next table gets, or the one being edited has.</comment>
+  </data>
+  <data name="ToolOptionTableRows" xml:space="preserve">
+    <value>Rows</value>
+    <comment>Tool Options toolbar: how many rows the next table gets, or the one being edited has.</comment>
+  </data>
   <data name="ToolOptionShapeFill" xml:space="preserve">
     <value>Fill</value>
-    <comment>Tool Options toolbar: what the Rectangle and Ellipse tools put inside the shape's outline.</comment>
+    <comment>Tool Options toolbar: what the Rectangle and Ellipse tools put inside the shape's outline, and the Table tool in its cells.</comment>
   </data>
   <data name="ToolOptionShapeFillNone" xml:space="preserve">
     <value>None</value>
@@ -1633,7 +1653,7 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   </data>
   <data name="ToolOptionRoundedCorners" xml:space="preserve">
     <value>Rounded corners</value>
-    <comment>Tool Options toolbar: a button that stays down while it's on. The Rectangle tool rounds its corners with . and ' characters, or with ╭ ╮ ╰ ╯ in the Box style.</comment>
+    <comment>Tool Options toolbar: a button that stays down while it's on. The Rectangle and Table tools round their corners with . and ' characters, or with ╭ ╮ ╰ ╯ in the Box style.</comment>
   </data>
   <data name="UndoStepRectangle" xml:space="preserve">
     <value>Rectangle</value>
@@ -1642,6 +1662,10 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
   <data name="UndoStepEllipse" xml:space="preserve">
     <value>Ellipse</value>
     <comment>History: an ellipse drawn with the Ellipse tool.</comment>
+  </data>
+  <data name="UndoStepTable" xml:space="preserve">
+    <value>Table</value>
+    <comment>History: a table drawn with the Table tool.</comment>
   </data>
   <data name="ToolGradient" xml:space="preserve">
     <value>Gradient</value>

@@ -12,6 +12,7 @@ using AskiiArt.Core.Tools.Moving;
 using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
+using AskiiArt.Core.Tools.Tables;
 using AskiiArt.Core.Tools.Text;
 
 namespace AskiiArt.Core.Tools;
@@ -50,9 +51,11 @@ public static class BuiltInToolGroups
     public static ToolGroup Eraser { get; } = new("askiiart.group.eraser", "ToolGroupEraser", "tool.eraser", 'E',
         [EraserTool.Id, SoftEraserTool.Id, EraserTool.BackgroundId]);
 
-    /// <summary>The shape tools, on U (ADR 0079, ADR 0080, ADR 0083): Line, Curve, Rectangle and Ellipse so far.</summary>
+    /// <summary>
+    /// The shape tools, on U (ADR 0079, ADR 0080, ADR 0083, ADR 0089): Line, Curve, Rectangle, Ellipse and Table.
+    /// </summary>
     public static ToolGroup Shapes { get; } = new("askiiart.group.shapes", "ToolGroupShapes", "tool.shapes", 'U',
-        [LineTool.Id, CurveTool.Id, BoxShapeTool.RectangleId, BoxShapeTool.EllipseId]);
+        [LineTool.Id, CurveTool.Id, BoxShapeTool.RectangleId, BoxShapeTool.EllipseId, TableTool.Id]);
 
     /// <summary>Fill, then the Gradient tool, on G (ADR 0084, ADR 0088).</summary>
     public static ToolGroup Fill { get; } =

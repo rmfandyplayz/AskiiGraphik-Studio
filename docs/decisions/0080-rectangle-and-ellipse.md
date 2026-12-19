@@ -35,3 +35,5 @@ Updated 2026-11-25: in the Box style, rounded corners are `╭ ╮ ╰ ╯`, and
 Updated 2026-11-26: the Rectangle now has a Style of its own with the box-drawing styles, while the Ellipse keeps the shared one (ADR 0082).
 
 Updated 2026-11-26: Curve joined the group on 2, so Rectangle and Ellipse are on 3 and 4 (ADR 0083).
+
+Updated 2026-12-18: the Table shares Fill and Rounded corners, and the corners' characters are now in `RoundedCorners` (ADR 0089).

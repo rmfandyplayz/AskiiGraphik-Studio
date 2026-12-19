@@ -125,6 +125,9 @@ public static class UndoStepNames
     /// <summary>An ellipse drawn with the Ellipse tool.</summary>
     public const string Ellipse = "UndoStepEllipse";
 
+    /// <summary>A table drawn with the Table tool.</summary>
+    public const string Table = "UndoStepTable";
+
     /// <summary>A gradient drawn with the Gradient tool.</summary>
     public const string Gradient = "UndoStepGradient";
 

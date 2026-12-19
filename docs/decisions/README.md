@@ -95,3 +95,4 @@ How ADRs work (status values, superseding, small corrections) is described in [A
 | [0086](0086-architecture-docs-by-topic.md) | The architecture docs are split by topic | Accepted |
 | [0087](0087-platform-traits.md) | Platform differences are traits | Accepted |
 | [0088](0088-fill-and-the-eyedropper.md) | Fill and the Eyedropper | Accepted |
+| [0089](0089-the-table-tool.md) | The Table tool | Accepted |

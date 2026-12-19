@@ -134,6 +134,7 @@ internal sealed record MenuLayout(
             new ActionMenuEntry(ToolActionIds.Curve),
             new ActionMenuEntry(ToolActionIds.Rectangle),
             new ActionMenuEntry(ToolActionIds.Ellipse),
+            new ActionMenuEntry(ToolActionIds.Table),
             new ActionMenuEntry(ToolActionIds.Fill),
             new ActionMenuEntry(ToolActionIds.Gradient),
             new ActionMenuEntry(ToolActionIds.Eyedropper)

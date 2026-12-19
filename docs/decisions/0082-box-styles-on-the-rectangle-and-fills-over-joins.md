@@ -24,3 +24,5 @@ After testing 5.4 (ADR 0081), the owner said the box-drawing styles were meant f
 
 - Saved settings with a box style in the shared Style read back as Standard, since that choice no longer exists there.
 - The Line tool joins box-drawing lines with `+`. A Curve or Table that should join in box characters would need the box styles too.
+
+Updated 2026-12-18: the Table lists Include joins too, and has a Style of its own with the box styles. Its character fill covers what it joins, as the Rectangle's does (ADR 0089).

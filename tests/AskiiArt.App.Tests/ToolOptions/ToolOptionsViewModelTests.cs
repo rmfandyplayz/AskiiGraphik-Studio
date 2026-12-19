@@ -20,6 +20,7 @@ using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.RampStrokes;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
+using AskiiArt.Core.Tools.Tables;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 
@@ -586,6 +587,25 @@ public sealed class ToolOptionsViewModelTests : IDisposable
         _canvas.ViewModel.SelectTool(BoxShapeTool.EllipseId);
         Assert.Equal(["Style", "Fill", "Character"], _viewModel.Items.Select(item => item.Name));
         Assert.Equal(4, Choice("Style").Choices.Count);
+    }
+
+    // The Table tool says which of its options count (ADR 0089).
+    [AvaloniaFact]
+    public void TheTable_ShowsItsColumnsAndRows_AndItsDividersOnlyInTheBoxStyles()
+    {
+        _canvas.ViewModel.SelectTool(TableTool.Id);
+        Assert.Equal(["Style", "Columns", "Rows", "Include joins", "Fill", "Rounded corners"],
+            _viewModel.Items.Select(item => item.Name));
+        Assert.Equal(["Standard", "Box", "Heavy box", "Double box", "Single character"],
+            Choice("Style").Choices.Select(choice => choice.Name));
+        Assert.Equal(["3", "3"], _viewModel.Items.OfType<NumberToolOptionItem>().Select(item => item.ValueText));
+
+        _canvas.ToolSettings.For(TableOptions.Group).Set(TableOptions.Style, "doubleBox");
+
+        Assert.Equal(["Style", "Dividers", "Columns", "Rows", "Include joins", "Fill"],
+            _viewModel.Items.Select(item => item.Name));
+        Assert.Equal(["Same as border", "Box"], Choice("Dividers").Choices.Select(choice => choice.Name));
+        Assert.True(Choice("Dividers").IsDropDown);
     }
 
     [AvaloniaFact]

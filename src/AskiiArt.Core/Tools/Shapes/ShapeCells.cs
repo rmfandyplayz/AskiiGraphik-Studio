@@ -30,6 +30,9 @@ internal sealed class ShapeCells
         _background = background;
     }
 
+    /// <summary>The canvas's cells, which the shape is kept to.</summary>
+    public CellRect Canvas => _canvas.Bounds;
+
     /// <summary>
     /// Puts <paramref name="glyph"/> at <paramref name="point"/> in the colours, as typing does: with no background
     /// chosen, the cell keeps its own.
@@ -57,14 +60,25 @@ internal sealed class ShapeCells
         for (var index = 0; index < line.Count; index++)
         {
             var (point, glyph) = line[index];
-            if (joins && _canvas.Contains(point) && _layer.GetCell(point) is { HasGlyph: true } cell)
-            {
-                var along = LineJoins.Along(line, index, isClosed);
-                glyph = LineJoins.Join(glyph, along, cell.Glyph, CoveredSidesOf(point, covered));
-            }
-
-            PutGlyph(point, glyph);
+            if (joins)
+                PutJoined(point, glyph, LineJoins.Along(line, index, isClosed), CoveredSidesOf(point, covered));
+            else
+                PutGlyph(point, glyph);
         }
+    }
+
+    /// <summary>
+    /// Puts <paramref name="glyph"/>, whose arms <paramref name="along"/> what's drawn are given, at
+    /// <paramref name="point"/> as <see cref="PutGlyph"/> does, joined to the line character already there (ADR 0081).
+    /// The arms that one has toward <paramref name="covered"/> sides, which something is drawn over, are dropped
+    /// (ADR 0082).
+    /// </summary>
+    public void PutJoined(CellPoint point, Rune glyph, LineArms along, LineSides covered)
+    {
+        if (_canvas.Contains(point) && _layer.GetCell(point) is { HasGlyph: true } cell)
+            glyph = LineJoins.Join(glyph, along, cell.Glyph, covered);
+
+        PutGlyph(point, glyph);
     }
 
     /// <summary>Gives the cell at <paramref name="point"/> the background colour, keeping its glyph.</summary>

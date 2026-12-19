@@ -13,6 +13,7 @@ using AskiiArt.Core.Tools.Moving;
 using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
+using AskiiArt.Core.Tools.Tables;
 using AskiiArt.Core.Tools.Text;
 
 namespace AskiiArt.Core.Tests.Tools;
@@ -40,6 +41,7 @@ public sealed class ToolRegistryTests
         CurveTool.Definition,
         BoxShapeTool.RectangleDefinition,
         BoxShapeTool.EllipseDefinition,
+        TableTool.Definition,
         FillTool.Definition,
         GradientTool.Definition,
         EyedropperTool.Definition
@@ -65,7 +67,7 @@ public sealed class ToolRegistryTests
             registry.GroupOf(SoftEraserTool.Id).ToolIds);
         Assert.Same(BuiltInToolGroups.Eraser, registry.GetGroup(BuiltInToolGroups.Eraser.Id));
         Assert.Equal(
-            [LineTool.Id, CurveTool.Id, BoxShapeTool.RectangleId, BoxShapeTool.EllipseId],
+            [LineTool.Id, CurveTool.Id, BoxShapeTool.RectangleId, BoxShapeTool.EllipseId, TableTool.Id],
             registry.GroupOf(BoxShapeTool.EllipseId).ToolIds);
         Assert.Equal([FillTool.Id, GradientTool.Id], registry.GroupOf(GradientTool.Id).ToolIds);
         Assert.Equal([EyedropperTool.Id], registry.GroupOf(EyedropperTool.Id).ToolIds);

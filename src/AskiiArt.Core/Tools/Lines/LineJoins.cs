@@ -51,6 +51,15 @@ internal static class LineJoins
     public static Rune? BoxCharacterFor(LineArms arms) =>
         _boxCharacterFor.TryGetValue(arms, out var glyph) ? glyph : null;
 
+    /// <summary>The ASCII line character with arms the same ways as <paramref name="arms"/>.</summary>
+    public static Rune AsciiFor(LineArms arms)
+    {
+        if (arms.HasAcross && arms.HasUpright)
+            return _cross;
+
+        return arms.HasAcross ? _across : _upright;
+    }
+
     /// <summary>
     /// The arms the character at <paramref name="index"/> of <paramref name="line"/> has along it: all its own, except
     /// at an open line's ends, which have none pointing away from the line. None when it isn't a line character.
@@ -98,14 +107,6 @@ internal static class LineJoins
                ?? BoxCharacterFor(joined.At(own.Heaviest))
                ?? BoxCharacterFor(joined.At(LineWeight.Light))
                ?? drawn;
-    }
-
-    private static Rune AsciiFor(LineArms arms)
-    {
-        if (arms.HasAcross && arms.HasUpright)
-            return _cross;
-
-        return arms.HasAcross ? _across : _upright;
     }
 
     private static (Rune Glyph, LineArms Arms)[] ReadBoxCharacters() =>

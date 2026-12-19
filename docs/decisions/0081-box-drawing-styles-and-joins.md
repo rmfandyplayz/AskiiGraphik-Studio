@@ -5,7 +5,7 @@
 
 Status: Accepted
 
-> Partly replaced by [ADR 0082](0082-box-styles-on-the-rectangle-and-fills-over-joins.md): only the Rectangle has the box styles, in a Style of its own; Include joins is on the Line and the Rectangle only; and a rectangle's character fill covers the lines it joins. The rest still stands.
+> Partly replaced by [ADR 0082](0082-box-styles-on-the-rectangle-and-fills-over-joins.md): only the Rectangle has the box styles, in a Style of its own; Include joins is on the Line and the Rectangle only, and on the Table since [ADR 0089](0089-the-table-tool.md); and a rectangle's character fill covers the lines it joins. The rest still stands.
 
 ## Context
 
@@ -32,3 +32,5 @@ Step 5.4 adds box-drawing joins, opt-in as the owner asked in M5's planning: an 
 - The Curve, Table and Line brush steps can use the same joins through `ShapeCells.PutLine`.
 
 Updated 2026-11-26: the box styles are the Rectangle's alone, Include joins is the Line's and the Rectangle's, and a character fill covers what it joins (ADR 0082).
+
+Updated 2026-12-18: the Table has the box styles and Include joins too, and takes its own lines' characters straight from their arms (ADR 0089).

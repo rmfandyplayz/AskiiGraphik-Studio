@@ -41,13 +41,6 @@ public sealed class BoxShapeTool : ITool
     /// <summary>The Ellipse tool's id.</summary>
     public const string EllipseId = "askiiart.shapes.ellipse";
 
-    private static readonly Rune _roundedTopCorner = new('.');
-    private static readonly Rune _roundedBottomCorner = new('\'');
-    private static readonly Rune _roundedBoxTopLeft = new('╭');
-    private static readonly Rune _roundedBoxTopRight = new('╮');
-    private static readonly Rune _roundedBoxBottomRight = new('╯');
-    private static readonly Rune _roundedBoxBottomLeft = new('╰');
-
     /// <summary>The Rectangle tool's identity. The name key is the App's resource key.</summary>
     public static ToolDescriptor RectangleDescriptor { get; } =
         new(RectangleId, "ToolRectangle", "tool.shapes.rectangle", "shapes");
@@ -131,25 +124,20 @@ public sealed class BoxShapeTool : ITool
 
         var document = _session.Document;
         var style = LineStyleOptions.ReadStyle(_settings.For(ShapeOptions.StyleGroupOf(_shape)));
-        var fill = ShapeOptions.ReadFill(_settings.For(ShapeOptions.FillGroup));
         var character = _settings.For(CharacterBrushOptions.Group).Get(CharacterBrushOptions.Character);
-        var usesCharacter = style == LineStyle.SingleCharacter || fill == ShapeFill.Character;
+        var usesCharacter = ShapeOptions.UsesTheCharacter(ShapeOptions.StyleGroupOf(_shape), _settings);
         if (usesCharacter && !document.CharacterSet.Allows(character))
             return;
 
         if (usesCharacter)
             _settings.RecentGlyphs.Use(character);
 
-        // A monochrome document's cells have no backgrounds to fill.
-        if (fill == ShapeFill.Background && document.ColorMode == ColorMode.Monochrome)
-            fill = ShapeFill.None;
-
         var isRounded = _shape == BoxShape.Rectangle
             && _settings.For(ShapeOptions.RectangleGroup).Get(ShapeOptions.RoundedCorners);
         var picker = new LineGlyphPicker(_cellWidthToHeight(), _glyphs(), document.CharacterSet);
         var joins = _shape == BoxShape.Rectangle && LineStyleOptions.ReadJoins(_settings.For(LineStyleOptions.JoinsGroup), style);
-        var look = new Look(picker.Drawn(style), joins, fill, isRounded, character, picker,
-            _colors.ForegroundIn(document.ColorMode), _colors.BackgroundIn(document.ColorMode));
+        var look = new Look(picker.Drawn(style), joins, ShapeOptions.FillIn(document, _settings), isRounded, character,
+            picker, _colors.ForegroundIn(document.ColorMode), _colors.BackgroundIn(document.ColorMode));
         var undoStepName = _shape == BoxShape.Rectangle ? UndoStepNames.Rectangle : UndoStepNames.Ellipse;
         _drag = new Drag(input.Cell, look, new LiveShape(_session, undoStepName))
         {
@@ -212,8 +200,9 @@ public sealed class BoxShapeTool : ITool
             context.CellWidthToHeight, context.Densities))
     {
         OptionGroups = OptionGroupsOf(shape),
-        WarningFor = (settings, document) => ShapeOptions.WarningFor(shape, settings, document),
-        CharacterChosen = settings => ShapeOptions.ChooseCharacter(shape, settings)
+        WarningFor = (settings, document) =>
+            ShapeOptions.WarningFor(ShapeOptions.StyleGroupOf(shape), settings, document),
+        CharacterChosen = settings => ShapeOptions.ChooseCharacter(ShapeOptions.StyleGroupOf(shape), settings)
     };
 
     private static ToolOptionGroup[] OptionGroupsOf(BoxShape shape)
@@ -308,20 +297,8 @@ public sealed class BoxShapeTool : ITool
     private static bool IsCornerOf(CellRect box, CellPoint point) =>
         (point.X == box.Left || point.X == box.Right - 1) && (point.Y == box.Top || point.Y == box.Bottom - 1);
 
-    // A rounded corner: . at the top and ' at the bottom, or the rounded box-drawing corners in Box. Heavy and double
-    // box-drawing lines have no rounded corners, so theirs stay square.
-    private static Rune? RoundedCorner(LineStyle style, CellRect box, CellPoint corner)
-    {
-        var isTop = corner.Y == box.Top;
-        var isLeft = corner.X == box.Left;
-        return style switch
-        {
-            LineStyle.HeavyBox or LineStyle.DoubleBox => null,
-            LineStyle.Box when isTop => isLeft ? _roundedBoxTopLeft : _roundedBoxTopRight,
-            LineStyle.Box => isLeft ? _roundedBoxBottomLeft : _roundedBoxBottomRight,
-            _ => isTop ? _roundedTopCorner : _roundedBottomCorner
-        };
-    }
+    private static Rune? RoundedCorner(LineStyle style, CellRect box, CellPoint corner) =>
+        RoundedCorners.For(style, isTop: corner.Y == box.Top, isLeft: corner.X == box.Left);
 
     private static CanvasPoint MiddleOf(int x, int y) => new(x + 0.5, y + 0.5);
 

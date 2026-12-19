@@ -9,7 +9,7 @@ using AskiiArt.Core.Tools.Options;
 
 namespace AskiiArt.Core.Tools.Shapes;
 
-/// <summary>What fills a rectangle or an ellipse inside its outline (ADR 0080).</summary>
+/// <summary>What fills a rectangle, an ellipse or a table's cells inside the lines (ADR 0080, ADR 0089).</summary>
 public enum ShapeFill
 {
     /// <summary>Nothing: only the outline is drawn.</summary>
@@ -25,7 +25,9 @@ public enum ShapeFill
 /// <summary>
 /// The rectangle's and ellipse's own options (ADR 0080, ADR 0082): Fill, which the two share, and the rectangle's
 /// Style, with the box-drawing styles, and Rounded corners. The ellipse has the shared Style
-/// (<see cref="LineStyleOptions"/>), and both have the Character Brush's character.
+/// (<see cref="LineStyleOptions"/>), and both have the Character Brush's character. The table shares Fill and Rounded
+/// corners, with a Style of its own (<see cref="Tables.TableOptions"/>), so what a style group's shape draws and warns
+/// about is worked out here for all three.
 /// </summary>
 public static class ShapeOptions
 {
@@ -42,7 +44,7 @@ public static class ShapeOptions
         ],
         NoFill);
 
-    /// <summary>The group holding just the fill, shared by the rectangle and the ellipse.</summary>
+    /// <summary>The group holding just the fill, shared by the rectangle, the ellipse and the table.</summary>
     public static ToolOptionGroup FillGroup { get; } = new("askiiart.shapes.fill", [Fill]);
 
     /// <summary>The rectangle's own style: every style, the box-drawing ones included, Standard by default.</summary>
@@ -56,10 +58,10 @@ public static class ShapeOptions
     public static ToolOptionGroup RectangleStyleGroup { get; } =
         new("askiiart.shapes.rectangle.style", [RectangleStyle]);
 
-    /// <summary>Whether a rectangle's corners are rounded, off by default.</summary>
+    /// <summary>Whether a rectangle's or a table's corners are rounded, off by default.</summary>
     public static ToggleToolOption RoundedCorners { get; } = new("roundedCorners", "ToolOptionRoundedCorners", false);
 
-    /// <summary>The group holding the rectangle's Rounded corners.</summary>
+    /// <summary>The group holding Rounded corners, shared by the rectangle and the table.</summary>
     public static ToolOptionGroup RectangleGroup { get; } = new("askiiart.shapes.rectangle", [RoundedCorners]);
 
     /// <summary>The group holding the style <paramref name="shape"/> is drawn in.</summary>
@@ -79,30 +81,44 @@ public static class ShapeOptions
     }
 
     /// <summary>
-    /// Makes sure a character chosen in the Characters window is drawn by <paramref name="shape"/>: when neither its
-    /// style nor the fill uses the Character Brush's character, its style becomes Single character.
+    /// What fills the shape in <paramref name="document"/>: the fill <paramref name="settings"/> hold, or nothing when
+    /// it's the background and the document has no colours.
     /// </summary>
-    public static void ChooseCharacter(BoxShape shape, ToolSettings settings)
+    internal static ShapeFill FillIn(Document document, ToolSettings settings)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        if (!UsesTheCharacter(shape, settings))
-            LineStyleOptions.ChooseSingleCharacter(settings.For(StyleGroupOf(shape)));
+        var fill = ReadFill(settings.For(FillGroup));
+        return fill == ShapeFill.Background && document.ColorMode == ColorMode.Monochrome ? ShapeFill.None : fill;
     }
 
     /// <summary>
-    /// The warning the Tool Options toolbar shows for <paramref name="shape"/> in <paramref name="document"/>: the
-    /// Character Brush's while the shape uses its character and the document can't hold it, otherwise the
-    /// box-drawing styles' while they're drawn in Standard, otherwise the BG Eraser's while the fill is the background
-    /// and the document has no colours, otherwise null.
+    /// Makes sure a character chosen in the Characters window is drawn by the shape whose style
+    /// <paramref name="styleGroup"/> holds: when neither its style nor the fill uses the Character Brush's character,
+    /// its style becomes Single character.
     /// </summary>
-    public static string? WarningFor(BoxShape shape, ToolSettings settings, Document document)
+    public static void ChooseCharacter(ToolOptionGroup styleGroup, ToolSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (!UsesTheCharacter(styleGroup, settings))
+            LineStyleOptions.ChooseSingleCharacter(settings.For(styleGroup));
+    }
+
+    /// <summary>
+    /// The warning the Tool Options toolbar shows in <paramref name="document"/> for the shape whose style
+    /// <paramref name="styleGroup"/> holds: the Character Brush's while the shape uses its character and the document
+    /// can't hold it, otherwise the box-drawing styles' while they're drawn in Standard, otherwise the BG Eraser's
+    /// while the fill is the background and the document has no colours, otherwise null.
+    /// </summary>
+    public static string? WarningFor(ToolOptionGroup styleGroup, ToolSettings settings, Document document)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(document);
-        if (UsesTheCharacter(shape, settings) && CharacterBrushOptions.WarningFor(settings, document) is { } warning)
+        if (UsesTheCharacter(styleGroup, settings) &&
+            CharacterBrushOptions.WarningFor(settings, document) is { } warning)
+        {
             return warning;
+        }
 
-        var style = LineStyleOptions.ReadStyle(settings.For(StyleGroupOf(shape)));
+        var style = LineStyleOptions.ReadStyle(settings.For(styleGroup));
         if (LineStyleOptions.BoxStyleWarningFor(style, document) is { } boxWarning)
             return boxWarning;
 
@@ -112,8 +128,11 @@ public static class ShapeOptions
         return null;
     }
 
-    // Whether the outline or the fill draws the Character Brush's character.
-    private static bool UsesTheCharacter(BoxShape shape, ToolSettings settings) =>
-        LineStyleOptions.ReadStyle(settings.For(StyleGroupOf(shape))) == LineStyle.SingleCharacter
+    /// <summary>
+    /// Whether the lines or the fill draw the Character Brush's character, for the shape whose style
+    /// <paramref name="styleGroup"/> holds.
+    /// </summary>
+    internal static bool UsesTheCharacter(ToolOptionGroup styleGroup, ToolSettings settings) =>
+        LineStyleOptions.ReadStyle(settings.For(styleGroup)) == LineStyle.SingleCharacter
         || ReadFill(settings.For(FillGroup)) == ShapeFill.Character;
 }

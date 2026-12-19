@@ -14,6 +14,7 @@ using AskiiArt.Core.Tools.Moving;
 using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
+using AskiiArt.Core.Tools.Tables;
 using AskiiArt.Core.Tools.Text;
 using CommunityToolkit.Mvvm.Input;
 
@@ -40,6 +41,7 @@ internal static class ToolActionIds
     public const string Curve = Prefix + CurveTool.Id;
     public const string Rectangle = Prefix + BoxShapeTool.RectangleId;
     public const string Ellipse = Prefix + BoxShapeTool.EllipseId;
+    public const string Table = Prefix + TableTool.Id;
     public const string Fill = Prefix + FillTool.Id;
     public const string Gradient = Prefix + GradientTool.Id;
     public const string Eyedropper = Prefix + EyedropperTool.Id;

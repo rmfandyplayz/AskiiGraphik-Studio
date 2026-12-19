@@ -49,4 +49,12 @@ public static class LineStyles
     /// <summary>Whether <paramref name="style"/> draws box-drawing characters, which need a Unicode document.</summary>
     public static bool IsBox(this LineStyle style) =>
         style is LineStyle.Box or LineStyle.HeavyBox or LineStyle.DoubleBox;
+
+    /// <summary>How heavy <paramref name="style"/>'s lines are: light, except for the heavy and double ones.</summary>
+    internal static LineWeight Weight(this LineStyle style) => style switch
+    {
+        LineStyle.HeavyBox => LineWeight.Heavy,
+        LineStyle.DoubleBox => LineWeight.Double,
+        _ => LineWeight.Light
+    };
 }

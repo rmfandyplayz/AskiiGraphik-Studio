@@ -238,6 +238,7 @@ public sealed class MenuLayoutTests
                 ToolActionIds.Curve,
                 ToolActionIds.Rectangle,
                 ToolActionIds.Ellipse,
+                ToolActionIds.Table,
                 ToolActionIds.Fill,
                 ToolActionIds.Gradient,
                 ToolActionIds.Eyedropper

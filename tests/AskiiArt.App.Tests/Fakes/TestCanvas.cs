@@ -27,6 +27,7 @@ using AskiiArt.Core.Tools.Options;
 using AskiiArt.Core.Tools.Picking;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Shapes;
+using AskiiArt.Core.Tools.Tables;
 using AskiiArt.Core.Tools.Text;
 using AskiiArt.Imaging.Fonts;
 using AskiiArt.Imaging.Glyphs;
@@ -71,6 +72,7 @@ internal sealed class TestCanvas : IDisposable
                 CurveTool.Definition,
                 BoxShapeTool.RectangleDefinition,
                 BoxShapeTool.EllipseDefinition,
+                TableTool.Definition,
                 FillTool.Definition,
                 GradientTool.Definition,
                 EyedropperTool.Definition

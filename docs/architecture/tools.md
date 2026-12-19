@@ -39,7 +39,7 @@ Every tool belongs to one `ToolGroup`, which has the shortcut letter and its too
 | Text | T | Text | 0017 |
 | Brush | B | Brush, FG Brush, BG Brush, Character Brush | 0049, 0053 |
 | Eraser | E | Eraser, Soft Eraser, BG Eraser | 0050 |
-| Shapes | U | Line, Curve, Rectangle, Ellipse | 0079, 0080, 0083 |
+| Shapes | U | Line, Curve, Rectangle, Ellipse, Table | 0079, 0080, 0083, 0089 |
 | Fill | G | Fill, Gradient | 0084, 0088 |
 | Eyedropper | I | Eyedropper | 0088 |
 
@@ -58,7 +58,7 @@ The tool receives Core input events, which the App translates from Avalonia's:
 
 - **Pointer down, move and up,** in cell coordinates plus sub-cell position, with modifiers, the click count, how far the tool's markers reach and how wide a cell is on screen at the current zoom.
 - **Pressure:** a pen's, from 0 to 1; a mouse or touch presses fully. It scales how strongly the Brush and the Soft Eraser cover a cell, not their intensity, so a light touch never erases. The other tools ignore it (ADR 0054).
-- **Right clicks,** except during a drag (`ITool.SecondaryPressed`). Only the Gradient tool uses them (ADR 0084).
+- **Right clicks,** except during a drag (`ITool.SecondaryPressed`). The Gradient and Table tools use them, to take away a node or a divider (ADRs 0084, 0089).
 - **Key commands** (move left, jump right, row end, …) for text mode. A per-platform keymap turns keys into them, following each platform's conventions (ADR 0017).
 
 #### One gesture, one undo step
@@ -72,11 +72,11 @@ During a gesture, a tool does one of these:
 Pressing Esc cancels the gesture and leaves no trace. Some tools take Undo for themselves meanwhile:
 
 - **A tool that builds a shape point by point,** as the Curve and the Polygonal Lasso do, takes Undo while it does (`ITool.TakesUndo`). Undo takes its last point away, even with nothing in the history, and Redo does nothing (ADR 0083).
-- **The Gradient tool** takes Redo as well (`ITool.TakesRedo`). It keeps undo and redo steps of its own while a gradient is edited, and the history has one step for the whole gradient (ADR 0084).
+- **The Gradient and Table tools** take Redo as well (`ITool.TakesRedo`). They keep undo and redo steps of their own (`ToolSteps`) while a gradient or a table is edited, and the history has one step for the whole of it (ADRs 0084, 0089). `LiveEdit` draws it and tells the tool when something else changes the history or the active layer, which ends it.
 
 ### 8.2 Planned tools
 
-Still to come: table and line brush. Each tool's detailed behavior is specified with the owner when its milestone or step starts.
+Still to come: line brush. Each tool's detailed behavior is specified with the owner when its milestone or step starts.
 
 ### 8.3 Erasers
 
@@ -109,11 +109,11 @@ The Brush group (ADR 0049) has four brushes, which share one size and shape (ADR
 
 ### 8.5 Lines and shapes
 
-The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight pieces in canvas coordinates. Rectangles and ellipses run through the middles of their outermost cells. The tools share how they draw live (`LiveShape`, `ShapeCells`), as real cells while they're dragged.
+The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight pieces in canvas coordinates. Rectangles and ellipses run through the middles of their outermost cells. The Table works from its own list of lines instead. All five share how they draw live (`LiveShape`, `ShapeCells`), as real cells while they're dragged.
 
 **Which cells a path takes** (ADR 0078): one to a column where it runs more across than down and one to a row elsewhere, unbroken, each once. A turn sharper than 45° on screen makes a corner. Every style takes the same cells.
 
-**Styles** choose each cell's character (`LineGlyphPicker`). The Style is one option that the Line, Ellipse and Curve tools share; the Rectangle has one of its own, with the box styles too (ADR 0082).
+**Styles** choose each cell's character (`LineGlyphPicker`). The Style is one option that the Line, Ellipse and Curve tools share; the Rectangle and the Table each have one of their own, with the box styles too (ADRs 0082, 0089).
 
 - **Standard** goes by the path's direction on screen: `- | \ /`, with `+` at corners (ADR 0078).
 - **Standard by step** goes by each cell's step from the cell before to the cell after (ADR 0079).
@@ -121,7 +121,7 @@ The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight piece
 - **Single character** draws the Character Brush's character (ADR 0079).
 - **Box**, **Heavy box** and **Double box** draw in box-drawing characters by direction, with corners such as `┌`. In an ASCII-only document they draw as Standard (ADR 0081).
 
-**Include joins** (off by default) makes lines join the line characters already on the active layer (`LineJoins`, ADR 0081). Only the Line and the Rectangle have it (ADR 0082). A cell keeps the old character's arms and takes the new line's at its weight, so a line across `│` makes `┼` and one ending on it `┤`. Lines in `- | +` join as `+`.
+**Include joins** (off by default) makes lines join the line characters already on the active layer (`LineJoins`, ADR 0081). The Line, the Rectangle and the Table have it (ADRs 0082, 0089). A cell keeps the old character's arms and takes the new line's at its weight, so a line across `│` makes `┼` and one ending on it `┤`. Lines in `- | +` join as `+`.
 
 **The tools:**
 
@@ -134,6 +134,12 @@ The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight piece
   - **Drawing:** each piece between anchors is a cubic Bézier (`CurveShape`) flattened into a `LinePath`. A piece follows the pointer to where the next anchor would go, or the curve shows closed while the pointer is on the first anchor. The canvas draws the handles from `ToolOverlay.Handles` and the line, faded, from `ToolOverlay.Path`.
   - **Finishing:** anchors and handles can be dragged until the curve is finished with Enter, a double-click, or a click on the first anchor, which closes it. Any other change to the history ends the curve where it is, at once.
 
+- **Table** (ADR 0089) draws a table in the box a drag makes, shaped as a rectangle's is, with the chosen number of Columns and Rows spaced evenly.
+  - **Editing:** until Enter, dividers can be dragged, and edges and corners, which resize the table and take the dividers with them. A click on an edge adds a divider, and a right click or Backspace takes one away. Every change is a step of the tool's own.
+  - **The model:** `Table` is immutable, two lists of lines (`TableLines`) at least one cell apart.
+  - **Characters:** `TablePainter` works out each cell's arms from the lines through it, so the lines always join each other, in any style. In a box style, the **Dividers** can have another style than the border, apart from heavy with double.
+  - It shares Include joins, Fill and Rounded corners with the Rectangle.
+
 ### 8.6 Gradients
 
 The **Gradient** tool (ADRs 0084, 0085) fills the selection, or the whole canvas, along a straight line with two or more nodes on it.
@@ -145,7 +151,7 @@ The **Gradient** tool (ADRs 0084, 0085) fills the selection, or the whole canvas
   - Two ANSI colours, or a colour and none, have nothing in between, so each cell takes one of them: by an ordered pattern, or, with Dither off in an ANSI document, changing halfway.
 - **A midpoint** between two nodes says where the gradient is halfway. Its curve (`MidpointCurve`) is one whose every stretch is the same kind of curve, so adding a node never changes the characters or a blend of RGB colours.
 - **Editing:** `Gradient` is immutable, so each change the user makes is another one, kept as a step of the tool's own until Enter.
-- **Drawing:** it's drawn live as real cells (`LiveShape`). `GradientFill` makes the edits for a whole canvas at once, since every pointer move redraws it.
+- **Drawing:** it's drawn live as real cells (`LiveEdit`). `GradientFill` makes the edits for a whole canvas at once, since every pointer move redraws it.
 
 ### 8.7 Fill and the Eyedropper
 
