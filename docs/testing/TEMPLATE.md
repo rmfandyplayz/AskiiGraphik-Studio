@@ -4,7 +4,12 @@
 <!-- The owner tests on Windows by default. Mark a test "Also on macOS: Yes" only where the
      platforms can differ: shortcuts and modifier keys, native menus, file and font dialogs,
      installed fonts, Retina rendering, touchpad gestures, window and Dock behaviour. Shared logic
-     (documents, undo, file contents) is covered by Windows plus CI on macOS. -->
+     (documents, undo, file contents) is covered by Windows plus CI on macOS.
+
+     Until 2027-01-10 the owner only has a Mac. Until then, write "Test on: macOS", give the Mac
+     keys first, and replace "Also on macOS" with "Also on Windows: Later, because ..." or "No",
+     judged the same way. Tag the step [VOLATILE - WINDOWS] in the roadmap rather than listing
+     its Windows tests in the revisit table. -->
 
 # Step <id>: <title>, manual test
 
