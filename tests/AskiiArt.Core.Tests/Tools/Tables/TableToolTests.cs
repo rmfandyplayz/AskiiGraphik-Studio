@@ -240,52 +240,11 @@ public sealed partial class TableToolTests
     }
 
     [Fact]
-    public void APressInACell_OrBesideTheTable_HoldsNothing()
-    {
-        PlaceTable();
-
-        Drag((3, 2), (11, 2));
-        Drag((15, 8), (2, 2));
-
-        Assert.Equal(_threeByThree, Rows);
-        _tool.Undo();
-        Assert.False(_tool.TakesUndo);
-    }
-
-    // Adding and removing dividers
-
-    [Fact]
-    public void AClickOnAnEdge_AddsADividerThere()
+    public void AClickOnALine_WithoutCommand_ChangesNothing()
     {
         PlaceTable();
 
         Click(3, 1);
-        Assert.Equal("·+-+-+---+---+··", Rows[1]);
-        Assert.Equal("·|·|·|···|···|··", Rows[2]);
-        Assert.Equal("·+-+-+---+---+··", Rows[7]);
-
-        _tool.Undo();
-        Assert.Equal(_threeByThree, Rows);
-    }
-
-    [Fact]
-    public void AClickOnAnUprightEdge_AddsARow()
-    {
-        Options.Set(TableOptions.Rows, 1);
-        PlaceTable();
-
-        Click(13, 4);
-
-        Assert.Equal("·+---+---+---+··", Rows[4]);
-        Assert.Equal("·|···|···|···|··", Rows[3]);
-    }
-
-    [Fact]
-    public void AClickWhereNoDividerFits_OrOnACornerOrADivider_DoesNothing()
-    {
-        PlaceTable();
-
-        Click(2, 1);
         Click(1, 2);
         Click(1, 1);
         Click(5, 2);
@@ -295,20 +254,169 @@ public sealed partial class TableToolTests
         Assert.False(_tool.TakesUndo);
     }
 
-    // An edge dragged away and back again was never clicked.
+    // Moving the whole table (ADR 0090)
+
     [Fact]
-    public void AnEdgeDraggedBackWhereItWas_GetsNoDivider()
+    public void ADragFromACell_MovesTheWholeTable_AsOneStep()
     {
         PlaceTable();
 
-        Press(3, 1);
-        Move(3, 0);
-        Move(3, 1);
-        Release(3, 1);
+        Press(3, 2);
+        Move(4, 3);
+        Move(5, 3);
+        Assert.Equal(Nothing, Rows[1]);
+        Assert.Equal("···+---+---+---+", Rows[2]);
+        Assert.Equal("···|···|···|···|", Rows[3]);
+        Release(5, 3);
+
+        Assert.Equal("···+---+---+---+", Rows[8]);
+        Assert.Equal(1, History.UndoCount);
+
+        _tool.Undo();
+        Assert.Equal(_threeByThree, Rows);
+        Assert.True(_tool.TakesUndo);
+    }
+
+    [Fact]
+    public void AMovedTable_KeepsWhatGoesPastTheCanvas()
+    {
+        PlaceTable();
+
+        Drag((3, 2), (-1, 2));
+        Assert.Equal("-+---+---+······", Rows[1]);
+
+        Drag((3, 2), (7, 2));
+        Assert.Equal(_threeByThree, Rows);
+    }
+
+    [Fact]
+    public void Shift_KeepsAMovedTableToOneDirection_AtOnce()
+    {
+        PlaceTable();
+
+        Press(3, 2);
+        Move(5, 3);
+        _tool.ModifiersChanged(ToolModifiers.Shift);
+        Release(5, 3, ToolModifiers.Shift);
+
+        Assert.Equal("···+---+---+---+", Rows[1]);
+        Assert.Equal("···+---+---+---+", Rows[7]);
+    }
+
+    [Fact]
+    public void AClickInACell_OrADragBackToIt_OrFromBesideTheTable_MovesNothing()
+    {
+        PlaceTable();
+
+        Click(3, 2);
+        Press(3, 2);
+        Move(5, 2);
+        Release(3, 2);
+        Drag((15, 8), (2, 2));
 
         Assert.Equal(_threeByThree, Rows);
         _tool.Undo();
         Assert.False(_tool.TakesUndo);
+    }
+
+    [Fact]
+    public void TheMoveCursor_ShowsOverTheTablesCells_AndWhileItMoves()
+    {
+        Assert.False(ShowsMoveCursorAt(3, 2));
+        PlaceTable();
+
+        Assert.True(ShowsMoveCursorAt(3, 2));
+        Assert.False(ShowsMoveCursorAt(5, 2));
+        Assert.False(ShowsMoveCursorAt(3, 1));
+        Assert.False(ShowsMoveCursorAt(15, 8));
+        Assert.False(ShowsMoveCursorAt(3, 2, ToolModifiers.Command));
+
+        Press(3, 2);
+        Assert.True(ShowsMoveCursorAt(15, 8));
+        Release(3, 2);
+
+        Press(5, 2);
+        Assert.False(ShowsMoveCursorAt(6, 4));
+    }
+
+    // Adding and removing dividers
+
+    [Fact]
+    public void ACommandClickOnAnEdge_AddsADividerThere()
+    {
+        PlaceTable();
+
+        CommandClick(3, 1);
+        Assert.Equal("·+-+-+---+---+··", Rows[1]);
+        Assert.Equal("·|·|·|···|···|··", Rows[2]);
+        Assert.Equal("·+-+-+---+---+··", Rows[7]);
+
+        _tool.Undo();
+        Assert.Equal(_threeByThree, Rows);
+    }
+
+    [Fact]
+    public void ACommandClickOnAnUprightEdge_AddsARow()
+    {
+        Options.Set(TableOptions.Rows, 1);
+        PlaceTable();
+
+        CommandClick(13, 4);
+
+        Assert.Equal("·+---+---+---+··", Rows[4]);
+        Assert.Equal("·|···|···|···|··", Rows[3]);
+    }
+
+    [Fact]
+    public void ACommandClickOnADivider_TakesItAway()
+    {
+        PlaceTable();
+
+        CommandClick(5, 2);
+        Assert.Equal("·+-------+---+··", Rows[1]);
+
+        // Where a divider meets the edge it's the divider.
+        CommandClick(9, 1);
+        Assert.Equal("·+-----------+··", Rows[1]);
+        CommandClick(3, 5);
+        Assert.Equal("·|···········|··", Rows[5]);
+
+        _tool.Undo();
+        _tool.Undo();
+        _tool.Undo();
+        Assert.Equal(_threeByThree, Rows);
+    }
+
+    [Fact]
+    public void ACommandClickWhereNoDividerFits_OrOnACorner_OrInACell_DoesNothing()
+    {
+        PlaceTable();
+
+        CommandClick(2, 1);
+        CommandClick(1, 2);
+        CommandClick(1, 1);
+        CommandClick(3, 2);
+
+        Assert.Equal(_threeByThree, Rows);
+        _tool.Undo();
+        Assert.False(_tool.TakesUndo);
+    }
+
+    // So that missing a line can't move the table.
+    [Fact]
+    public void ACommandDrag_HoldsNothing()
+    {
+        PlaceTable();
+
+        Press(3, 2, ToolModifiers.Command);
+        Move(5, 4, ToolModifiers.Command);
+        Release(5, 4);
+        Assert.Equal(_threeByThree, Rows);
+
+        Press(3, 1, ToolModifiers.Command);
+        Move(3, 0);
+        Release(3, 0);
+        Assert.Equal("·+-+-+---+---+··", Rows[1]);
     }
 
     [Fact]
@@ -354,7 +462,7 @@ public sealed partial class TableToolTests
         PlaceTable();
         Assert.Equal(3, Edited(TableOptions.EditedColumns));
 
-        Click(3, 1);
+        CommandClick(3, 1);
         Assert.Equal(4, Edited(TableOptions.EditedColumns));
         Assert.Equal(3, Edited(TableOptions.EditedRows));
 
@@ -413,7 +521,7 @@ public sealed partial class TableToolTests
     {
         PlaceTable();
 
-        Click(3, 1);
+        CommandClick(3, 1);
         SetEdited(TableOptions.EditedRows, 2);
 
         Assert.Equal(3, Options.Get(TableOptions.Columns));
@@ -421,7 +529,7 @@ public sealed partial class TableToolTests
     }
 
     [Fact]
-    public void ADragOfTheColumnsSlider_IsOneStep()
+    public void TheChangesOfColumns_UntilTheAdjustmentEnds_AreOneStep()
     {
         PlaceTable();
 
@@ -548,8 +656,7 @@ public sealed partial class TableToolTests
         Assert.Equal([new(5.5, 1.5), new(5.5, 7.5)], _tool.Overlay.Path!);
         Assert.False(_tool.Overlay.IsPathFaded);
 
-        // No divider fits right beside a corner, so the edge itself shows.
-        Move(2, 1);
+        Move(3, 1);
         Assert.Equal([new(1.5, 1.5), new(13.5, 1.5)], _tool.Overlay.Path!);
         Assert.False(_tool.Overlay.IsPathFaded);
 
@@ -558,17 +665,26 @@ public sealed partial class TableToolTests
     }
 
     [Fact]
-    public void AFadedLineShows_WhereAClickWouldAddADivider_UntilTheEdgeIsDragged()
+    public void WhileCommandIsHeld_AFadedLineShows_WhereAClickWouldAddADivider_OrTakeOneAway()
     {
         PlaceTable();
 
         Move(3, 7);
+        _tool.ModifiersChanged(ToolModifiers.Command);
         Assert.Equal([new(3.5, 1.5), new(3.5, 7.5)], _tool.Overlay.Path!);
         Assert.True(_tool.Overlay.IsPathFaded);
 
-        Press(3, 7);
-        Move(3, 8);
-        Assert.Equal([new(1.5, 8.5), new(13.5, 8.5)], _tool.Overlay.Path!);
+        Move(5, 2, ToolModifiers.Command);
+        Assert.Equal([new(5.5, 1.5), new(5.5, 7.5)], _tool.Overlay.Path!);
+        Assert.True(_tool.Overlay.IsPathFaded);
+
+        // No divider fits right beside a corner, so a click would do nothing.
+        Move(2, 1, ToolModifiers.Command);
+        Assert.Null(_tool.Overlay.Path);
+
+        Move(3, 7, ToolModifiers.Command);
+        _tool.ModifiersChanged(ToolModifiers.None);
+        Assert.Equal([new(1.5, 7.5), new(13.5, 7.5)], _tool.Overlay.Path!);
         Assert.False(_tool.Overlay.IsPathFaded);
     }
 
@@ -611,6 +727,19 @@ public sealed partial class TableToolTests
     {
         Press(x, y);
         Release(x, y);
+    }
+
+    private void CommandClick(int x, int y)
+    {
+        Press(x, y, ToolModifiers.Command);
+        Release(x, y, ToolModifiers.Command);
+    }
+
+    // As the canvas asks, once it has told the tool where the pointer is.
+    private bool ShowsMoveCursorAt(int x, int y, ToolModifiers modifiers = ToolModifiers.None)
+    {
+        Move(x, y, modifiers);
+        return _tool.ShowsMoveCursorAt(new CellPoint(x, y));
     }
 
     private void RightClick(int x, int y) => _tool.SecondaryPressed(Input(x, y, ToolModifiers.None));

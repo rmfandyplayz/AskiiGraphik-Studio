@@ -2,14 +2,16 @@
 <!-- Written with Claude Code (Anthropic). -->
 <!-- Edited with Claude Code (Anthropic). -->
 <!-- Placeholder Tool Options toolbar (steps 3.2 and 3.3): each option of the chosen tool, built from the tool's options
-     as data (ADR 0047), then a warning when the tool can't be used. A number is a slider with its value beside it,
-     a choice is a row of buttons or a dropdown, as the option asks, or a dropdown when it has more than two, a
+     as data (ADR 0047), then a warning when the tool can't be used. A number is a slider with its value beside it, or
+     a box to type in with buttons that change it by one, as the option asks (ADR 0090), a choice is a row of buttons or a dropdown, as the option asks, or a dropdown when it has more than two, a
      character is a button showing it, which opens the Characters window (ADR 0053), a toggle is a button that
      stays down while it's on (ADR 0080), and a colour is a swatch that stays down while the Color and Swatches windows
      change it (ADR 0085). The root is a StackPanel so that a vertical toolbar can turn it, and the options follow it.
-     Nothing here takes the keyboard, so the canvas keeps it and [ and ] still work after a click. -->
+     Nothing here takes the keyboard but a number box while it's typed in, so the canvas keeps it and [ and ] still work
+     after a click. -->
 <StackPanel xmlns="https://github.com/avaloniaui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:numbers="using:AskiiArt.App.Shell.NumberBoxes"
             xmlns:options="using:AskiiArt.App.ToolOptions"
             xmlns:painting="using:AskiiArt.App.Painting"
             xmlns:res="using:AskiiArt.App.Resources"
@@ -28,6 +30,8 @@
     <!-- The Fluent dropdown is taller than a button, for touch, which made this toolbar taller than the others. With
          no minimum and a button's padding, it's as tall as the other toolbars' buttons. -->
     <x:Double x:Key="ComboBoxMinHeight">0</x:Double>
+    <!-- And so is the Fluent number box. -->
+    <x:Double x:Key="TextControlThemeMinHeight">0</x:Double>
   </StackPanel.Resources>
   <StackPanel.Styles>
     <Style Selector="TextBlock">
@@ -37,6 +41,13 @@
       <Setter Property="Focusable" Value="False" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Width" Value="{StaticResource AppToolOptionsSliderWidth}" />
+    </Style>
+    <!-- The number boxes, which are styled as Avalonia's. -->
+    <Style Selector="NumericUpDown">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="{DynamicResource ButtonPadding}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Width" Value="{StaticResource AppToolOptionsNumberBoxWidth}" />
     </Style>
     <Style Selector="RadioButton">
       <Setter Property="Focusable" Value="False" />
@@ -56,14 +67,21 @@
     <DataTemplate DataType="options:NumberToolOptionItem">
       <StackPanel Orientation="Horizontal" Spacing="{StaticResource AppSpacingSmall}">
         <TextBlock Text="{Binding Name}" />
-        <Slider Minimum="{Binding Minimum}"
+        <numbers:NumberBox Value="{Binding BoxValue, Mode=TwoWay}"
+                           Minimum="{Binding Minimum}"
+                           Maximum="{Binding Maximum}"
+                           IsVisible="{Binding IsBox}" />
+        <Slider IsVisible="{Binding !IsBox}"
+                Minimum="{Binding Minimum}"
                 Maximum="{Binding Maximum}"
                 Value="{Binding Value, Mode=TwoWay}"
                 SmallChange="1"
                 LargeChange="10"
                 TickFrequency="1"
                 IsSnapToTickEnabled="True" />
-        <TextBlock Text="{Binding ValueText}" MinWidth="{StaticResource AppToolOptionsValueWidth}" />
+        <TextBlock Text="{Binding ValueText}"
+                   MinWidth="{StaticResource AppToolOptionsValueWidth}"
+                   IsVisible="{Binding !IsBox}" />
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="options:GlyphToolOptionItem">

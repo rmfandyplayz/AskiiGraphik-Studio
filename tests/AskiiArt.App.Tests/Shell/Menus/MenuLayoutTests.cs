@@ -231,6 +231,7 @@ public sealed class MenuLayoutTests
                 ToolActionIds.ForegroundBrush,
                 ToolActionIds.BackgroundBrush,
                 ToolActionIds.CharacterBrush,
+                ToolActionIds.LineBrush,
                 ToolActionIds.Eraser,
                 ToolActionIds.SoftEraser,
                 ToolActionIds.BackgroundEraser,

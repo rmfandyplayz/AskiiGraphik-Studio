@@ -260,6 +260,7 @@
   <x:Double x:Key="AppToolOptionsSpacing">16</x:Double>
   <x:Double x:Key="AppToolOptionsSliderWidth">120</x:Double>
   <x:Double x:Key="AppToolOptionsValueWidth">36</x:Double>
+  <x:Double x:Key="AppToolOptionsNumberBoxWidth">110</x:Double>
 
   <!-- Layers panel -->
   <Thickness x:Key="AppLayerRowPadding">4,0</Thickness>

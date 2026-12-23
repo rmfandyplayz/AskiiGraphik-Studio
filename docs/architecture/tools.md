@@ -37,9 +37,9 @@ Every tool belongs to one `ToolGroup`, which has the shortcut letter and its too
 | Move | V | Move | 0066 |
 | Select | M | Rectangle Select, Ellipse Select, Lasso, Polygonal Lasso, Magic Wand (also W) | 0055, 0060, 0063 |
 | Text | T | Text | 0017 |
-| Brush | B | Brush, FG Brush, BG Brush, Character Brush | 0049, 0053 |
+| Brush | B | Brush, FG Brush, BG Brush, Character Brush, Line Brush | 0049, 0053, 0091 |
 | Eraser | E | Eraser, Soft Eraser, BG Eraser | 0050 |
-| Shapes | U | Line, Curve, Rectangle, Ellipse, Table | 0079, 0080, 0083, 0089 |
+| Shapes | U | Line, Curve, Rectangle, Ellipse, Table | 0079, 0080, 0083, 0089, 0090 |
 | Fill | G | Fill, Gradient | 0084, 0088 |
 | Eyedropper | I | Eyedropper | 0088 |
 
@@ -50,6 +50,7 @@ Options are data, not controls. A tool's definition may carry `ToolOptionGroup`s
 - **A warning:** a definition can give one for the toolbar to show when the tool can't work in the document. It can also say what choosing a character in the Characters window does while the tool is active (ADR 0079).
 - **More choices:** a choice can take more of them from a source that `ToolSettings` registers, which is how the Ramp option lists the user's ramps (ADRs 0047, 0049, 0052).
 - **Which options show:** a tool can say which count at the moment (`ITool.ShownOptions`), its own or those of something it has selected. The toolbar and the Characters window follow that (ADR 0084).
+- **Numbers:** a number's option says whether it shows as a slider, for amounts judged by eye, or as a box with up and down buttons, for counts (`ToolOptionNumberLook`). A scroll changes a box only when it began on it, not when it carries on from scrolling something else (`WheelOwnership`, ADR 0090).
 - **Colours:** a colour option shows as a swatch. Choosing it makes it the colour that the Color and Swatches windows change, in place of the FG or BG one (`PaintColors.OptionTarget`, ADR 0085).
 
 #### Input handling
@@ -76,7 +77,7 @@ Pressing Esc cancels the gesture and leaves no trace. Some tools take Undo for t
 
 ### 8.2 Planned tools
 
-Still to come: line brush. Each tool's detailed behavior is specified with the owner when its milestone or step starts.
+None are left of those planned for M5. M5b adds the transform tools. Each tool's detailed behavior is specified with the owner when its milestone or step starts.
 
 ### 8.3 Erasers
 
@@ -93,7 +94,7 @@ A soft background eraser was parked on 2026-11-24, with M8's idea for erasing te
 
 ### 8.4 Brushes
 
-The Brush group (ADR 0049) has four brushes, which share one size and shape (ADR 0047). Alt+click (Option+click) picks up from what the canvas shows, as the Eyedropper does (§8.7).
+The Brush group (ADR 0049) has five brushes. All but the Line Brush share one size and shape (ADR 0047). Alt+click (Option+click) picks up from what the canvas shows, as the Eyedropper does (§8.7).
 
 - **Brush** paints a ramp's characters (§7, ADR 0045), along the ramp it shares with the Soft Eraser (§8.3).
   - **Blending:** its middle paints at the chosen intensity, and its edge fades by the chosen softness. Each cell moves towards the intensity by how strongly the brush covers it, once per stroke.
@@ -106,6 +107,10 @@ The Brush group (ADR 0049) has four brushes, which share one size and shape (ADR
   - **The Characters window** chooses the character. It lists Recent (the 16 characters painted with last), the user's character sets and built-in Unicode blocks. User sets are made from typed characters, edited live, and imported and exported as `.asciicharset` files, as ramps are (§7).
   - **Sharing:** the character is also the one that the Line tool's Single character style draws (§8.5) and that Fill puts down (§8.7), and the Eyedropper picks it. Choosing one in the Characters window keeps the Line tool or Fill rather than switching to the Character Brush (ADRs 0079, 0088).
   - A character the document's character set can't hold paints nothing.
+- **Line Brush** (step 5.9, ADR 0091) draws freehand lines in the line characters of §8.5, with the Line tool's Style and Include joins. It has no tip, so no size, intensity or softness.
+  - **Characters** come from the way the line runs over a few cells around each one (`FreehandLine`), so a wobble doesn't make them flicker, and the last few can change as the line goes on.
+  - **Pixel perfect** (on by default) takes out a cell where the line turns from one side of it to the next, so the line steps diagonally. Only the stroke's own cells count.
+  - Alt+click picks both colours, and the character too in Single character.
 
 ### 8.5 Lines and shapes
 
@@ -113,7 +118,7 @@ The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight piece
 
 **Which cells a path takes** (ADR 0078): one to a column where it runs more across than down and one to a row elsewhere, unbroken, each once. A turn sharper than 45° on screen makes a corner. Every style takes the same cells.
 
-**Styles** choose each cell's character (`LineGlyphPicker`). The Style is one option that the Line, Ellipse and Curve tools share; the Rectangle and the Table each have one of their own, with the box styles too (ADRs 0082, 0089).
+**Styles** choose each cell's character (`LineGlyphPicker`). The Style is one option that the Line, Ellipse and Curve tools and the Line Brush share; the Rectangle and the Table each have one of their own, with the box styles too (ADRs 0082, 0089).
 
 - **Standard** goes by the path's direction on screen: `- | \ /`, with `+` at corners (ADR 0078).
 - **Standard by step** goes by each cell's step from the cell before to the cell after (ADR 0079).
@@ -121,7 +126,7 @@ The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight piece
 - **Single character** draws the Character Brush's character (ADR 0079).
 - **Box**, **Heavy box** and **Double box** draw in box-drawing characters by direction, with corners such as `┌`. In an ASCII-only document they draw as Standard (ADR 0081).
 
-**Include joins** (off by default) makes lines join the line characters already on the active layer (`LineJoins`, ADR 0081). The Line, the Rectangle and the Table have it (ADRs 0082, 0089). A cell keeps the old character's arms and takes the new line's at its weight, so a line across `│` makes `┼` and one ending on it `┤`. Lines in `- | +` join as `+`.
+**Include joins** (off by default) makes lines join the line characters already on the active layer (`LineJoins`, ADR 0081). The Line, the Rectangle, the Table and the Line Brush have it (ADRs 0082, 0089, 0091). A cell keeps the old character's arms and takes the new line's at its weight, so a line across `│` makes `┼` and one ending on it `┤`. Lines in `- | +` join as `+`.
 
 **The tools:**
 
@@ -134,8 +139,9 @@ The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight piece
   - **Drawing:** each piece between anchors is a cubic Bézier (`CurveShape`) flattened into a `LinePath`. A piece follows the pointer to where the next anchor would go, or the curve shows closed while the pointer is on the first anchor. The canvas draws the handles from `ToolOverlay.Handles` and the line, faded, from `ToolOverlay.Path`.
   - **Finishing:** anchors and handles can be dragged until the curve is finished with Enter, a double-click, or a click on the first anchor, which closes it. Any other change to the history ends the curve where it is, at once.
 
-- **Table** (ADR 0089) draws a table in the box a drag makes, shaped as a rectangle's is, with the chosen number of Columns and Rows spaced evenly.
-  - **Editing:** until Enter, dividers can be dragged, and edges and corners, which resize the table and take the dividers with them. A click on an edge adds a divider, and a right click or Backspace takes one away. Every change is a step of the tool's own.
+- **Table** (ADRs 0089, 0090) draws a table in the box a drag makes, shaped as a rectangle's is, with the chosen number of Columns and Rows spaced evenly.
+  - **Editing:** until Enter, dividers can be dragged, and edges and corners, which resize the table and take the dividers with them. Dragging one of its cells moves the whole table. Every change is a step of the tool's own.
+  - **Dividers** are added by Ctrl+click (Cmd+click) on an edge, and taken away by the same on a divider, a right click or Backspace. `TableAim` says what a press would do.
   - **The model:** `Table` is immutable, two lists of lines (`TableLines`) at least one cell apart.
   - **Characters:** `TablePainter` works out each cell's arms from the lines through it, so the lines always join each other, in any style. In a box style, the **Dividers** can have another style than the border, apart from heavy with double.
   - It shares Include joins, Fill and Rounded corners with the Rectangle.

@@ -42,10 +42,14 @@ public static class BuiltInToolGroups
     };
 
     /// <summary>
-    /// The Brush, which paints ramps, then the FG Brush, the BG Brush and the Character Brush (ADR 0053), on B.
+    /// The Brush, which paints ramps, then the FG Brush, the BG Brush, the Character Brush (ADR 0053) and the Line Brush
+    /// (ADR 0091), on B.
     /// </summary>
     public static ToolGroup Brush { get; } = new("askiiart.group.brush", "ToolGroupBrush", "tool.brush", 'B',
-        [BrushTool.Id, ColorBrushTool.ForegroundId, ColorBrushTool.BackgroundId, CharacterBrushTool.Id]);
+        [
+            BrushTool.Id, ColorBrushTool.ForegroundId, ColorBrushTool.BackgroundId, CharacterBrushTool.Id,
+            LineBrushTool.Id
+        ]);
 
     /// <summary>The Eraser, then the Soft Eraser and the BG Eraser, on E (ADR 0050).</summary>
     public static ToolGroup Eraser { get; } = new("askiiart.group.eraser", "ToolGroupEraser", "tool.eraser", 'E',

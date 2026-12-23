@@ -118,7 +118,12 @@ public sealed class ToolOptionsViewModelTests : IDisposable
         _canvas.ViewModel.ActiveTool.TextEntered("]");
 
         Assert.Equal(2, Size.Value);
-        Assert.Equal([nameof(NumberToolOptionItem.Value), nameof(NumberToolOptionItem.ValueText)], changed);
+        Assert.Equal(
+            [
+                nameof(NumberToolOptionItem.Value), nameof(NumberToolOptionItem.ValueText),
+                nameof(NumberToolOptionItem.BoxValue)
+            ],
+            changed);
     }
 
     [AvaloniaFact]

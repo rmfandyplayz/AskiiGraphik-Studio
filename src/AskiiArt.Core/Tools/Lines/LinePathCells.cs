@@ -64,6 +64,18 @@ internal static class LinePathCells
         return cells;
     }
 
+    /// <summary>
+    /// How sharply a path turns at <paramref name="point"/>, coming from <paramref name="before"/> and going on to
+    /// <paramref name="after"/>, as it looks on screen: from 0 for straight on to 180 for straight back.
+    /// </summary>
+    public static double TurnInDegrees(CanvasPoint before, CanvasPoint point, CanvasPoint after,
+        double cellWidthToHeight)
+    {
+        var inAngle = Math.Atan2(point.Y - before.Y, (point.X - before.X) * cellWidthToHeight);
+        var outAngle = Math.Atan2(after.Y - point.Y, (after.X - point.X) * cellWidthToHeight);
+        return Math.Abs(Math.IEEERemainder(outAngle - inAngle, 2 * Math.PI)) * 180 / Math.PI;
+    }
+
     // Where the piece crosses the middle of each column (or row, when it runs more down than across), the cell it's
     // in. The piece's end counts only when it ends the path, since the next piece starts there.
     private static void Sample(CanvasPoint from, CanvasPoint to, bool includeEnd, List<LinePathCell> samples)
@@ -91,12 +103,14 @@ internal static class LinePathCells
         }
     }
 
-    // A cell the piece from `from` to `to` passes through, with how far a precise match measures the piece from
-    // where it lies. Glyphs ink the middle of their cells across, so a steep piece is centred across, measured where
-    // it crosses the cell's middle row. Glyphs ink their cells at many heights, so a gentle slope keeps where it lies
-    // up and down; but where a piece runs steeply through a column it clips the cell's corners, so it's centred up and
-    // down too, by more the steeper it is.
-    private static LinePathCell CellOnPiece(CellPoint cell, CanvasPoint from, CanvasPoint to)
+    /// <summary>
+    /// <paramref name="cell"/> as the straight piece from <paramref name="from"/> to <paramref name="to"/> passes
+    /// through it, with how far a precise match measures the piece from where it lies. Glyphs ink the middle of their
+    /// cells across, so a steep piece is centred across, measured where it crosses the cell's middle row. Glyphs ink
+    /// their cells at many heights, so a gentle slope keeps where it lies up and down; but where a piece runs steeply
+    /// through a column it clips the cell's corners, so it's centred up and down too, by more the steeper it is.
+    /// </summary>
+    public static LinePathCell CellOnPiece(CellPoint cell, CanvasPoint from, CanvasPoint to)
     {
         var across = to.X - from.X;
         var down = to.Y - from.Y;
@@ -188,10 +202,7 @@ internal static class LinePathCells
             var point = path.Points[index];
             var before = path.Points[(index - 1 + count) % count];
             var after = path.Points[(index + 1) % count];
-            var inAngle = Math.Atan2(point.Y - before.Y, (point.X - before.X) * cellWidthToHeight);
-            var outAngle = Math.Atan2(after.Y - point.Y, (after.X - point.X) * cellWidthToHeight);
-            var turn = Math.Abs(Math.IEEERemainder(outAngle - inAngle, 2 * Math.PI)) * 180 / Math.PI;
-            if (turn <= CornerDegrees)
+            if (TurnInDegrees(before, point, after, cellWidthToHeight) <= CornerDegrees)
                 continue;
 
             var position = cells.FindIndex(cell => cell.Cell == point.Cell);

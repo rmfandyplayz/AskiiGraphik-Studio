@@ -108,6 +108,9 @@ internal sealed class TableLines : IEquatable<TableLines>
         return new TableLines(moved);
     }
 
+    /// <summary>All of them moved <paramref name="distance"/> columns or rows.</summary>
+    public TableLines MovedBy(int distance) => new([.. _positions.Select(position => position + distance)]);
+
     /// <summary>Whether a divider fits at <paramref name="position"/>.</summary>
     public bool CanAddAt(int position) =>
         CellCount < MostCells && position > First && position < Last &&

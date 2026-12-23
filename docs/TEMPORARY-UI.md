@@ -15,7 +15,7 @@ Everything the user sees is the owner's to design (CLAUDE.md). Until the owner's
 |---|---|---|
 | Menus: File (New, Open, Save, Save As, Export as Text, Export as ANSI, Quit), Edit (Undo, Redo; Cut, Copy, Paste; Copy as Text, Copy as ANSI; Delete), Select (Select All, Deselect, Invert; Grow by 1 Cell, Shrink by 1 Cell; Select Cells with Glyphs, Select Cells with Background Color), Document (Resize Canvas, Font, ASCII Only, then Monochrome, ANSI Colors and RGB Colors), Layer (see the Layers panel), View (Zoom In, Zoom Out, Actual Size, Show Grid), Help (Open Log Folder, About). On macOS: About and Quit in the app menu, so File has no Quit, and File has Close between Open and Save | `Shell/Menus/MenuLayout.cs` | 0.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2b.3a, 2b.4, 4.1, 4.3, 4.4, 4.6 |
 | Four toolbars of plain text buttons: File (New, Open, Save), Tools (one toggle per tool group: Hand, Move, Select, Text, Brush, Eraser), Edit (Undo, Redo; Resize Canvas, Font) and View (Zoom Out, Zoom In, Actual Size, Show Grid, a toggle). The owner asked for the first two, and Edit and View hold the rest until the toolbar customizer (M8). The buttons never take keyboard focus. Two more toolbars, Colors (called Brush Options until 3.2) and Tool Options, have their own rows below | `Shell/Toolbars/ToolbarLayout.cs`, `ShellToolbars.cs` | 1.6, 1.7, 2.1, 2.4, 2.5b, 2b.3a, 4.1, 4.5 |
-| A Tools menu between Layer and View: Hand, Move, Rectangle Select, Ellipse Select, Lasso, Polygonal Lasso, Magic Wand, Text, Brush, FG Brush, BG Brush, Character Brush, Eraser, Soft Eraser, BG Eraser, Line, Curve, Rectangle, Ellipse, Fill, Gradient and Eyedropper, every tool rather than every group, with a check mark on the active one | `MenuLayout.cs`, `Canvas/ToolActions.cs` | 2.4, 2b.3a, 2b.3b, 3.3, 3.4, 4.1, 4.2, 4.3, 4.5, 5.2, 5.3, 5.5, 5.6, 5.8a |
+| A Tools menu between Layer and View: Hand, Move, Rectangle Select, Ellipse Select, Lasso, Polygonal Lasso, Magic Wand, Text, Brush, FG Brush, BG Brush, Character Brush, Line Brush, Eraser, Soft Eraser, BG Eraser, Line, Curve, Rectangle, Ellipse, Table, Fill, Gradient and Eyedropper, every tool rather than every group, with a check mark on the active one | `MenuLayout.cs`, `Canvas/ToolActions.cs` | 2.4, 2b.3a, 2b.3b, 3.3, 3.4, 4.1, 4.2, 4.3, 4.5, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8a, 5.9 |
 | A Window menu between View and Help: Layers, History, Color, Swatches, Ramps, Characters, then the five toolbars (all check-marked), then Reset Layout. It shows on a Mac too | `MenuLayout.cs`, `Shell/Docking/WindowMenuActions.cs` | 2.1, 2.5b, 2b.3a, 3.5, 3.6 |
 | Default layout (`docs/architecture/docking.md` §9): the menu bar as a strip along the top (Windows and Linux) and the status bar along the bottom. Layers above History as widgets on the right, 240 wide. File toolbar top left and Tools in the bottom middle, as the owner asked. Edit top right and View bottom right, as placeholders | `Shell/Docking/ShellDefaultLayout.cs`, `Theme/Tokens.axaml` | 2.1, 2.5b |
 | A toolbar that doesn't fit scrolls along its length with no scrollbar, 50 pixels per wheel notch on a horizontal one. Its buttons fade over the last 20 pixels on a side with more to scroll to | `Shell/Docking/ToolbarFrame.axaml`, `ToolbarFades.cs`, `AppToolbarWheelStep`, `AppToolbarFadeLength` | 2.1, 2.5c |
@@ -552,20 +552,42 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Choice | Where | Step |
 |---|---|---|
 | The tool is named "Table", last in the Shapes group (key 5) and after Ellipse in the Tools menu, and its undo step is named "Table" too | `ToolTable` and `UndoStepTable` in `Strings.resx`, `MenuLayout.cs` | 5.7 |
-| The options are named "Style", "Dividers", "Columns", "Rows", "Include joins", "Fill", "Rounded corners" and "Character", in that order. Dividers starts on "Same as border". Columns and Rows are sliders from 1 to 30, starting at 3 | `Core/Tools/Tables/TableOptions.cs`, `Strings.resx` | 5.7 |
+| The options are named "Style", "Dividers", "Columns", "Rows", "Include joins", "Fill", "Rounded corners" and "Character", in that order. Dividers starts on "Same as border". Columns and Rows are number boxes from 1 to 30, starting at 3 | `Core/Tools/Tables/TableOptions.cs`, `Strings.resx` | 5.7 |
 | Options that do nothing are left out: Dividers outside the box styles and in ASCII-only documents, Include joins with Single character, Rounded corners with Heavy box and Double box, and Character unless the lines or the fill use it. The Rectangle still always shows all of its own | `Core/Tools/Tables/TableOptions.cs` | 5.7 |
 | Dividers has a value of its own for each border style, so it's remembered apart for Box, Heavy box and Double box | `Core/Tools/Tables/TableOptions.cs` | 5.7 |
-| Spaced evenly, what's left over makes the first columns or rows one cell wider each. Asking for more than fit gives as many as fit, and the slider goes back to that number | `Core/Tools/Tables/TableLines.cs` | 5.7 |
+| Spaced evenly, what's left over makes the first columns or rows one cell wider each. Asking for more than fit gives as many as fit, and the box goes back to that number | `Core/Tools/Tables/TableLines.cs` | 5.7 |
 | Changing Columns or Rows of a placed table also sets what the next table starts with. Adding or removing a divider on the canvas doesn't | `Core/Tools/Tables/TableTool.cs` | 5.7 |
-| A placed table shows a ring at each corner, as a gradient's nodes do, with a dot in it while the pointer is on it. A line shows along the divider or edge under the pointer, and a faded one where a click on the edge would add a divider | `Core/Tools/Tables/TableTool.cs`, `Canvas/Rendering/CanvasScenePainter.cs` | 5.7 |
-| A divider fits where it leaves at least one empty cell on both sides. Clicking an edge anywhere else does nothing | `Core/Tools/Tables/TableLines.cs` | 5.7 |
+| A placed table shows a ring at each corner, as a gradient's nodes do, with a dot in it while the pointer is on it. A line shows along the divider or edge under the pointer. While Cmd (Ctrl) is held, it's a faded one where a click would add a divider, or along the divider that a click would take away | `Core/Tools/Tables/TableTool.cs`, `Canvas/Rendering/CanvasScenePainter.cs` | 5.7 |
+| A divider fits where it leaves at least one empty cell on both sides. Cmd+click (Ctrl+click) on an edge anywhere else does nothing | `Core/Tools/Tables/TableLines.cs` | 5.7 |
 | Dragging an edge or a corner spreads the dividers as they were. A table can't be dragged smaller than one canvas cell in each of its own, and an edge can't cross the one opposite. Shift keeps a dragged corner looking square, and Alt does nothing there | `Core/Tools/Tables/TableTool.cs` | 5.7 |
 | Where a divider meets the border, or just beside it when zoomed out, the pointer takes the divider. Where two dividers cross, it takes the nearer | `Core/Tools/Tables/Table.cs` | 5.7 |
-| A press inside a cell or beside a placed table does nothing, so a new table needs Enter first. The table can't be moved as a whole | `Core/Tools/Tables/TableTool.cs` | 5.7 |
+| Dragging one of the table's cells moves all of it, as one step, partly off the canvas too. Shift keeps it to straight across or down, as with the Move tool. A press beside the table does nothing, so a new table needs Enter first | `Core/Tools/Tables/TableTool.cs` | 5.7b |
+| While Cmd (Ctrl) is held, a press only adds or removes dividers and never holds anything, so missing a line can't move the table | `Core/Tools/Tables/TableAim.cs` | 5.7b |
 | Delete removes the divider under the pointer as Backspace does. Away from one neither does anything, rather than empty the selected cells | `Core/Tools/Tables/TableTool.cs` | 5.7 |
-| Changing the look (Style, Dividers, Fill, the colours and so on) redraws the table being edited and is no undo step. One drag of the Columns or Rows slider is one | `Core/Tools/Tables/TableTool.cs` | 5.7 |
+| Changing the look (Style, Dividers, Fill, the colours and so on) redraws the table being edited and is no undo step. One press of a Columns or Rows button, one typed number and one scroll are a step each | `Core/Tools/Tables/TableTool.cs` | 5.7 |
 | Choosing a character in the Characters window makes the Style "Single character" unless the fill already uses it, as with the Rectangle | `Core/Tools/Shapes/ShapeOptions.cs` | 5.7 |
-| The pointer stays the normal arrow, over dividers and corners too | `Canvas/CanvasControl.cs` | 5.7 |
+| The pointer is the Move tool's hand over the table's cells, and the normal arrow over its lines and corners | `Canvas/CanvasControl.cs` | 5.7b |
+
+### Number boxes (step 5.7b, ADR 0090)
+
+| Choice | Where | Step |
+|---|---|---|
+| Columns and Rows show as a text box with up and down buttons, 110 wide, in the theme's own look. Every other number is still a slider | `ToolOptions/ToolOptionsToolbar.axaml`, `AppToolOptionsNumberBoxWidth` | 5.7b |
+| A typed number counts on Return or on clicking elsewhere, not at each digit. Esc brings the old one back. Return and Esc give the keyboard back to the canvas. The up and down arrow keys change it by 1 while typing in it | `Shell/NumberBoxes/NumberBox.cs` | 5.7b |
+| A scroll over the box changes it by 1 a notch, if it began on the box. One that began elsewhere never does, nor does the next while the pointer hasn't moved since. A pause of 250 ms ends a scroll, as with zooming | `Shell/NumberBoxes/WheelOwnership.cs` | 5.7b |
+
+### The Line Brush (step 5.9, ADR 0091)
+
+| Choice | Where | Step |
+|---|---|---|
+| The tool is named "Line Brush", last in the Brush group (key 5) and after Character Brush in the Tools menu. Its undo step is "Paint", like the other brushes' | `ToolLineBrush` in `Strings.resx`, `MenuLayout.cs`, `Core/Tools/Lines/LineBrushStroke.cs` | 5.9 |
+| The options are named "Style", "Pixel perfect", "Include joins" and "Character", in that order. Style and Include joins are the Line tool's, with the same values, so there are no box styles. Pixel perfect starts on | `Core/Tools/Lines/LineBrushTool.cs` | 5.9 |
+| The characters go by the way the line runs over two cells before and two after, so the last few can change while drawing | `Core/Tools/Lines/FreehandLine.cs` | 5.9 |
+| Without Pixel perfect, a square turn gets a `+`, as a rectangle's corners do. With it, the corner's cell is left out | `Core/Tools/Lines/FreehandLine.cs` | 5.9 |
+| A click draws one cell, a `-` in Standard. Shift does nothing, as with the other brushes: straight lines are the Line tool's | `Core/Tools/Lines/LineBrushTool.cs` | 5.9 |
+| Alt+click picks both colours, and the character too only in Single character, where it's used | `Core/Tools/Lines/LineBrushTool.cs` | 5.9 |
+| Choosing a character in the Characters window makes the Style "Single character", as with the Line tool | `Core/Tools/Lines/LineStyleOptions.cs` | 5.9 |
+| The pointer is the normal arrow, with the hovered cell highlighted, since there's no tip to outline | `Canvas/CanvasControl.cs` | 5.9 |
 
 ## Ideas to revisit
 
@@ -581,7 +603,7 @@ The owner's ideas, parked until the stage they belong to.
 
 - **Big text as a plugin** (raised in M5's planning, 2026-11-24; **for M9**): big text was left out of M5, since text from any online generator already pastes in. A plugin could add it: FIGlet's `.flf` and TOIlet's `.tlf` formats are well documented and users could load their own fonts, but only FIGlet's own small set of fonts is clearly licensed to bundle; the big online collections mostly state no licence.
 
-- **More for tables** (left out of 5.7's planning, 2026-12-18; **no milestone yet**): cells merged across columns or rows, a shaded header row, typing straight into a cell and moving to the next with Tab, and dragging a placed table to move it as a whole. The Text tool works in a finished table until then.
+- **More for tables** (left out of 5.7's planning, 2026-12-18; **no milestone yet**): cells merged across columns or rows, a shaded header row, and typing straight into a cell and moving to the next with Tab. The Text tool works in a finished table until then.
 
 - **How arrow runs bring the selection into view** (raised when M4 closed, 2026-11-24; **the owner's UX call, no milestone yet**): the owner found some of 4.11b's behaviour undesirable, though working as built (ADR 0077), and will decide what it should do.
 

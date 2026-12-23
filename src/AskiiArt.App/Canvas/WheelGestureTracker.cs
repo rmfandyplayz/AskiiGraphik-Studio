@@ -27,8 +27,7 @@ internal sealed class WheelGestureTracker
 
     private ulong? _lastTimestamp;
     private WheelAction _gestureAction;
-    private bool _hasZoomed;
-    private double _zoomRemainder;
+    private readonly WheelSteps _zoomSteps = new();
 
     /// <summary>
     /// What the wheel event at <paramref name="timestamp"/> (in milliseconds) does, given the keys
@@ -50,27 +49,9 @@ internal sealed class WheelGestureTracker
     }
 
     /// <summary>
-    /// How many zoom steps a zooming wheel event moves, in or out by sign. A gesture's first event
-    /// always moves one step, so a single notch zooms however small a delta the platform reports
-    /// for it. After that, steps follow the distance scrolled, one per notch's worth, so a
-    /// touchpad's stream of small events doesn't race through every zoom level.
+    /// How many zoom steps a zooming wheel event moves, in or out by sign (<see cref="WheelSteps"/>).
     /// </summary>
-    public int TakeZoomSteps(double delta)
-    {
-        if (delta == 0)
-            return 0;
-
-        if (!_hasZoomed)
-        {
-            _hasZoomed = true;
-            return Math.Sign(delta);
-        }
-
-        _zoomRemainder += delta;
-        var steps = (int)Math.Truncate(_zoomRemainder);
-        _zoomRemainder -= steps;
-        return steps;
-    }
+    public int TakeZoomSteps(double delta) => _zoomSteps.Take(delta);
 
     private void StartGesture(bool isZoomKeyHeld, bool isSidewaysKeyHeld)
     {
@@ -81,7 +62,6 @@ internal sealed class WheelGestureTracker
         else
             _gestureAction = WheelAction.Scroll;
 
-        _hasZoomed = false;
-        _zoomRemainder = 0;
+        _zoomSteps.Start();
     }
 }

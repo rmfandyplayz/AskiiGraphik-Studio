@@ -113,6 +113,7 @@ internal static class AppServices
         services.AddSingleton(ColorBrushTool.ForegroundDefinition);
         services.AddSingleton(ColorBrushTool.BackgroundDefinition);
         services.AddSingleton(CharacterBrushTool.Definition);
+        services.AddSingleton(LineBrushTool.Definition);
         services.AddSingleton(EraserTool.Definition);
         services.AddSingleton(SoftEraserTool.Definition);
         services.AddSingleton(EraserTool.BackgroundDefinition);

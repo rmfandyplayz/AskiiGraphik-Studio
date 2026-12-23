@@ -64,10 +64,12 @@ internal sealed partial class DockingHost : Panel
         public ToolbarDragPreview? Preview { get; set; }
     }
 
-    private sealed record SubToolbarDisplay(string ParentToolbarId, ToolbarFrame Frame, Func<Control> CreateView,
-        ToolbarShapes Shapes)
+    private sealed record SubToolbarDisplay(string ParentToolbarId, ToolbarFrame Frame, Func<Control> CreateView)
     {
-        public SubToolbarRequest Request => new(ParentToolbarId, Shapes);
+        /// <summary>The size it wants each way round, or null until it has been measured.</summary>
+        public ToolbarShapes? Shapes { get; set; }
+
+        public SubToolbarRequest? Request => Shapes is { } shapes ? new(ParentToolbarId, shapes) : null;
     }
 
     private readonly Dictionary<string, WindowFrame> _windows = new(StringComparer.Ordinal);
@@ -156,17 +158,17 @@ internal sealed partial class DockingHost : Panel
     {
         RemoveSubToolbar();
 
-        // A copy tells it the size it wants each way round, so that the one showing never has to turn to find out.
-        var measured = NewToolbarFrame(createView(), showsGrips: false);
-        Children.Add(measured);
-        var shapes = measured.MeasureBothWays();
-        Children.Remove(measured);
-
         var frame = NewToolbarFrame(createView(), showsGrips: false);
         FadeOpacity(frame);
         Children.Add(frame);
 
-        _subToolbar = new SubToolbarDisplay(parentToolbarId, frame, createView, shapes);
+        _subToolbar = new SubToolbarDisplay(parentToolbarId, frame, createView);
+
+        // Before the host is on screen its views have no styles, so they'd measure far too small. The first layout
+        // measures the sub-toolbar then, as when a Mac reopens the window with a tool already chosen.
+        if (TopLevel.GetTopLevel(this) is not null)
+            MeasureSubToolbar(_subToolbar);
+
         Show(_layout!, _catalog!, _metrics!, animate: true);
     }
 
@@ -320,6 +322,9 @@ internal sealed partial class DockingHost : Panel
         var available = new LayoutSize(FiniteOrZero(availableSize.Width), FiniteOrZero(availableSize.Height));
         if (_layout is not { } layout || _catalog is not { } catalog || _metrics is not { } metrics)
             return new Size(available.Width, available.Height);
+
+        if (_subToolbar is { Shapes: null } unmeasured)
+            MeasureSubToolbar(unmeasured);
 
         // Unlimited first, to learn the size each toolbar wants. The solver then decides what it gets.
         _available = available;
@@ -532,6 +537,15 @@ internal sealed partial class DockingHost : Panel
         landing.Toolbar.Orientation = subToolbar.Frame.Orientation;
         Children.Add(landing);
         return landing;
+    }
+
+    // A copy tells it the size it wants each way round, so that the one showing never has to turn to find out.
+    private void MeasureSubToolbar(SubToolbarDisplay subToolbar)
+    {
+        var copy = NewToolbarFrame(subToolbar.CreateView(), showsGrips: false);
+        Children.Add(copy);
+        subToolbar.Shapes = copy.MeasureBothWays();
+        Children.Remove(copy);
     }
 
     private void RemoveSubToolbar()

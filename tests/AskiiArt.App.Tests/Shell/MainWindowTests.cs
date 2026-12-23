@@ -616,14 +616,17 @@ public sealed class MainWindowTests : IDisposable
         Assert.Equal(ShellDockingIds.ToolsToolbar, docking.SubToolbarParent);
         var buttons = SubToolbarButtons(window, Strings.ToolForegroundBrush);
         Assert.Equal(
-            [Strings.ToolBrush, Strings.ToolForegroundBrush, Strings.ToolBackgroundBrush, Strings.ToolCharacterBrush],
+            [
+                Strings.ToolBrush, Strings.ToolForegroundBrush, Strings.ToolBackgroundBrush,
+                Strings.ToolCharacterBrush, Strings.ToolLineBrush
+            ],
             buttons.Select(button => button.Content));
-        Assert.Equal([true, false, false, false], buttons.Select(button => button.IsChecked));
+        Assert.Equal([true, false, false, false, false], buttons.Select(button => button.IsChecked));
 
         _canvas.ViewModel.SelectTool(ColorBrushTool.BackgroundId);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(buttons, SubToolbarButtons(window, Strings.ToolForegroundBrush));
-        Assert.Equal([false, false, true, false], buttons.Select(button => button.IsChecked));
+        Assert.Equal([false, false, true, false, false], buttons.Select(button => button.IsChecked));
 
         _canvas.ViewModel.SelectTool(TextTool.Id);
         Dispatcher.UIThread.RunJobs();

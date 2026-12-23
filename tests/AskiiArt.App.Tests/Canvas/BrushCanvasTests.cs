@@ -9,6 +9,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Tools.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -99,6 +100,22 @@ public sealed class BrushCanvasTests : IDisposable
 
         PressKey(Key.D1, PhysicalKey.Digit1, "1");
         Assert.Equal(EraserTool.Id, Canvas.ActiveTool.Descriptor.Id);
+    }
+
+    [AvaloniaFact]
+    public void Key5_ChoosesTheLineBrush_WhoseDragDrawsALine()
+    {
+        PressKey(Key.B, PhysicalKey.B, "b");
+        PressKey(Key.D5, PhysicalKey.Digit5, "5");
+        Assert.IsType<LineBrushTool>(Canvas.ActiveTool);
+
+        _window.MouseDown(CentreOf(new CellPoint(2, 1)), MouseButton.Left);
+        _window.MouseMove(CentreOf(new CellPoint(6, 1)));
+        _window.MouseUp(CentreOf(new CellPoint(6, 1)), MouseButton.Left);
+
+        Assert.All(Enumerable.Range(2, 5), x =>
+            Assert.Equal(new Rune('-'), Layer.GetCell(new CellPoint(x, 1)).Glyph));
+        Assert.False(Layer.GetCell(new CellPoint(7, 1)).HasGlyph);
     }
 
     [AvaloniaFact]

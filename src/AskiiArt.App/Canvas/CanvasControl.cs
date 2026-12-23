@@ -1020,6 +1020,9 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
     {
         ScrollCaretIntoView();
         UpdateHoveredCell();
+
+        // What the pointer is on can change within a cell, or with a modifier key, as on a table's lines and cells.
+        UpdateCursor();
         InvalidateVisual();
     }
 

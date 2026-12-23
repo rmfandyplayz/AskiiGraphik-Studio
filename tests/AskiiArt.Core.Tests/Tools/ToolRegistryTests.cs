@@ -34,6 +34,7 @@ public sealed class ToolRegistryTests
         ColorBrushTool.ForegroundDefinition,
         ColorBrushTool.BackgroundDefinition,
         CharacterBrushTool.Definition,
+        LineBrushTool.Definition,
         EraserTool.Definition,
         SoftEraserTool.Definition,
         EraserTool.BackgroundDefinition,
@@ -60,7 +61,10 @@ public sealed class ToolRegistryTests
             registry.GroupOf(LassoTool.Id).ToolIds);
         Assert.Equal(MagicWandTool.Id, BuiltInToolGroups.Select.ToolLetters['W']);
         Assert.Equal(
-            [BrushTool.Id, ColorBrushTool.ForegroundId, ColorBrushTool.BackgroundId, CharacterBrushTool.Id],
+            [
+                BrushTool.Id, ColorBrushTool.ForegroundId, ColorBrushTool.BackgroundId, CharacterBrushTool.Id,
+                LineBrushTool.Id
+            ],
             registry.GroupOf(ColorBrushTool.BackgroundId).ToolIds);
         Assert.Equal(
             [EraserTool.Id, SoftEraserTool.Id, EraserTool.BackgroundId],

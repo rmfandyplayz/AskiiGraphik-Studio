@@ -5,6 +5,7 @@ using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Tools.Brush;
+using AskiiArt.Core.Tools.Moving;
 using AskiiArt.Core.Tools.Options;
 using AskiiArt.Core.Tools.Shapes;
 
@@ -13,9 +14,10 @@ namespace AskiiArt.Core.Tools.Tables;
 /// <summary>
 /// The Table tool (ADR 0089), the Shapes group's. A drag places a table in the box from the cell it starts in to the
 /// cell under the pointer, which Shift and Alt shape as they do a rectangle's, with the chosen number of columns and
-/// rows. Until it's finished, its dividers can be dragged, and its edges and corners, which resize it. A click on an
-/// edge adds a divider there, a right click or Backspace on a divider takes it away, and choosing another number of
-/// columns or rows spaces them evenly.
+/// rows. Until it's finished, its dividers can be dragged, and its edges and corners, which resize it, and any of its
+/// cells, which moves all of it (ADR 0090). Ctrl+click (Cmd+click on a Mac) on an edge adds a divider there and on a
+/// divider takes it away, as a right click or Backspace on it does, and choosing another number of columns or rows
+/// spaces them evenly.
 /// The table shows in the document as it's edited. Every change is a step of the tool's own, which Undo and Redo go
 /// through. Enter makes it one undo step of the document, as switching tools does. Esc takes it away, and Undo brings
 /// it back until something else changes, all as with a gradient (ADR 0084).
@@ -43,7 +45,7 @@ public sealed class TableTool : ITool
     private CellPoint? _placingFrom;
     private Drag? _drag;
 
-    // The edited table's option that the last step changed, while that's still going on, as while its slider is dragged.
+    // The edited table's option that the last step changed, while that's still going on, as while its button is held.
     // The next change of it belongs to the same step.
     private ToolOption? _adjusted;
     private bool _isFillingEditedOptions;
@@ -117,7 +119,7 @@ public sealed class TableTool : ITool
 
     /// <summary>
     /// Once a table is placed, its corners' markers, with a line along what the pointer is on: along the divider or edge
-    /// it would drag, or, faded, where a click would add a divider.
+    /// it would drag, or, while Ctrl or Cmd is held, faded where a click would add a divider or take one away.
     /// </summary>
     public ToolOverlay Overlay { get; private set; } = ToolOverlay.None;
 
@@ -129,15 +131,15 @@ public sealed class TableTool : ITool
 
     /// <summary>
     /// Starts placing a table, unless the active layer is locked or hidden, or the table would draw the Character
-    /// Brush's character and the document can't hold it. Once one is placed, takes hold of what the pointer is on.
+    /// Brush's character and the document can't hold it. Once one is placed, takes hold of what the pointer is on, or
+    /// with Ctrl or Cmd adds or takes away a divider there.
     /// </summary>
     public void PointerPressed(ToolPointerInput input)
     {
         Follow(input);
         if (_steps.Current is { } table)
         {
-            if (GripUnderPointer(table) is { } grip)
-                _drag = new Drag(grip, table, _pointerCell);
+            Press(table);
         }
         else if (_session.CanEditActiveLayer && CanDraw())
         {
@@ -159,8 +161,7 @@ public sealed class TableTool : ITool
     }
 
     /// <summary>
-    /// Places the table, unless its box is too small for one, or lets go of what's held. An edge let go in the cell it was
-    /// pressed in gets a divider there.
+    /// Places the table, unless its box is too small for one, or lets go of what's held.
     /// </summary>
     public void PointerReleased(ToolPointerInput input)
     {
@@ -178,12 +179,8 @@ public sealed class TableTool : ITool
         {
             FollowDrag();
             _drag = null;
-            var changed = drag.Table;
-            if (!drag.HasMoved && _pointerCell == drag.PressedCell)
-                changed = drag.Pressed.AddDivider(drag.Grip, _pointerCell) ?? drag.Pressed;
-
-            if (changed != drag.Pressed)
-                Push(changed);
+            if (drag.Table != drag.Pressed)
+                Push(drag.Table);
         }
 
         Refresh();
@@ -196,7 +193,13 @@ public sealed class TableTool : ITool
         RemoveUnderPointer();
     }
 
-    /// <summary>Follows Shift and Alt at once during a drag, though the pointer hasn't moved.</summary>
+    /// <summary>True while the pointer is on one of the table's cells, which a drag moves the table by.</summary>
+    public bool ShowsMoveCursorAt(CellPoint cell) => _shown.Aim.Kind == TableAimKind.MoveTable;
+
+    /// <summary>
+    /// Follows Shift, Alt and Ctrl or Cmd at once, though the pointer hasn't moved: what's being dragged, or what a
+    /// click would do.
+    /// </summary>
     public void ModifiersChanged(ToolModifiers modifiers)
     {
         if (modifiers == _modifiers)
@@ -301,20 +304,44 @@ public sealed class TableTool : ITool
         return Table.In(box, options.Get(TableOptions.Columns), options.Get(TableOptions.Rows));
     }
 
+    private void Press(Table table)
+    {
+        var aim = AimAt(table);
+        switch (aim.Kind)
+        {
+            case TableAimKind.AddDivider:
+                Push(table.AddDivider(aim.Grip, aim.AddsAt)!);
+                break;
+            case TableAimKind.RemoveDivider:
+                Push(table.RemoveDivider(aim.Grip));
+                break;
+            case TableAimKind.MoveLine:
+            case TableAimKind.MoveTable:
+                _drag = new Drag(aim, table, _pointerCell);
+                break;
+        }
+    }
+
     // What's held moves as many cells as the pointer has since the press.
     private void FollowDrag()
     {
         if (_drag is not { } drag)
             return;
 
-        var across = drag.Grip.Column is null ? 0 : _pointerCell.X - drag.PressedCell.X;
-        var down = drag.Grip.Row is null ? 0 : _pointerCell.Y - drag.PressedCell.Y;
-        if (!drag.HasMoved && across == 0 && down == 0)
+        var distance = new CellPoint(_pointerCell.X - drag.PressedCell.X, _pointerCell.Y - drag.PressedCell.Y);
+        if (!drag.HasMoved && distance == default)
             return;
 
         drag.HasMoved = true;
-        drag.Table = drag.Pressed.Move(drag.Grip, across, down);
-        if (drag.Grip.IsCorner && _modifiers.HasFlag(ToolModifiers.Shift))
+        if (drag.Aim.Kind == TableAimKind.MoveTable)
+        {
+            // Shift and Ctrl keep it to a few directions, as they do a drag of the Move tool.
+            drag.Table = drag.Pressed.MovedBy(MoveConstraint.Apply(distance, _modifiers, _cellWidthToHeight()));
+            return;
+        }
+
+        drag.Table = drag.Pressed.Move(drag.Aim.Grip, distance.X, distance.Y);
+        if (drag.Aim.Grip.IsCorner && _modifiers.HasFlag(ToolModifiers.Shift))
             drag.Table = LookingSquare(drag.Table, drag);
     }
 
@@ -323,20 +350,23 @@ public sealed class TableTool : ITool
     private Table LookingSquare(Table table, Drag drag)
     {
         var box = table.Box;
-        var isLeft = drag.Grip.Column == 0;
-        var isTop = drag.Grip.Row == 0;
+        var isLeft = drag.Aim.Grip.Column == 0;
+        var isTop = drag.Aim.Grip.Row == 0;
         var corner = CornerOf(box, isLeft, isTop);
         var opposite = CornerOf(box, !isLeft, !isTop);
         var square = DragBox.Between(opposite, corner, looksSquare: true, fromCentre: false, _cellWidthToHeight());
         var pressed = CornerOf(drag.Pressed.Box, isLeft, isTop);
         var target = CornerOf(square, isLeft, isTop);
-        return drag.Pressed.Move(drag.Grip, target.X - pressed.X, target.Y - pressed.Y);
+        return drag.Pressed.Move(drag.Aim.Grip, target.X - pressed.X, target.Y - pressed.Y);
     }
 
     private static CellPoint CornerOf(CellRect box, bool isLeft, bool isTop) =>
         new(isLeft ? box.Left : box.Right - 1, isTop ? box.Top : box.Bottom - 1);
 
     private TableGrip? GripUnderPointer(Table table) => table.GripAt(_pointer, _reach, _cellWidthToHeight());
+
+    private TableAim AimAt(Table table) =>
+        TableAim.At(table, GripUnderPointer(table), _pointerCell, _modifiers.HasFlag(ToolModifiers.Command));
 
     private void RemoveUnderPointer()
     {
@@ -468,66 +498,18 @@ public sealed class TableTool : ITool
     private void ShowOverlay(Table? table)
     {
         var placed = _placingFrom is null ? table : null;
-        TableGrip? pointedAt = null;
-        Table? withDivider = null;
+        TableAim aim = default;
         if (placed is not null)
-        {
-            pointedAt = _drag?.Grip ?? GripUnderPointer(placed);
-            if (pointedAt is { } grip && _drag is not { HasMoved: true })
-                withDivider = placed.AddDivider(grip, _pointerCell);
-        }
+            aim = _drag?.Aim ?? AimAt(placed);
 
-        var addsAt = withDivider is null ? (CellPoint?)null : _pointerCell;
-        var shown = new Shown(placed, pointedAt, addsAt, TakesUndo, TakesRedo);
+        var shown = new Shown(placed, aim, TakesUndo, TakesRedo);
         if (shown == _shown)
             return;
 
         _shown = shown;
-        Overlay = OverlayOf(shown);
+        Overlay = placed is null ? ToolOverlay.None : TableOverlay.Of(placed, aim);
         OverlayChanged?.Invoke(this, EventArgs.Empty);
     }
-
-    private static ToolOverlay OverlayOf(Shown shown)
-    {
-        if (shown.Table is not { } table)
-            return ToolOverlay.None;
-
-        var markers = new List<ToolMarker>();
-        foreach (var column in (int[])[0, table.Columns.CellCount])
-        {
-            foreach (var row in (int[])[0, table.Rows.CellCount])
-            {
-                var isPointedAt = shown.PointedAt == new TableGrip(column, row);
-                markers.Add(new ToolMarker(MiddleOf(table.Columns[column], table.Rows[row]),
-                    isPointedAt ? ToolMarkerKind.NodeUnderPointer : ToolMarkerKind.Node));
-            }
-        }
-
-        if (shown.PointedAt is not { IsCorner: false } grip)
-            return new ToolOverlay(Caret: null, Markers: markers);
-
-        return new ToolOverlay(Caret: null, Path: LineOf(table, grip, shown.AddsAt),
-            IsPathFaded: shown.AddsAt is not null, Markers: markers);
-    }
-
-    // Along the line the grip holds, or where a click on that edge, at `addsAt`, would add a divider.
-    private static CanvasPoint[] LineOf(Table table, TableGrip grip, CellPoint? addsAt)
-    {
-        var isUpright = grip.Column is not null;
-        if (addsAt is not null)
-            isUpright = !isUpright;
-
-        if (isUpright)
-        {
-            var x = addsAt?.X ?? table.Columns[grip.Column!.Value];
-            return [MiddleOf(x, table.Rows.First), MiddleOf(x, table.Rows.Last)];
-        }
-
-        var y = addsAt?.Y ?? table.Rows[grip.Row!.Value];
-        return [MiddleOf(table.Columns.First, y), MiddleOf(table.Columns.Last, y)];
-    }
-
-    private static CanvasPoint MiddleOf(int x, int y) => new(x + 0.5, y + 0.5);
 
     private void OnOptionsChanged(object? sender, EventArgs e) => Refresh();
 
@@ -565,8 +547,9 @@ public sealed class TableTool : ITool
         Refresh();
     }
 
-    // The changes that one drag makes to an option's slider are one step. One that changes nothing about the table, as
-    // when no more columns fit, isn't a step, so the next change mustn't be taken for part of it.
+    // The changes that one hold of an option's button makes, or one scroll over it, are one step. One that changes
+    // nothing about the table, as when no more columns fit, isn't a step, so the next change mustn't be taken for part
+    // of it.
     private void Adjust(ToolOption option, Table changed)
     {
         if (_adjusted == option)
@@ -591,9 +574,9 @@ public sealed class TableTool : ITool
 
     // What the pointer holds: the table and the pointer's cell as they were when it was pressed, and the table with
     // what's held where it is now.
-    private sealed class Drag(TableGrip grip, Table pressed, CellPoint pressedCell)
+    private sealed class Drag(TableAim aim, Table pressed, CellPoint pressedCell)
     {
-        public TableGrip Grip { get; } = grip;
+        public TableAim Aim { get; } = aim;
 
         public Table Pressed { get; } = pressed;
 
@@ -607,11 +590,6 @@ public sealed class TableTool : ITool
     // What the document shows of the table now, so a pointer move that changes none of it draws nothing new.
     private sealed record Drawing(Table Table, TableLook Look);
 
-    // What the overlay shows now, and whose Undo and Redo are. AddsAt is the cell a click would add a divider at.
-    private readonly record struct Shown(
-        Table? Table,
-        TableGrip? PointedAt,
-        CellPoint? AddsAt,
-        bool TakesUndo,
-        bool TakesRedo);
+    // What the overlay and the pointer's cursor show now, and whose Undo and Redo are.
+    private readonly record struct Shown(Table? Table, TableAim Aim, bool TakesUndo, bool TakesRedo);
 }

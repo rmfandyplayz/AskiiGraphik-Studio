@@ -1339,6 +1339,14 @@ Click to change it in the Color and Swatches windows. On the canvas, X swaps the
     <value>Character Brush</value>
     <comment>The Brush group's sub-toolbar and the Tools menu: paints one chosen character. Key 4 chooses it while a brush is chosen.</comment>
   </data>
+  <data name="ToolLineBrush" xml:space="preserve">
+    <value>Line Brush</value>
+    <comment>The Brush group's sub-toolbar and the Tools menu: draws freehand lines in line characters. Key 5 chooses it while a brush is chosen.</comment>
+  </data>
+  <data name="ToolOptionPixelPerfect" xml:space="preserve">
+    <value>Pixel perfect</value>
+    <comment>Tool Options toolbar: whether the Line Brush leaves out the cells where a line turns a corner, so it steps diagonally.</comment>
+  </data>
   <data name="ToolOptionCharacter" xml:space="preserve">
     <value>Character</value>
     <comment>Tool Options toolbar: the character the Character Brush paints, which the Line tool's Single character style and Fill use too and the Eyedropper picks, or the selected node of a gradient. Clicking it opens the Characters window.</comment>

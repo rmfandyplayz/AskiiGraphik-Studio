@@ -16,9 +16,12 @@ using AskiiArt.App.Shell.Menus;
 using AskiiArt.App.Shell.Toolbars;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.Core.Formats;
+using AskiiArt.Core.Tools.Selecting;
+using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -86,6 +89,28 @@ public sealed class MainWindowLifetimeTests : IDisposable
 
         Assert.NotSame(window, lifetime.ShowWindow());
         Assert.Equal(3, changes);
+    }
+
+    // The chosen tool outlives the window, so the next one starts with its sub-toolbar, before it's on screen.
+    [AvaloniaFact]
+    public void ReopeningTheWindow_ShowsTheSubToolbarAsItWas()
+    {
+        var lifetime = CreateLifetime(keepsRunningWithoutWindow: true);
+        lifetime.ShowWindow();
+        _canvas.ViewModel.SelectTool(RectangleSelectTool.Id);
+        var before = SubToolbarSize(lifetime.Window!);
+
+        lifetime.Window!.Close();
+        lifetime.ShowWindow();
+
+        Assert.Equal(before, SubToolbarSize(lifetime.Window!));
+
+        static Size SubToolbarSize(MainWindow window)
+        {
+            Dispatcher.UIThread.RunJobs();
+            var frames = window.GetVisualDescendants().OfType<ToolbarFrame>();
+            return frames.Single(frame => !frame.ShowsGrips).Bounds.Size;
+        }
     }
 
     [AvaloniaFact]

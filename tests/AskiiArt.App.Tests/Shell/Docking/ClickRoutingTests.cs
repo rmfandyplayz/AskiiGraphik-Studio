@@ -13,6 +13,7 @@ using AskiiArt.App.Shell;
 using AskiiArt.App.Shell.Dialogs;
 using AskiiArt.App.Shell.Docking;
 using AskiiArt.App.Shell.Menus;
+using AskiiArt.App.Shell.NumberBoxes;
 using AskiiArt.App.Shell.Toolbars;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.App.ToolOptions;
@@ -23,6 +24,7 @@ using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Eraser;
 using AskiiArt.Core.Tools.Hand;
 using AskiiArt.Core.Tools.Shapes;
+using AskiiArt.Core.Tools.Tables;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -154,6 +156,7 @@ public sealed class ClickRoutingTests : IDisposable
     [InlineData(EraserTool.Id)]
     [InlineData(HandTool.Id)]
     [InlineData(BoxShapeTool.RectangleId)]
+    [InlineData(TableTool.Id)]
     public void ToolOptions_IsAsTallAsTheFileToolbar(string toolId)
     {
         _canvas.ViewModel.SelectTool(toolId);
@@ -303,6 +306,27 @@ public sealed class ClickRoutingTests : IDisposable
         Pump();
 
         Assert.NotEqual(hovered, _canvas.ViewModel.HoveredCell);
+    }
+
+    // A digit chooses a tool while the canvas has the keyboard, and is typed while a number box has it.
+    [AvaloniaFact]
+    public void EnterInANumberBox_GivesTheCanvasTheKeyboard()
+    {
+        _canvas.ViewModel.SelectTool(TableTool.Id);
+        Pump();
+        var columns = _window.GetVisualDescendants().OfType<NumberBox>().First();
+        var text = columns.GetVisualDescendants().OfType<TextBox>().Single();
+        text.Focus();
+        text.SelectAll();
+        _window.KeyTextInput("7");
+        Assert.True(text.IsFocused);
+        Assert.IsType<TableTool>(_canvas.ViewModel.ActiveTool);
+
+        _window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Pump();
+
+        Assert.Equal(7, columns.Value);
+        Assert.True(Canvas.IsKeyboardFocusWithin);
     }
 
     [AvaloniaFact]

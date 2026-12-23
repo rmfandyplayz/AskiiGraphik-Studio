@@ -45,7 +45,7 @@ internal abstract class ToolOptionItem : ObservableObject
     public abstract void Refresh();
 }
 
-/// <summary>A number, shown as a slider with its value beside it.</summary>
+/// <summary>A number, shown as a slider with its value beside it, or as a box to type in (ADR 0090).</summary>
 internal sealed class NumberToolOptionItem(NumberToolOption option, ToolOptionValues values)
     : ToolOptionItem(option)
 {
@@ -53,11 +53,25 @@ internal sealed class NumberToolOptionItem(NumberToolOption option, ToolOptionVa
 
     public int Maximum => option.Maximum;
 
+    /// <summary>Whether it's shown as a box rather than a slider.</summary>
+    public bool IsBox => option.Look == ToolOptionNumberLook.Box;
+
     /// <summary>The value. Setting one outside the range sets the nearest end instead.</summary>
     public int Value
     {
         get => values.Get(option);
         set => values.Set(option, value);
+    }
+
+    /// <summary>The value as the box takes it. Null, an empty box, leaves it as it is.</summary>
+    public decimal? BoxValue
+    {
+        get => Value;
+        set
+        {
+            if (value is { } number)
+                Value = (int)number;
+        }
     }
 
     /// <summary>The value as the toolbar shows it, such as "50%" for a percentage.</summary>
@@ -76,6 +90,7 @@ internal sealed class NumberToolOptionItem(NumberToolOption option, ToolOptionVa
     {
         OnPropertyChanged(nameof(Value));
         OnPropertyChanged(nameof(ValueText));
+        OnPropertyChanged(nameof(BoxValue));
     }
 }
 

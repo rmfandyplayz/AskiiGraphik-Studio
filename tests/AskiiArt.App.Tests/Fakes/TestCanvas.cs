@@ -65,6 +65,7 @@ internal sealed class TestCanvas : IDisposable
                 ColorBrushTool.ForegroundDefinition,
                 ColorBrushTool.BackgroundDefinition,
                 CharacterBrushTool.Definition,
+                LineBrushTool.Definition,
                 EraserTool.Definition,
                 SoftEraserTool.Definition,
                 EraserTool.BackgroundDefinition,

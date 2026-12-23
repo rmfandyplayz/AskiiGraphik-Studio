@@ -25,6 +25,16 @@ public enum ToolOptionUnit
     Percent
 }
 
+/// <summary>How the Tool Options toolbar shows a <see cref="NumberToolOption"/>.</summary>
+public enum ToolOptionNumberLook
+{
+    /// <summary>A slider, for a number that's chosen by eye, such as a size or a strength.</summary>
+    Slider,
+
+    /// <summary>A box to type in, with buttons that change it by one, for a number that's counted.</summary>
+    Box
+}
+
 /// <summary>A whole number between <see cref="Minimum"/> and <see cref="Maximum"/>, inclusive.</summary>
 public sealed record NumberToolOption : ToolOption
 {
@@ -53,6 +63,9 @@ public sealed record NumberToolOption : ToolOption
 
     /// <summary>What the value counts, which says how it's shown.</summary>
     public ToolOptionUnit Unit { get; init; }
+
+    /// <summary>How it's shown. The box shows a plain number, whatever its <see cref="Unit"/>.</summary>
+    public ToolOptionNumberLook Look { get; init; }
 
     /// <summary><paramref name="value"/>, moved into the range if it's outside.</summary>
     public int Clamp(int value) => Math.Clamp(value, Minimum, Maximum);

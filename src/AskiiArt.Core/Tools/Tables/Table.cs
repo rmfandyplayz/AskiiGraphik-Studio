@@ -111,6 +111,9 @@ internal sealed record Table(TableLines Columns, TableLines Rows)
         return new Table(columns, rows);
     }
 
+    /// <summary>All of it moved <paramref name="distance"/> columns and rows, past the canvas's edges too.</summary>
+    public Table MovedBy(CellPoint distance) => new(Columns.MovedBy(distance.X), Rows.MovedBy(distance.Y));
+
     /// <summary>
     /// With another divider that meets the border line <paramref name="grip"/> holds at <paramref name="cell"/>, or
     /// null when none fits there or the grip isn't one line of the border.

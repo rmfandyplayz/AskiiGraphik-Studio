@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Written with Claude Code (Anthropic).
 
+using AskiiArt.App.Shell.NumberBoxes;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace AskiiArt.App.ToolOptions;
@@ -14,10 +14,12 @@ internal sealed partial class ToolOptionsToolbar : StackPanel
     {
         InitializeComponent();
 
-        // Only the pointer changes an option here, since nothing takes the keyboard. The controls handle its release.
-        AddHandler(PointerReleasedEvent, OnPointerReleasedAnywhere, RoutingStrategies.Bubble, handledEventsToo: true);
+        // What the pointer changes from a press to its release is one change. The controls handle the release, and a
+        // press comes here before it reaches them. A number box says itself when the keyboard or the wheel changed it.
+        AddHandler(PointerPressedEvent, (_, _) => EndAdjustment(), RoutingStrategies.Tunnel);
+        AddHandler(PointerReleasedEvent, (_, _) => EndAdjustment(), RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(NumberBox.AdjustmentEndedEvent, (_, _) => EndAdjustment());
     }
 
-    private void OnPointerReleasedAnywhere(object? sender, PointerReleasedEventArgs e) =>
-        (DataContext as ToolOptionsViewModel)?.EndAdjustment();
+    private void EndAdjustment() => (DataContext as ToolOptionsViewModel)?.EndAdjustment();
 }

@@ -3,6 +3,8 @@
 
 # Step 5.7: Table, manual test
 
+> **Changed on 2026-12-23, after these tests passed (step 5.7b):** dividers are now added and removed with **Cmd** (Ctrl on Windows) held, dragging a cell moves the whole table, and Columns and Rows are text boxes instead of sliders. So T2 step 7, T3 and T4 step 3 below no longer match the app. [Step 5.9's test doc](step-5.9-line-brush.md) has their replacements.
+
 **Build:** the commit that adds this file
 **Test on:** macOS. The tests marked "Also on Windows: Later" are worth a look there after 2027-01-10 (Linux is covered by CI only)
 **Time needed:** about 25 min

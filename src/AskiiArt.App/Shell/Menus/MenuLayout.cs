@@ -127,6 +127,7 @@ internal sealed record MenuLayout(
             new ActionMenuEntry(ToolActionIds.ForegroundBrush),
             new ActionMenuEntry(ToolActionIds.BackgroundBrush),
             new ActionMenuEntry(ToolActionIds.CharacterBrush),
+            new ActionMenuEntry(ToolActionIds.LineBrush),
             new ActionMenuEntry(ToolActionIds.Eraser),
             new ActionMenuEntry(ToolActionIds.SoftEraser),
             new ActionMenuEntry(ToolActionIds.BackgroundEraser),

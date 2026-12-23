@@ -57,25 +57,41 @@ public sealed class LineGlyphPicker
     {
         ArgumentNullException.ThrowIfNull(path);
         style = Drawn(style);
-        var characters = CharactersOf(style);
         var cells = LinePathCells.Of(path, _cellWidthToHeight);
         var glyphs = new LineGlyph[cells.Count];
-        var precise = style == LineStyle.Precise ? _preciseMatcher?.Prepare(path) : null;
+        var precise = PrepareToMatch(path, style);
         for (var index = 0; index < cells.Count; index++)
         {
-            var cell = cells[index];
-            var glyph = style switch
-            {
-                LineStyle.SingleCharacter => singleCharacter,
-                LineStyle.StandardByStep => ByStep(cells, index, path.IsClosed),
-                LineStyle.Precise when precise is not null && !cell.IsCorner =>
-                    precise.GlyphFor(cell.Cell, cell.Offset) ?? ByDirection(cells, index, path.IsClosed, _ascii),
-                _ => ByDirection(cells, index, path.IsClosed, characters)
-            };
-            glyphs[index] = new LineGlyph(cell.Cell, glyph);
+            var glyph = GlyphFor(cells, index, path.IsClosed, style, singleCharacter, precise);
+            glyphs[index] = new LineGlyph(cells[index].Cell, glyph);
         }
 
         return glyphs;
+    }
+
+    /// <summary>
+    /// What <see cref="GlyphFor"/> needs to know of <paramref name="path"/>, whose cells it's asked about, in
+    /// <paramref name="style"/>: null in all but Precise.
+    /// </summary>
+    internal PreciseLineMatcher.PreparedPath? PrepareToMatch(LinePath path, LineStyle style) =>
+        style == LineStyle.Precise ? _preciseMatcher?.Prepare(path) : null;
+
+    /// <summary>
+    /// The character for the cell at <paramref name="index"/> of <paramref name="cells"/>, which a line goes through in
+    /// order, in <paramref name="style"/>, one that lines are <see cref="Drawn"/> in.
+    /// </summary>
+    internal Rune GlyphFor(List<LinePathCell> cells, int index, bool isClosed, LineStyle style, Rune singleCharacter,
+        PreciseLineMatcher.PreparedPath? precise)
+    {
+        var cell = cells[index];
+        return style switch
+        {
+            LineStyle.SingleCharacter => singleCharacter,
+            LineStyle.StandardByStep => ByStep(cells, index, isClosed),
+            LineStyle.Precise when precise is not null && !cell.IsCorner =>
+                precise.GlyphFor(cell.Cell, cell.Offset) ?? ByDirection(cells, index, isClosed, _ascii),
+            _ => ByDirection(cells, index, isClosed, CharactersOf(style))
+        };
     }
 
     private static LineCharacters CharactersOf(LineStyle style) => style switch

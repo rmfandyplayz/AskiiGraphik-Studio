@@ -44,23 +44,20 @@ public static class TableOptions
     public static ChoiceToolOption DoubleBoxDividers { get; } = CreateDividers("doubleBoxDividers", LineStyle.Box);
 
     /// <summary>How many columns a new table has.</summary>
-    public static NumberToolOption Columns { get; } =
-        new("columns", ColumnsNameKey, 1, TableLines.MostCells, DefaultCells);
+    public static NumberToolOption Columns { get; } = CreateCount("columns", ColumnsNameKey);
 
     /// <summary>How many rows a new table has.</summary>
-    public static NumberToolOption Rows { get; } = new("rows", RowsNameKey, 1, TableLines.MostCells, DefaultCells);
+    public static NumberToolOption Rows { get; } = CreateCount("rows", RowsNameKey);
 
     /// <summary>The tool's own options.</summary>
     public static ToolOptionGroup Group { get; } = new("askiiart.shapes.table",
         [Style, BoxDividers, HeavyBoxDividers, DoubleBoxDividers, Columns, Rows]);
 
     /// <summary>How many columns the table being edited has.</summary>
-    public static NumberToolOption EditedColumns { get; } =
-        new("columns", ColumnsNameKey, 1, TableLines.MostCells, DefaultCells);
+    public static NumberToolOption EditedColumns { get; } = CreateCount("columns", ColumnsNameKey);
 
     /// <summary>How many rows the table being edited has.</summary>
-    public static NumberToolOption EditedRows { get; } =
-        new("rows", RowsNameKey, 1, TableLines.MostCells, DefaultCells);
+    public static NumberToolOption EditedRows { get; } = CreateCount("rows", RowsNameKey);
 
     /// <summary>
     /// The options of the table being edited. The tool fills their values in from the table, so unlike other groups'
@@ -136,6 +133,9 @@ public static class TableOptions
         if (ShapeOptions.UsesTheCharacter(Group, settings))
             yield return new ShownToolOption(settings.For(CharacterBrushOptions.Group), CharacterBrushOptions.Character);
     }
+
+    private static NumberToolOption CreateCount(string id, string nameKey) =>
+        new(id, nameKey, 1, TableLines.MostCells, DefaultCells) { Look = ToolOptionNumberLook.Box };
 
     private static ChoiceToolOption CreateDividers(string id, params LineStyle[] otherStyles) =>
         new(id, "ToolOptionTableDividers", [_sameAsBorder, .. otherStyles.Select(LineStyleOptions.ChoiceOf)],

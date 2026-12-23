@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.App.Canvas;
+using AskiiArt.App.Shell.NumberBoxes;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.App.ToolOptions;
 using AskiiArt.Core.Commands;
@@ -75,16 +76,20 @@ public sealed class TableCanvasTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void ItsDividers_CanBeDragged_AddedWithAClick_AndRemovedWithARightClickOrBackspace()
+    public void ItsDividers_CanBeDragged_AddedAndRemovedWithCtrlClick_AndRemovedWithARightClickOrBackspace()
     {
         PlaceTable();
 
         Drag(new CellPoint(5, 2), new CellPoint(6, 2));
         Assert.Equal("·+----+--+---+······", Top);
 
-        Click(new CellPoint(3, 1), MouseButton.Left);
+        Click(new CellPoint(3, 1), MouseButton.Left, RawInputModifiers.Control);
         Assert.Equal("·+-+--+--+---+······", Top);
 
+        Click(new CellPoint(3, 2), MouseButton.Left, RawInputModifiers.Control);
+        Assert.Equal("·+----+--+---+······", Top);
+
+        Click(new CellPoint(3, 1), MouseButton.Left, RawInputModifiers.Control);
         Click(new CellPoint(3, 2), MouseButton.Right);
         Assert.Equal("·+----+--+---+······", Top);
 
@@ -92,6 +97,34 @@ public sealed class TableCanvasTests : IDisposable
         PressKey(Key.Back, PhysicalKey.Backspace);
         Assert.Equal("·+----+------+······", Top);
         Assert.Equal(1, History.UndoCount);
+    }
+
+    [AvaloniaFact]
+    public void ADragFromOneOfItsCells_MovesIt_WithTheMoveCursor()
+    {
+        PlaceTable();
+        _window.MouseMove(CentreOf(new CellPoint(5, 2)));
+        Assert.Null(_control.Cursor);
+
+        _window.MouseMove(CentreOf(new CellPoint(3, 2)));
+        Assert.NotNull(_control.Cursor);
+
+        Drag(new CellPoint(3, 2), new CellPoint(5, 2));
+        Assert.Equal("···+---+---+---+····", Top);
+    }
+
+    // Pressing Ctrl changes what a click does before the pointer moves.
+    [AvaloniaFact]
+    public void PressingCtrl_OverACell_TakesTheMoveCursorAway_UntilItsLetGo()
+    {
+        PlaceTable();
+        _window.MouseMove(CentreOf(new CellPoint(3, 2)));
+
+        _window.KeyPress(Key.LeftCtrl, RawInputModifiers.Control, PhysicalKey.ControlLeft, null);
+        Assert.Null(_control.Cursor);
+
+        _window.KeyRelease(Key.LeftCtrl, RawInputModifiers.None, PhysicalKey.ControlLeft, null);
+        Assert.NotNull(_control.Cursor);
     }
 
     [AvaloniaFact]
@@ -117,30 +150,70 @@ public sealed class TableCanvasTests : IDisposable
         Assert.Equal(3, columns.Value);
     }
 
-    // The slider is set by the pointer and by the table at once, so it's checked in the real toolbar.
+    // The box is set by the user and by the table at once, so it's checked in the real toolbar.
     [AvaloniaFact]
-    public void TheColumnsSlider_GoesBackToAsManyAsFit()
+    public void TheColumnsBox_ShowsAsManyAsFit_AndEachChangeIsAStep()
     {
         using var options = _canvas.CreateToolOptionsViewModel();
         var toolbar = new ToolOptionsToolbar { DataContext = options };
         var window = new Window { Width = 1200, Height = 100, Content = toolbar };
         window.Show();
         PlaceTable();
-        var slider = toolbar.GetVisualDescendants().OfType<Slider>().First();
+        var box = toolbar.GetVisualDescendants().OfType<NumberBox>().First(shown => shown.IsEffectivelyVisible);
+        var text = box.GetVisualDescendants().OfType<TextBox>().Single();
 
-        slider.Value = 30;
-        Dispatcher.UIThread.RunJobs();
-
+        TypeColumns("30");
         Assert.Equal("·+-+-+-+-+-+-+······", Top);
-        Assert.Equal(6, slider.Value);
+        Assert.Equal("6", text.Text);
 
-        slider.Value = 28;
-        slider.Value = 2;
-        Dispatcher.UIThread.RunJobs();
+        // No more fit, so this is no step.
+        TypeColumns("28");
+        Assert.Equal("6", text.Text);
 
+        TypeColumns("2");
         Assert.Equal("·+-----+-----+······", Top);
-        Assert.Equal(2, slider.Value);
+
+        ClickButton(0);
+        ClickButton(0);
+        Assert.Equal("·+--+--+--+--+······", Top);
+        Assert.Equal("4", text.Text);
+
+        // A divider added on the canvas shows in the box, which goes on from there.
+        _canvas.ViewModel.ActiveTool.Undo();
+        Assert.Equal("·+---+---+---+······", Top);
+        Click(new CellPoint(3, 1), MouseButton.Left, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("4", text.Text);
+        ClickButton(1);
+        Assert.Equal("·+---+---+---+······", Top);
+
+        foreach (var columns in (string[])["4", "3", "2", "6", "3"])
+        {
+            _canvas.ViewModel.ActiveTool.Undo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(columns, text.Text);
+        }
+
         window.Close();
+
+        void TypeColumns(string typed)
+        {
+            text.Focus();
+            text.SelectAll();
+            window.KeyTextInput(typed);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        void ClickButton(int index)
+        {
+            var button = box.GetVisualDescendants().OfType<RepeatButton>().ElementAt(index);
+            var middle = new Point(button.Bounds.Width / 2, button.Bounds.Height / 2);
+            var point = button.TranslatePoint(middle, window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     [AvaloniaFact]
@@ -166,11 +239,11 @@ public sealed class TableCanvasTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    private void Click(CellPoint cell, MouseButton button)
+    private void Click(CellPoint cell, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
     {
-        _window.MouseMove(CentreOf(cell));
-        _window.MouseDown(CentreOf(cell), button);
-        _window.MouseUp(CentreOf(cell), button);
+        _window.MouseMove(CentreOf(cell), modifiers);
+        _window.MouseDown(CentreOf(cell), button, modifiers);
+        _window.MouseUp(CentreOf(cell), button, modifiers);
         Dispatcher.UIThread.RunJobs();
     }
 
