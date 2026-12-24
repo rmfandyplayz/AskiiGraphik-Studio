@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using System.Windows.Input;
+using AskiiArt.App.Theme;
 using AskiiArt.Docking.Dragging;
 using Avalonia;
 using Avalonia.Controls;
@@ -118,6 +119,13 @@ internal sealed partial class WindowFrame : UserControl
         (BottomRightGrip, WindowEdges.Bottom | WindowEdges.Right),
     ];
 
+    /// <summary>Has the pointer show, over each grip, which way it resizes the window.</summary>
+    public void SetResizeCursors(ResizeCursors cursors)
+    {
+        foreach (var (grip, edges) in ResizeGrips)
+            grip.Cursor = cursors.For(EdgeOf(edges));
+    }
+
     /// <summary>
     /// Opens the menu as right-clicking the title does, so that it gets the same chance to show only what applies:
     /// opening a menu directly skips that.
@@ -138,4 +146,15 @@ internal sealed partial class WindowFrame : UserControl
         CloseButton.Command = command;
         CloseButton.CommandParameter = windowId;
     }
+
+    private static ResizeEdge EdgeOf(WindowEdges edges) => edges switch
+    {
+        WindowEdges.Left or WindowEdges.Right => ResizeEdge.Side,
+        WindowEdges.Top or WindowEdges.Bottom => ResizeEdge.TopOrBottom,
+        WindowEdges.Top | WindowEdges.Left => ResizeEdge.TopLeftCorner,
+        WindowEdges.Top | WindowEdges.Right => ResizeEdge.TopRightCorner,
+        WindowEdges.Bottom | WindowEdges.Left => ResizeEdge.BottomLeftCorner,
+        WindowEdges.Bottom | WindowEdges.Right => ResizeEdge.BottomRightCorner,
+        _ => throw new ArgumentOutOfRangeException(nameof(edges), edges, "They're not an edge or a corner.")
+    };
 }

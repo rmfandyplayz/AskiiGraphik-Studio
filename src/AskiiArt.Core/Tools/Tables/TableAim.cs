@@ -64,12 +64,20 @@ internal readonly record struct TableAim(TableAimKind Kind, TableGrip Grip = def
     private ToolCursor CursorOfLine(Table table)
     {
         if (Grip.IsCorner)
-            return Grip.Column == 0 == (Grip.Row == 0) ? ToolCursor.FallingCorner : ToolCursor.RisingCorner;
+            return CursorOfCorner();
 
         var isDivider = table.IsDivider(Grip);
         if (Grip.Column is not null)
             return isDivider ? ToolCursor.ColumnDivider : ToolCursor.SideEdge;
 
         return isDivider ? ToolCursor.RowDivider : ToolCursor.TopOrBottomEdge;
+    }
+
+    private ToolCursor CursorOfCorner()
+    {
+        if (Grip.Row == 0)
+            return Grip.Column == 0 ? ToolCursor.TopLeftCorner : ToolCursor.TopRightCorner;
+
+        return Grip.Column == 0 ? ToolCursor.BottomLeftCorner : ToolCursor.BottomRightCorner;
     }
 }

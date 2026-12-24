@@ -386,10 +386,10 @@ public sealed partial class TableToolTests
         Assert.Equal(ToolCursor.SideEdge, CursorAt(13, 2));
         Assert.Equal(ToolCursor.TopOrBottomEdge, CursorAt(3, 1));
         Assert.Equal(ToolCursor.TopOrBottomEdge, CursorAt(3, 7));
-        Assert.Equal(ToolCursor.FallingCorner, CursorAt(1, 1));
-        Assert.Equal(ToolCursor.FallingCorner, CursorAt(13, 7));
-        Assert.Equal(ToolCursor.RisingCorner, CursorAt(13, 1));
-        Assert.Equal(ToolCursor.RisingCorner, CursorAt(1, 7));
+        Assert.Equal(ToolCursor.TopLeftCorner, CursorAt(1, 1));
+        Assert.Equal(ToolCursor.BottomRightCorner, CursorAt(13, 7));
+        Assert.Equal(ToolCursor.TopRightCorner, CursorAt(13, 1));
+        Assert.Equal(ToolCursor.BottomLeftCorner, CursorAt(1, 7));
     }
 
     [Theory]
@@ -419,7 +419,7 @@ public sealed partial class TableToolTests
         Release(5, 2);
 
         Press(13, 7);
-        Assert.Equal(ToolCursor.FallingCorner, CursorAt(3, 2));
+        Assert.Equal(ToolCursor.BottomRightCorner, CursorAt(3, 2));
     }
 
     // Adding and removing dividers

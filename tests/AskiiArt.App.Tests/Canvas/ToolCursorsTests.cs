@@ -20,8 +20,10 @@ public sealed class ToolCursorsTests
     [InlineData(ToolCursor.RowDivider, "SizeNorthSouth")]
     [InlineData(ToolCursor.SideEdge, "SizeWestEast")]
     [InlineData(ToolCursor.TopOrBottomEdge, "SizeNorthSouth")]
-    [InlineData(ToolCursor.FallingCorner, "TopLeftCorner")]
-    [InlineData(ToolCursor.RisingCorner, "TopRightCorner")]
+    [InlineData(ToolCursor.TopLeftCorner, "TopLeftCorner")]
+    [InlineData(ToolCursor.TopRightCorner, "TopRightCorner")]
+    [InlineData(ToolCursor.BottomLeftCorner, "BottomLeftCorner")]
+    [InlineData(ToolCursor.BottomRightCorner, "BottomRightCorner")]
     public void OnWindows_TheyreAllTheSystems(ToolCursor cursor, string expected)
     {
         var cursors = new ToolCursors(Application.Current!, PlatformTraits.Windows);
@@ -36,8 +38,10 @@ public sealed class ToolCursorsTests
     [InlineData(ToolCursor.RowDivider, "SizeNorthSouth")]
     [InlineData(ToolCursor.SideEdge, Drawn)]
     [InlineData(ToolCursor.TopOrBottomEdge, Drawn)]
-    [InlineData(ToolCursor.FallingCorner, Drawn)]
-    [InlineData(ToolCursor.RisingCorner, Drawn)]
+    [InlineData(ToolCursor.TopLeftCorner, Drawn)]
+    [InlineData(ToolCursor.TopRightCorner, Drawn)]
+    [InlineData(ToolCursor.BottomLeftCorner, Drawn)]
+    [InlineData(ToolCursor.BottomRightCorner, Drawn)]
     public void OnAMac_ThoseThatResizeAreDrawn(ToolCursor cursor, string expected)
     {
         var cursors = new ToolCursors(Application.Current!, PlatformTraits.MacOS);

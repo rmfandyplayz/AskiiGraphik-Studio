@@ -27,9 +27,15 @@ public enum ToolCursor
     /// <summary>Resizes something by its top or bottom edge.</summary>
     TopOrBottomEdge,
 
-    /// <summary>Resizes something by its top-left or bottom-right corner.</summary>
-    FallingCorner,
+    /// <summary>Resizes something by its top-left corner.</summary>
+    TopLeftCorner,
 
-    /// <summary>Resizes something by its top-right or bottom-left corner.</summary>
-    RisingCorner
+    /// <summary>Resizes something by its top-right corner.</summary>
+    TopRightCorner,
+
+    /// <summary>Resizes something by its bottom-left corner.</summary>
+    BottomLeftCorner,
+
+    /// <summary>Resizes something by its bottom-right corner.</summary>
+    BottomRightCorner
 }

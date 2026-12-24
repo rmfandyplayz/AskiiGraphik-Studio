@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Written with Claude Code (Anthropic).
 
+using AskiiArt.App.Hosting;
+using AskiiArt.App.Theme;
 using AskiiArt.Docking.Dragging;
 using AskiiArt.Docking.Layouts;
 using AskiiArt.Docking.Solving;
@@ -77,6 +79,9 @@ internal sealed partial class DockingHost : Panel
     private readonly Dictionary<string, LayoutSize> _toolbarSizes = new(StringComparer.Ordinal);
     private readonly LayoutMotions _motions = new();
     private readonly List<(Control View, TimeSpan GoneAt)> _fadingOut = [];
+    private readonly ResizeCursors _resizeCursors;
+
+    public DockingHost() => _resizeCursors = new ResizeCursors(this, PlatformTraits.Current);
 
     /// <summary>Times the slides and fades. Tests give the host a clock that only moves when they move it.</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;

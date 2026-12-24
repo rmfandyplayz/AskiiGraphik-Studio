@@ -294,6 +294,7 @@ internal sealed partial class DockingHost
         var frame = new WindowFrame { Title = entry.Title, Body = entry.CreateView(), ZIndex = WindowLayer };
         frame.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = _metrics!.MotionDuration }];
         frame.SetCloseCommand(entry.CloseCommand, windowId);
+        frame.SetResizeCursors(_resizeCursors);
         frame.Tabs.WheelStep = _metrics.ToolbarWheelStep;
         frame.Tabs.FadeLength = _metrics.ToolbarFadeLength;
 

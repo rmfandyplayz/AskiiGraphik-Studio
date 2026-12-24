@@ -122,7 +122,7 @@ Works like Illustrator:
 - They get no wider than a side's windows can, so their edge never meets the app window's, where resizing either would be ambiguous.
 - A window floated from a side it's alone on takes the size it last had floating, or else its width and half its height, since it fills the side's height.
 - They look like widgets, and have the same hover buttons.
-- Drag the title to move, and the edges or corners to resize. Title-only works here too.
+- Drag the title to move, and the edges or corners to resize, where the pointer has the arrows that resize a window (ADR 0090). Title-only works here too.
 - Dropping a window on a floating window just floats it on top.
 
 ## 4. Toolbars

@@ -103,14 +103,14 @@
       </DockPanel>
     </Border>
     <Panel x:Name="GripLayer" IsVisible="False">
-      <Border x:Name="LeftGrip" Classes="edgeGrip" Cursor="SizeWestEast" HorizontalAlignment="Left" />
-      <Border x:Name="RightGrip" Classes="edgeGrip" Cursor="SizeWestEast" HorizontalAlignment="Right" />
-      <Border x:Name="TopGrip" Classes="edgeGrip acrossTheWindow" Cursor="SizeNorthSouth" VerticalAlignment="Top" />
-      <Border x:Name="BottomGrip" Classes="edgeGrip acrossTheWindow" Cursor="SizeNorthSouth" VerticalAlignment="Bottom" />
-      <Border x:Name="TopLeftGrip" Classes="cornerGrip" Cursor="TopLeftCorner" HorizontalAlignment="Left" VerticalAlignment="Top" />
-      <Border x:Name="TopRightGrip" Classes="cornerGrip" Cursor="TopRightCorner" HorizontalAlignment="Right" VerticalAlignment="Top" />
-      <Border x:Name="BottomLeftGrip" Classes="cornerGrip" Cursor="BottomLeftCorner" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
-      <Border x:Name="BottomRightGrip" Classes="cornerGrip" Cursor="BottomRightCorner" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+      <Border x:Name="LeftGrip" Classes="edgeGrip" HorizontalAlignment="Left" />
+      <Border x:Name="RightGrip" Classes="edgeGrip" HorizontalAlignment="Right" />
+      <Border x:Name="TopGrip" Classes="edgeGrip acrossTheWindow" VerticalAlignment="Top" />
+      <Border x:Name="BottomGrip" Classes="edgeGrip acrossTheWindow" VerticalAlignment="Bottom" />
+      <Border x:Name="TopLeftGrip" Classes="cornerGrip" HorizontalAlignment="Left" VerticalAlignment="Top" />
+      <Border x:Name="TopRightGrip" Classes="cornerGrip" HorizontalAlignment="Right" VerticalAlignment="Top" />
+      <Border x:Name="BottomLeftGrip" Classes="cornerGrip" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+      <Border x:Name="BottomRightGrip" Classes="cornerGrip" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
     </Panel>
   </Panel>
 </UserControl>

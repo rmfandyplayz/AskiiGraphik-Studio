@@ -568,7 +568,7 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Changing the look (Style, Dividers, Fill, the colours and so on) redraws the table being edited and is no undo step. One press of a Columns or Rows button, one typed number and one scroll are a step each | `Core/Tools/Tables/TableTool.cs` | 5.7 |
 | Choosing a character in the Characters window makes the Style "Single character" unless the fill already uses it, as with the Rectangle | `Core/Tools/Shapes/ShapeOptions.cs` | 5.7 |
 | The pointer is the Move tool's hand over the table's cells and beside the table, the arrows with a bar over a divider, as between docked windows, and the arrows that resize a window over an edge or a corner. It stays that way during the drag, and is the normal arrow while Cmd (Ctrl) is held | `Core/Tools/Tables/TableAim.cs`, `Canvas/ToolCursors.cs` | 5.7b |
-| On a Mac, the arrows over an edge or a corner are drawn by the app to look like the system's, since Avalonia has none there: two black arrowheads with a white outline, 24 × 24 | `Canvas/ToolCursors.cs`, `AppResizeCursor…` in `Tokens.axaml` | 5.7b |
+| On a Mac, the arrows over an edge or a corner, a floating window's too, are drawn by the app to look like the system's, since Avalonia has none there: two black arrowheads with a white outline, 24 × 24 | `Theme/ResizeCursors.cs`, `AppResizeCursor…` in `Tokens.axaml` | 5.7b |
 
 ### Number boxes (step 5.7b, ADR 0090)
 
@@ -611,6 +611,7 @@ The owner's ideas, parked until the stage they belong to.
 - **How arrow runs bring the selection into view** (raised when M4 closed, 2026-11-24; **the owner's UX call, no milestone yet**): the owner found some of 4.11b's behaviour undesirable, though working as built (ADR 0077), and will decide what it should do.
 
 - **Faint brush edges keep their ink on the stroke's side** (raised after 4.10b's testing; **for M10**): on a faint soft edge, matching darkness outweighs where the ink sits, so the outermost row can pick a glyph inked away from the stroke, such as the Fine ramp's backtick along a stroke's top, leaving a gap of about a cell and a half below it. A fix would rule out glyphs inked away from the stroke on faint edges, in the whole-cell fallback too; a rough try closed the gap but left the two edges uneven the other way, so it needs tuning and a recheck of circles and squares. A finer ink grid wouldn't help (the owner agreed not to try one).
+- **Slow spots seen while testing M5** (**for M10**): dragging a big Precise ellipse quickly on a 400 × 400 canvas ran at about 25 fps (5.3), and dragging a gradient's ends about on the tall sample document at about 22 fps, 12 at its 1% lows (5.8a). Both are on a fast computer.
 
 - **Other ways of painting as optional plugins** (raised after 4.10b's testing; **for M9**): built-in plugins could add back older brush behaviours, such as 4.6's whole cells, or bring new ways of drawing, as a choice for users who want more control than the one brush.
 

@@ -2,9 +2,11 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.App.Actions;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Resources;
 using AskiiArt.App.Shell.Docking;
 using AskiiArt.App.Tests.Fakes;
+using AskiiArt.App.Theme;
 using AskiiArt.Docking.Layouts;
 using Avalonia;
 using Avalonia.Controls;
@@ -354,6 +356,24 @@ public sealed class WindowDraggingTests : IDisposable
 
         Assert.True(Frame(Layers).IsFloating);
         Assert.False(Frame(History).IsFloating);
+    }
+
+    // Avalonia's own cursor for a corner is a crosshair on a Mac, so there they're drawn (ADR 0090).
+    [AvaloniaFact]
+    public void AWindowsEdgesAndCorners_HaveTheCursorsThatResize()
+    {
+        ShowWindow();
+        var cursors = new ResizeCursors(_host, PlatformTraits.Current);
+        ResizeEdge[] expected =
+        [
+            ResizeEdge.Side, ResizeEdge.Side, ResizeEdge.TopOrBottom, ResizeEdge.TopOrBottom,
+            ResizeEdge.TopLeftCorner, ResizeEdge.TopRightCorner, ResizeEdge.BottomLeftCorner, ResizeEdge.BottomRightCorner
+        ];
+
+        Frame(Layers).SetResizeCursors(cursors);
+
+        Assert.Equal(expected.Select(cursors.For), Frame(Layers).ResizeGrips.Select(grip => grip.Grip.Cursor));
+        Assert.All(Frame(History).ResizeGrips, grip => Assert.NotNull(grip.Grip.Cursor));
     }
 
     [AvaloniaFact]
