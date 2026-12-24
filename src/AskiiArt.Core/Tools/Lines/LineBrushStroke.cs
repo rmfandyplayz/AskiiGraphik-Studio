@@ -69,7 +69,7 @@ internal sealed class LineBrushStroke
         var layer = _session.ActiveLayer;
         var canvas = _session.Document.CanvasSize;
         var edits = _session.EditCellsInSelection(_layerId);
-        foreach (var point in _line.MoveTo(input.Cell, input.Position))
+        foreach (var point in _line.MoveTo(input.Position))
         {
             if (!canvas.Contains(point))
                 continue;

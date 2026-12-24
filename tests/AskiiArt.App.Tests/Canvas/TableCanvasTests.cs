@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.App.Canvas;
+using AskiiArt.App.Hosting;
 using AskiiArt.App.Shell.NumberBoxes;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.App.ToolOptions;
@@ -40,6 +41,8 @@ public sealed class TableCanvasTests : IDisposable
         _canvas.ViewModel.SelectTool(TableTool.Id);
         Dispatcher.UIThread.RunJobs();
     }
+
+    private static string MoveCursor => PlatformTraits.Current.PanCursor.ToString();
 
     private CommandHistory History => _canvas.Session.History;
 
@@ -100,17 +103,46 @@ public sealed class TableCanvasTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void ADragFromOneOfItsCells_MovesIt_WithTheMoveCursor()
+    public void ADragFromOneOfItsCells_OrBesideIt_MovesIt_WithTheMoveCursor()
     {
         PlaceTable();
         _window.MouseMove(CentreOf(new CellPoint(5, 2)));
-        Assert.Null(_control.Cursor);
+        Assert.NotEqual(MoveCursor, _control.Cursor?.ToString());
 
         _window.MouseMove(CentreOf(new CellPoint(3, 2)));
-        Assert.NotNull(_control.Cursor);
-
+        Assert.Equal(MoveCursor, _control.Cursor?.ToString());
         Drag(new CellPoint(3, 2), new CellPoint(5, 2));
         Assert.Equal("···+---+---+---+····", Top);
+
+        _window.MouseMove(CentreOf(new CellPoint(19, 9)));
+        Assert.Equal(MoveCursor, _control.Cursor?.ToString());
+        Drag(new CellPoint(19, 9), new CellPoint(18, 9));
+        Assert.Equal("··+---+---+---+·····", Top);
+    }
+
+    [AvaloniaFact]
+    public void AClickBesideIt_FinishesIt_AndTheCursorIsTheNormalOneAgain()
+    {
+        PlaceTable();
+
+        Click(new CellPoint(19, 9), MouseButton.Left);
+
+        Assert.False(_canvas.ViewModel.ActiveTool.TakesUndo);
+        Assert.Equal("·+---+---+---+······", Top);
+        Assert.Equal(1, History.UndoCount);
+        Assert.Null(_control.Cursor);
+    }
+
+    // The pasteboard around the canvas is beside the table too.
+    [AvaloniaFact]
+    public void AClickPastTheCanvas_FinishesIt()
+    {
+        PlaceTable();
+
+        Click(new CellPoint(22, 5), MouseButton.Left);
+
+        Assert.False(_canvas.ViewModel.ActiveTool.TakesUndo);
+        Assert.Equal(1, History.UndoCount);
     }
 
     // Pressing Ctrl changes what a click does before the pointer moves.

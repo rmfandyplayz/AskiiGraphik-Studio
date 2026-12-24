@@ -18,7 +18,7 @@ Step 4.6 adds Cut, Copy and Paste to the Edit menu. ARCHITECTURE §10 left them 
 - **Cut** is Copy then `SelectionContents.Clear` as one step named Cut; the selection stays. Copy works on a locked layer but not on a hidden one; Cut and Paste need a layer that's neither.
 - **At the Text tool's caret**, Paste types the clipboard's text from the caret, each line starting under the first, clipped to the selection like typing. Cells past the edges or with characters the document can't hold are skipped, keeping the text's shape. It's one Paste step of its own.
 - **Copy as Text and Copy as ANSI** copy the selection's bounding rectangle while anything is selected, unselected cells as spaces; the whole canvas otherwise.
-- **The move cursor:** `ITool.ShowsMoveCursorAt` (false by default) lets the Move tool ask for it over the selected cells, or anywhere on the canvas when nothing is selected, unless the layer is locked or hidden. It's the pan cursor's shape: the four-way arrows on Windows and Linux, the open hand on macOS, where Avalonia's four-way arrows are a crosshair.
+- **The move cursor:** `ITool.CursorAt` (the normal arrow by default) lets the Move tool ask for it over the selected cells, or anywhere on the canvas when nothing is selected, unless the layer is locked or hidden. It's the pan cursor's shape: the four-way arrows on Windows and Linux, the open hand on macOS, where Avalonia's four-way arrows are a crosshair.
 
 ## Alternatives
 
@@ -33,3 +33,5 @@ Step 4.6 adds Cut, Copy and Paste to the Edit menu. ARCHITECTURE §10 left them 
 - Paste at the pointer needs the pointer over the canvas; Edit → Paste from the menu bar always uses the fallback.
 
 Updated 2026-11-22: since ADR 0070, a paste is a Paste step, and each later drag or run of arrow presses is a Move step of its own. Esc no longer takes a paste away; undoing the Paste step does.
+
+Updated 2026-12-23: a tool can ask for other cursors too, so `ShowsMoveCursorAt` became `CursorAt` (ADR 0090).

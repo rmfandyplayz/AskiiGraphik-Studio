@@ -152,7 +152,7 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | The canvas scrolls to keep the caret on screen | `CanvasControl` | 1.5 |
 | Characters the document's character set doesn't allow are silently skipped | `TextTool` | 1.5 |
 | ASCII Only is a check-mark item in the Document menu (the Edit menu in 1.5), and switching to it asks first when it would remove characters | `DocumentActions`, `AsciiOnlyConfirm*` strings | 1.5, 1.6 |
-| The Hand tool shows the pan cursor for as long as it's chosen, not only while dragging. Avalonia has no open hand of its own (its Hand is the link pointer), so the pan cursor is the system's open hand on a Mac and the four-way move arrows elsewhere, for Space + drag too | `Canvas/PanCursor.cs`, `Canvas/CanvasControl.cs` | 2b.3a, 2b.3a follow-ups |
+| The Hand tool shows the pan cursor for as long as it's chosen, not only while dragging. Avalonia has no open hand of its own (its Hand is the link pointer), so the pan cursor is the system's open hand on a Mac and the four-way move arrows elsewhere, for Space + drag too | `PlatformTraits.PanCursor`, `Canvas/CanvasControl.cs` | 2b.3a, 2b.3a follow-ups |
 | From typing, one Esc goes straight to the Hand tool and the caret goes with it, rather than a first Esc removing the caret | `Canvas/CanvasView.axaml.cs` | 2b.3a |
 | Colors toolbar (Brush Options until 3.2), as the owner sketched it: "FG:", a swatch button, a small dot, "BG:" and a swatch button. The chosen swatch looks pressed. Each swatch's tooltip names its colour (such as "FG: Red", or a hex code in RGB documents) and says what clicking, X and D do. It sits in the top-right corner by default, in the owner's layout from 3.2 | `Painting/ColorsToolbar.axaml`, `Shell/Docking/ShellDefaultLayout.cs` | 2b.3a follow-ups, 3.2 |
 | A colour of None shows as an empty square with a red diagonal slash, top-left to bottom-right, on the Colors toolbar's swatches and the Swatches window's None button | `Painting/ColorSwatch.cs`, `AppColorNoneSlash*` tokens | 2b.3a follow-ups |
@@ -340,7 +340,7 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Choice | Where | Step |
 |---|---|---|
 | The Move tool is on V, after Hand in the Tools menu and on the Tools toolbar. The button's label is "Move" | `Core/Tools/BuiltInToolGroups.cs`, `Strings.resx` (`ToolMove`) | 4.5 |
-| Over the cells a drag would move (the selected ones, or anywhere on the canvas when nothing is selected) the pointer is the pan cursor's shape: the four-way arrows on Windows and Linux, the open hand on macOS. Elsewhere, and on a locked or hidden layer, it's the normal arrow | `MoveTool.ShowsMoveCursorAt`, `Canvas/CanvasControl.cs` (`UpdateCursor`), `Canvas/PanCursor.cs` | 4.6 |
+| Over the cells a drag would move (the selected ones, or anywhere on the canvas when nothing is selected) the pointer is the pan cursor's shape: the four-way arrows on Windows and Linux, the open hand on macOS. Elsewhere, and on a locked or hidden layer, it's the normal arrow | `MoveTool.CursorAt`, `Canvas/CanvasControl.cs` (`UpdateCursor`), `PlatformTraits.PanCursor` | 4.6 |
 | Shift+arrow nudges by 10 cells. During a drag the arrow keys do nothing | `Core/Tools/Moving/MoveTool.cs` (`FarStep`), `Canvas/ToolKeymap.cs` | 4.5 |
 | The step is called Move, for a copy too. A drag that ends where it began, or a click on a selected cell, makes no step. A click on an unselected cell is a Deselect step | `Strings.resx` (`UndoStepMove`), `Core/Tools/Moving/FloatingMove.cs`, `MoveTool.cs` | 4.5, 4.8 |
 | Alt at the press copies, and always starts a new move, so each Alt-drag during a move leaves another copy behind | `MoveTool.cs` | 4.5 |
@@ -561,12 +561,14 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | A divider fits where it leaves at least one empty cell on both sides. Cmd+click (Ctrl+click) on an edge anywhere else does nothing | `Core/Tools/Tables/TableLines.cs` | 5.7 |
 | Dragging an edge or a corner spreads the dividers as they were. A table can't be dragged smaller than one canvas cell in each of its own, and an edge can't cross the one opposite. Shift keeps a dragged corner looking square, and Alt does nothing there | `Core/Tools/Tables/TableTool.cs` | 5.7 |
 | Where a divider meets the border, or just beside it when zoomed out, the pointer takes the divider. Where two dividers cross, it takes the nearer | `Core/Tools/Tables/Table.cs` | 5.7 |
-| Dragging one of the table's cells moves all of it, as one step, partly off the canvas too. Shift keeps it to straight across or down, as with the Move tool. A press beside the table does nothing, so a new table needs Enter first | `Core/Tools/Tables/TableTool.cs` | 5.7b |
+| Dragging one of the table's cells, or from beside the table, moves all of it, as one step, partly off the canvas too. Shift keeps it to straight across or down, as with the Move tool | `Core/Tools/Tables/TableTool.cs` | 5.7b |
+| A click beside the table finishes it when it's let go, as Enter does, also past the canvas's edges. It doesn't start a new table: the next drag does. A drag that ends where it began doesn't finish it, and nor does a click with Cmd (Ctrl) held | `Core/Tools/Tables/TableTool.cs` | 5.7b |
 | While Cmd (Ctrl) is held, a press only adds or removes dividers and never holds anything, so missing a line can't move the table | `Core/Tools/Tables/TableAim.cs` | 5.7b |
 | Delete removes the divider under the pointer as Backspace does. Away from one neither does anything, rather than empty the selected cells | `Core/Tools/Tables/TableTool.cs` | 5.7 |
 | Changing the look (Style, Dividers, Fill, the colours and so on) redraws the table being edited and is no undo step. One press of a Columns or Rows button, one typed number and one scroll are a step each | `Core/Tools/Tables/TableTool.cs` | 5.7 |
 | Choosing a character in the Characters window makes the Style "Single character" unless the fill already uses it, as with the Rectangle | `Core/Tools/Shapes/ShapeOptions.cs` | 5.7 |
-| The pointer is the Move tool's hand over the table's cells, and the normal arrow over its lines and corners | `Canvas/CanvasControl.cs` | 5.7b |
+| The pointer is the Move tool's hand over the table's cells and beside the table, the arrows with a bar over a divider, as between docked windows, and the arrows that resize a window over an edge or a corner. It stays that way during the drag, and is the normal arrow while Cmd (Ctrl) is held | `Core/Tools/Tables/TableAim.cs`, `Canvas/ToolCursors.cs` | 5.7b |
+| On a Mac, the arrows over an edge or a corner are drawn by the app to look like the system's, since Avalonia has none there: two black arrowheads with a white outline, 24 × 24 | `Canvas/ToolCursors.cs`, `AppResizeCursor…` in `Tokens.axaml` | 5.7b |
 
 ### Number boxes (step 5.7b, ADR 0090)
 
@@ -583,6 +585,7 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | The tool is named "Line Brush", last in the Brush group (key 5) and after Character Brush in the Tools menu. Its undo step is "Paint", like the other brushes' | `ToolLineBrush` in `Strings.resx`, `MenuLayout.cs`, `Core/Tools/Lines/LineBrushStroke.cs` | 5.9 |
 | The options are named "Style", "Pixel perfect", "Include joins" and "Character", in that order. Style and Include joins are the Line tool's, with the same values, so there are no box styles. Pixel perfect starts on | `Core/Tools/Lines/LineBrushTool.cs` | 5.9 |
 | The characters go by the way the line runs over two cells before and two after, so the last few can change while drawing | `Core/Tools/Lines/FreehandLine.cs` | 5.9 |
+| On a slope, Pixel perfect keeps the cell that the line runs through more of, so the last cell can jump to the one above, below or beside it while drawing | `Core/Tools/Lines/FreehandLine.cs` | 5.9 |
 | Without Pixel perfect, a square turn gets a `+`, as a rectangle's corners do. With it, the corner's cell is left out | `Core/Tools/Lines/FreehandLine.cs` | 5.9 |
 | A click draws one cell, a `-` in Standard. Shift does nothing, as with the other brushes: straight lines are the Line tool's | `Core/Tools/Lines/LineBrushTool.cs` | 5.9 |
 | Alt+click picks both colours, and the character too only in Single character, where it's used | `Core/Tools/Lines/LineBrushTool.cs` | 5.9 |

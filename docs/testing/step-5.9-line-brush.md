@@ -54,7 +54,7 @@ This checks dragging a table by one of its cells.
 | # | Do this | Expected result |
 |---|---|---|
 | 1 | Make a new document as in Setup. Press **U**, then **5**, and drag a table about 30 × 12 | A table of 3 × 3 with a ring on each corner |
-| 2 | Move the pointer over an empty cell of the table, then over its lines | A hand over the cells, and the normal arrow over the lines |
+| 2 | Move the pointer over an empty cell of the table, then over its lines | A hand over the cells, arrows with a bar over the dividers, and two arrowheads over the edges and corners |
 | 3 | Press in an empty cell and drag | The whole table moves with the pointer, dividers and all, and the pointer stays a hand |
 | 4 | Drag it partly off the canvas, let go, and drag it back | The part that was off the canvas is still there |
 | 5 | Drag it with **Shift** held | It only moves straight across, or straight up and down |
@@ -121,6 +121,7 @@ This checks the rule you described: no cell of a line has a neighbour beside it 
 | 3 | Turn **Pixel perfect** off and draw the same | Now there are L shapes in the slopes |
 | 4 | Turn it on again. Draw a short flat line, let go, and draw a second line down from right below its end | The first line keeps all its `#`s, though the two make an L together |
 | 5 | Type a few words with the Text tool (**T**), then draw a slope across them with the Line Brush, slowly | Letters next to the line stay as they were, also where the line was for a moment before its corner was taken out |
+| 6 | *Added 2026-12-23, after the fix.* Choose **Precise** and draw slopes, some steep and some nearly flat, slowly and fast. Do it with **Pixel perfect** on, then off | No `/` in a line that goes down to the right, no `\` in one that goes up to the right, and no `-` where the line runs along the top or the bottom of a cell. A very shaky line can still have one now and then |
 
 ### T7: Joins, undo and picking
 

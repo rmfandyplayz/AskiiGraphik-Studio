@@ -78,7 +78,7 @@ Claude Code may build any temporary UI it needs to exercise a feature. Keep it p
 
 The same code runs on Windows, macOS and Linux, and what differs is in as few places as possible (ADR 0087).
 
-- **Simple differences** are traits in `PlatformTraits` (App, `Hosting/`): where settings go, whether the app outlives its window, the system menu bar, the caret's keys, Ctrl or Cmd, the pan cursor. Each is named after what differs, not after the platform. `PlatformTraits.Current` is the running platform's, and a test can use any platform's.
+- **Simple differences** are traits in `PlatformTraits` (App, `Hosting/`): where settings go, whether the app outlives its window, the system menu bar, the caret's keys, Ctrl or Cmd, the pan cursor, whether Avalonia has cursors for resizing. Each is named after what differs, not after the platform. `PlatformTraits.Current` is the running platform's, and a test can use any platform's.
 - **Nothing else asks which OS this is.** Code takes the traits it needs.
 - **Different behaviour,** rather than a different value, gets an interface or base class with an implementation per platform, chosen at startup through DI. Add one when something first needs it; nothing does yet.
 - **Native calls** stay in small classes of their own, such as `MacOSDocumentEdited`, and check whether the feature is there rather than which OS it is.

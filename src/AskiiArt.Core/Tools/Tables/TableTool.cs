@@ -14,12 +14,12 @@ namespace AskiiArt.Core.Tools.Tables;
 /// <summary>
 /// The Table tool (ADR 0089), the Shapes group's. A drag places a table in the box from the cell it starts in to the
 /// cell under the pointer, which Shift and Alt shape as they do a rectangle's, with the chosen number of columns and
-/// rows. Until it's finished, its dividers can be dragged, and its edges and corners, which resize it, and any of its
-/// cells, which moves all of it (ADR 0090). Ctrl+click (Cmd+click on a Mac) on an edge adds a divider there and on a
+/// rows. Until it's finished, its dividers can be dragged, and its edges and corners, which resize it, and a drag from
+/// anywhere else moves all of it (ADR 0090). Ctrl+click (Cmd+click on a Mac) on an edge adds a divider there and on a
 /// divider takes it away, as a right click or Backspace on it does, and choosing another number of columns or rows
 /// spaces them evenly.
 /// The table shows in the document as it's edited. Every change is a step of the tool's own, which Undo and Redo go
-/// through. Enter makes it one undo step of the document, as switching tools does. Esc takes it away, and Undo brings
+/// through. Enter makes it one undo step of the document, as a click beside it and switching tools do. Esc takes it away, and Undo brings
 /// it back until something else changes, all as with a gradient (ADR 0084).
 /// </summary>
 public sealed class TableTool : ITool
@@ -161,7 +161,8 @@ public sealed class TableTool : ITool
     }
 
     /// <summary>
-    /// Places the table, unless its box is too small for one, or lets go of what's held.
+    /// Places the table, unless its box is too small for one, or lets go of what's held. A click beside the table
+    /// finishes it.
     /// </summary>
     public void PointerReleased(ToolPointerInput input)
     {
@@ -179,7 +180,9 @@ public sealed class TableTool : ITool
         {
             FollowDrag();
             _drag = null;
-            if (drag.Table != drag.Pressed)
+            if (drag.IsClickBeside)
+                Finish();
+            else if (drag.Table != drag.Pressed)
                 Push(drag.Table);
         }
 
@@ -193,8 +196,12 @@ public sealed class TableTool : ITool
         RemoveUnderPointer();
     }
 
-    /// <summary>True while the pointer is on one of the table's cells, which a drag moves the table by.</summary>
-    public bool ShowsMoveCursorAt(CellPoint cell) => _shown.Aim.Kind == TableAimKind.MoveTable;
+    /// <summary>
+    /// Once a table is placed, what a drag would do: move a divider, resize the table by an edge or a corner, or move
+    /// all of it. It stays the same during the drag, wherever the pointer gets to.
+    /// </summary>
+    public ToolCursor CursorAt(CellPoint cell) =>
+        _shown.Table is { } table ? _shown.Aim.CursorOn(table) : ToolCursor.Normal;
 
     /// <summary>
     /// Follows Shift, Alt and Ctrl or Cmd at once, though the pointer hasn't moved: what's being dragged, or what a
@@ -576,6 +583,9 @@ public sealed class TableTool : ITool
     // what's held where it is now.
     private sealed class Drag(TableAim aim, Table pressed, CellPoint pressedCell)
     {
+        // Beside the table, and still in the cell it was pressed in.
+        public bool IsClickBeside => Aim.Kind == TableAimKind.MoveTable && !HasMoved && !Pressed.Box.Contains(PressedCell);
+
         public TableAim Aim { get; } = aim;
 
         public Table Pressed { get; } = pressed;

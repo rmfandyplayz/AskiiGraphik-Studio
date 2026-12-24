@@ -109,7 +109,7 @@ The Brush group (ADR 0049) has five brushes. All but the Line Brush share one si
   - A character the document's character set can't hold paints nothing.
 - **Line Brush** (step 5.9, ADR 0091) draws freehand lines in the line characters of §8.5, with the Line tool's Style and Include joins. It has no tip, so no size, intensity or softness.
   - **Characters** come from the way the line runs over a few cells around each one (`FreehandLine`), so a wobble doesn't make them flicker, and the last few can change as the line goes on.
-  - **Pixel perfect** (on by default) takes out a cell where the line turns from one side of it to the next, so the line steps diagonally. Only the stroke's own cells count.
+  - **Pixel perfect** (on by default) takes out a cell where the line turns from one side of it to the next, so the line steps diagonally. On a slope it keeps the cell that the line runs through more of, so it takes the cells that the Line tool takes. Only the stroke's own cells count.
   - Alt+click picks both colours, and the character too in Single character.
 
 ### 8.5 Lines and shapes
@@ -140,7 +140,7 @@ The Line, Curve, Rectangle and Ellipse tools follow a `LinePath`, straight piece
   - **Finishing:** anchors and handles can be dragged until the curve is finished with Enter, a double-click, or a click on the first anchor, which closes it. Any other change to the history ends the curve where it is, at once.
 
 - **Table** (ADRs 0089, 0090) draws a table in the box a drag makes, shaped as a rectangle's is, with the chosen number of Columns and Rows spaced evenly.
-  - **Editing:** until Enter, dividers can be dragged, and edges and corners, which resize the table and take the dividers with them. Dragging one of its cells moves the whole table. Every change is a step of the tool's own.
+  - **Editing:** until Enter or a click beside the table, dividers can be dragged, and edges and corners, which resize the table and take the dividers with them. A drag from anywhere else, beside the table too, moves all of it. The pointer's shape says which it would be (`ITool.CursorAt`). Every change is a step of the tool's own.
   - **Dividers** are added by Ctrl+click (Cmd+click) on an edge, and taken away by the same on a divider, a right click or Backspace. `TableAim` says what a press would do.
   - **The model:** `Table` is immutable, two lists of lines (`TableLines`) at least one cell apart.
   - **Characters:** `TablePainter` works out each cell's arms from the lines through it, so the lines always join each other, in any style. In a box style, the **Dividers** can have another style than the border, apart from heavy with double.

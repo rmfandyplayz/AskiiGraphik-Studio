@@ -3,7 +3,6 @@
 
 using System.Text;
 using AskiiArt.Core.Documents;
-using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Tests.Ramps;
 using AskiiArt.Core.Tools.Lines;
 
@@ -15,20 +14,6 @@ public sealed class LineGlyphPickerTests
 {
     private const double HalfAsWide = 0.5;
     private static readonly Rune _star = new('*');
-
-    // Glyphs whose ink lies in plain places: - across the middle, _ along the bottom, ' at the top, | down the
-    // middle, and / and \ corner to corner. Other candidates show no ink, so they're never picked.
-    private static readonly FakeGlyphDensities _glyphs = new(
-        new Dictionary<char, double>(),
-        new Dictionary<char, GlyphShape>
-        {
-            ['-'] = ShapeWhere((column, row) => row is 3 or 4 && column is 1 or 2),
-            ['_'] = ShapeWhere((_, row) => row is 6 or 7),
-            ['\''] = ShapeWhere((column, row) => row <= 2 && column is 1 or 2),
-            ['|'] = ShapeWhere((column, _) => column is 1 or 2),
-            ['/'] = ShapeWhere((column, row) => column == (7 - row) / 2),
-            ['\\'] = ShapeWhere((column, row) => column == row / 2)
-        });
 
     [Theory]
     [InlineData(8, 0, '-')]
@@ -131,7 +116,7 @@ public sealed class LineGlyphPickerTests
     [Fact]
     public void ACellWidthOfZeroOrLess_IsRefused()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new LineGlyphPicker(0, _glyphs, CharacterSet.Ascii));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LineGlyphPicker(0, PlainLineInk.Font, CharacterSet.Ascii));
     }
 
     [Theory]
@@ -182,33 +167,21 @@ public sealed class LineGlyphPickerTests
     [Fact]
     public void BoxStyles_AreDrawnInStandard_WhereTheCharacterSetCantHoldThem()
     {
-        var picker = new LineGlyphPicker(HalfAsWide, _glyphs, CharacterSet.Ascii);
+        var picker = new LineGlyphPicker(HalfAsWide, PlainLineInk.Font, CharacterSet.Ascii);
         var rectangle = LinePath.Rectangle(new CellRect(0, 0, 6, 4));
 
         Assert.Equal(LineStyle.Standard, picker.Drawn(LineStyle.HeavyBox));
         Assert.Equal(Pick(rectangle, LineStyle.Standard), picker.Pick(rectangle, LineStyle.HeavyBox, _star));
         Assert.Equal(LineStyle.Precise, picker.Drawn(LineStyle.Precise));
         Assert.Equal(LineStyle.Box,
-            new LineGlyphPicker(HalfAsWide, _glyphs, CharacterSet.Unicode).Drawn(LineStyle.Box));
+            new LineGlyphPicker(HalfAsWide, PlainLineInk.Font, CharacterSet.Unicode).Drawn(LineStyle.Box));
     }
 
     private static IReadOnlyList<LineGlyph> Pick(LinePath path, LineStyle style) =>
-        new LineGlyphPicker(HalfAsWide, _glyphs, CharacterSet.Ascii).Pick(path, style, _star);
+        new LineGlyphPicker(HalfAsWide, PlainLineInk.Font, CharacterSet.Ascii).Pick(path, style, _star);
 
     private static IReadOnlyList<LineGlyph> PickInUnicode(LinePath path, LineStyle style) =>
-        new LineGlyphPicker(HalfAsWide, _glyphs, CharacterSet.Unicode).Pick(path, style, _star);
+        new LineGlyphPicker(HalfAsWide, PlainLineInk.Font, CharacterSet.Unicode).Pick(path, style, _star);
 
     private static CanvasPoint Middle(int x, int y) => new(x + 0.5, y + 0.5);
-
-    private static GlyphShape ShapeWhere(Func<int, int, bool> inked)
-    {
-        var parts = new double[GlyphShape.PartCount];
-        for (var row = 0; row < GlyphShape.Rows; row++)
-        {
-            for (var column = 0; column < GlyphShape.Columns; column++)
-                parts[row * GlyphShape.Columns + column] = inked(column, row) ? 1 : 0;
-        }
-
-        return new GlyphShape(parts);
-    }
 }

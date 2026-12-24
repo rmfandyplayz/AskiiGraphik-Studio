@@ -96,7 +96,7 @@ public sealed class MoveToolZoneTests
         Drag((-5, 0), (-4, 1));
 
         Assert.Equal(new CellRect(-4, 1, 2, 1), SelectedBounds);
-        Assert.True(_tool.ShowsMoveCursorAt(new CellPoint(-3, 1)));
+        Assert.Equal(ToolCursor.Move, _tool.CursorAt(new CellPoint(-3, 1)));
     }
 
     [Fact]

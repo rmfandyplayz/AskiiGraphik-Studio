@@ -41,10 +41,10 @@ public interface ITool
     bool IsTakingText { get; }
 
     /// <summary>
-    /// Whether the pointer shows the move cursor over <paramref name="cell"/>, as it does over the cells a drag of the
-    /// Move tool would move (ADR 0067).
+    /// The pointer's shape over <paramref name="cell"/>, which says what a drag from there would do, as over the cells
+    /// that the Move tool would move (ADR 0067).
     /// </summary>
-    bool ShowsMoveCursorAt(CellPoint cell) => false;
+    ToolCursor CursorAt(CellPoint cell) => ToolCursor.Normal;
 
     /// <summary>What the canvas draws on top of the document for this tool.</summary>
     ToolOverlay Overlay { get; }

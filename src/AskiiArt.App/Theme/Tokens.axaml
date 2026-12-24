@@ -238,6 +238,15 @@
   <x:Double x:Key="AppWindowPlaceholderPlusSize">10</x:Double>
   <!-- The line along a gap between widgets, or a side's inner edge: faint with the pointer over it, solid while held. -->
   <x:Double x:Key="AppResizeLineThickness">3</x:Double>
+
+  <!-- The cursors that resize something, where the platform's own can't be shown (Canvas/ToolCursors.cs): two arrowheads
+       that point away from the middle, at 0,0, turned to the way it resizes. The outline goes around them, half of it
+       under the fill. The size is a whole number of pixels. -->
+  <StreamGeometry x:Key="AppResizeCursorArrows">M-9.5,0 L-3,-4 L-3,4 Z M9.5,0 L3,-4 L3,4 Z</StreamGeometry>
+  <SolidColorBrush x:Key="AppResizeCursorFillBrush" Color="#FF000000" />
+  <SolidColorBrush x:Key="AppResizeCursorOutlineBrush" Color="#FFFFFFFF" />
+  <x:Double x:Key="AppResizeCursorOutlineThickness">2</x:Double>
+  <x:Int32 x:Key="AppResizeCursorSize">24</x:Int32>
   <!-- Sides shrink before the space between them gets narrower than this. -->
   <x:Double x:Key="AppCanvasRegionMinWidth">320</x:Double>
 

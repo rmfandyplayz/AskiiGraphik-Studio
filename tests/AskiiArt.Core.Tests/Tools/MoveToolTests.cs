@@ -771,15 +771,15 @@ public sealed class MoveToolTests
     {
         SelectTheFirstTwoCells();
 
-        Assert.True(_tool.ShowsMoveCursorAt(new CellPoint(1, 0)));
-        Assert.False(_tool.ShowsMoveCursorAt(new CellPoint(2, 0)));
+        Assert.Equal(ToolCursor.Move, _tool.CursorAt(new CellPoint(1, 0)));
+        Assert.Equal(ToolCursor.Normal, _tool.CursorAt(new CellPoint(2, 0)));
     }
 
     [Fact]
     public void WithNothingSelected_TheMoveCursorShowsAnywhereOnTheCanvas()
     {
-        Assert.True(_tool.ShowsMoveCursorAt(new CellPoint(5, 2)));
-        Assert.False(_tool.ShowsMoveCursorAt(new CellPoint(6, 2)));
+        Assert.Equal(ToolCursor.Move, _tool.CursorAt(new CellPoint(5, 2)));
+        Assert.Equal(ToolCursor.Normal, _tool.CursorAt(new CellPoint(6, 2)));
     }
 
     [Fact]
@@ -787,7 +787,7 @@ public sealed class MoveToolTests
     {
         History.Execute(new SetLayerPropertiesCommand(Layer.Id, Layer.Properties with { IsLocked = true }));
 
-        Assert.False(_tool.ShowsMoveCursorAt(new CellPoint(0, 0)));
+        Assert.Equal(ToolCursor.Normal, _tool.CursorAt(new CellPoint(0, 0)));
     }
 
     private static CellClip Clip(string text) => PastedText.ToClip(text)!;

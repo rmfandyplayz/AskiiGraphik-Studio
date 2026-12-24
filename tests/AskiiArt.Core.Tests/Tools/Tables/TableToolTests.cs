@@ -304,7 +304,7 @@ public sealed partial class TableToolTests
     }
 
     [Fact]
-    public void AClickInACell_OrADragBackToIt_OrFromBesideTheTable_MovesNothing()
+    public void AClickInACell_OrADragBackToIt_MovesNothing()
     {
         PlaceTable();
 
@@ -312,7 +312,6 @@ public sealed partial class TableToolTests
         Press(3, 2);
         Move(5, 2);
         Release(3, 2);
-        Drag((15, 8), (2, 2));
 
         Assert.Equal(_threeByThree, Rows);
         _tool.Undo();
@@ -320,23 +319,107 @@ public sealed partial class TableToolTests
     }
 
     [Fact]
-    public void TheMoveCursor_ShowsOverTheTablesCells_AndWhileItMoves()
+    public void ADragFromBesideTheTable_MovesItToo()
     {
-        Assert.False(ShowsMoveCursorAt(3, 2));
         PlaceTable();
 
-        Assert.True(ShowsMoveCursorAt(3, 2));
-        Assert.False(ShowsMoveCursorAt(5, 2));
-        Assert.False(ShowsMoveCursorAt(3, 1));
-        Assert.False(ShowsMoveCursorAt(15, 8));
-        Assert.False(ShowsMoveCursorAt(3, 2, ToolModifiers.Command));
+        Drag((15, 8), (14, 7));
+
+        Assert.True(_tool.IsEditing);
+        Assert.Equal("+---+---+---+···", Rows[0]);
+        _tool.Undo();
+        Assert.Equal(_threeByThree, Rows);
+    }
+
+    // It finishes when it's let go, since the press could be the start of a drag.
+    [Fact]
+    public void AClickBesideTheTable_FinishesIt_AsEnterDoes()
+    {
+        PlaceTable();
+
+        Press(15, 8);
+        Assert.True(_tool.IsEditing);
+        Release(15, 8);
+
+        Assert.False(_tool.IsEditing);
+        Assert.False(_tool.TakesUndo);
+        Assert.Equal(_threeByThree, Rows);
+        Assert.Equal(1, _session.History.UndoCount);
+    }
+
+    [Fact]
+    public void ADragFromBesideTheTable_BackToWhereItBegan_NeitherMovesNorFinishesIt()
+    {
+        PlaceTable();
+
+        Press(15, 8);
+        Move(12, 8);
+        Release(15, 8);
+
+        Assert.True(_tool.IsEditing);
+        Assert.Equal(_threeByThree, Rows);
+    }
+
+    // Ctrl or Cmd is for dividers, so missing the edge with it can't end the table.
+    [Fact]
+    public void ACommandClickBesideTheTable_DoesNothing()
+    {
+        PlaceTable();
+
+        CommandClick(15, 8);
+
+        Assert.True(_tool.IsEditing);
+        Assert.Equal(_threeByThree, Rows);
+    }
+
+    [Fact]
+    public void TheCursor_SaysWhatADragWouldDo()
+    {
+        Assert.Equal(ToolCursor.Normal, CursorAt(3, 2));
+        PlaceTable();
+
+        Assert.Equal(ToolCursor.Move, CursorAt(3, 2));
+        Assert.Equal(ToolCursor.Move, CursorAt(15, 8));
+        Assert.Equal(ToolCursor.ColumnDivider, CursorAt(5, 2));
+        Assert.Equal(ToolCursor.RowDivider, CursorAt(3, 3));
+        Assert.Equal(ToolCursor.SideEdge, CursorAt(1, 2));
+        Assert.Equal(ToolCursor.SideEdge, CursorAt(13, 2));
+        Assert.Equal(ToolCursor.TopOrBottomEdge, CursorAt(3, 1));
+        Assert.Equal(ToolCursor.TopOrBottomEdge, CursorAt(3, 7));
+        Assert.Equal(ToolCursor.FallingCorner, CursorAt(1, 1));
+        Assert.Equal(ToolCursor.FallingCorner, CursorAt(13, 7));
+        Assert.Equal(ToolCursor.RisingCorner, CursorAt(13, 1));
+        Assert.Equal(ToolCursor.RisingCorner, CursorAt(1, 7));
+    }
+
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(5, 2)]
+    [InlineData(3, 1)]
+    [InlineData(15, 8)]
+    public void TheCursor_IsTheNormalOne_WhileAClickIsForDividers(int x, int y)
+    {
+        PlaceTable();
+
+        Assert.Equal(ToolCursor.Normal, CursorAt(x, y, ToolModifiers.Command));
+    }
+
+    [Fact]
+    public void TheCursor_StaysTheSameDuringADrag()
+    {
+        PlaceTable();
 
         Press(3, 2);
-        Assert.True(ShowsMoveCursorAt(15, 8));
+        Assert.Equal(ToolCursor.Move, CursorAt(5, 1));
         Release(3, 2);
 
         Press(5, 2);
-        Assert.False(ShowsMoveCursorAt(6, 4));
+        Assert.Equal(ToolCursor.ColumnDivider, CursorAt(6, 4));
+        Assert.Equal(ToolCursor.ColumnDivider, CursorAt(15, 8));
+        Release(5, 2);
+
+        Press(13, 7);
+        Assert.Equal(ToolCursor.FallingCorner, CursorAt(3, 2));
     }
 
     // Adding and removing dividers
@@ -736,10 +819,10 @@ public sealed partial class TableToolTests
     }
 
     // As the canvas asks, once it has told the tool where the pointer is.
-    private bool ShowsMoveCursorAt(int x, int y, ToolModifiers modifiers = ToolModifiers.None)
+    private ToolCursor CursorAt(int x, int y, ToolModifiers modifiers = ToolModifiers.None)
     {
         Move(x, y, modifiers);
-        return _tool.ShowsMoveCursorAt(new CellPoint(x, y));
+        return _tool.CursorAt(new CellPoint(x, y));
     }
 
     private void RightClick(int x, int y) => _tool.SecondaryPressed(Input(x, y, ToolModifiers.None));

@@ -40,6 +40,13 @@ internal sealed record PlatformTraits
     public required StandardCursorType PanCursor { get; init; }
 
     /// <summary>
+    /// Whether Avalonia can show the cursors that resize a window. On a Mac it can't: it shows a crosshair for the
+    /// corners, and for the edges the arrows with a bar between them that move a divider. So the App draws them there
+    /// (ADR 0090).
+    /// </summary>
+    public required bool HasResizeCursors { get; init; }
+
+    /// <summary>
     /// The folder settings go in. On macOS, .NET's roaming folder is ~/.config, which Mac apps don't use, and its local
     /// one is the Application Support folder they do (ADR 0026).
     /// </summary>
@@ -52,6 +59,7 @@ internal sealed record PlatformTraits
         HasMacCaretKeys = false,
         CommandModifiers = KeyModifiers.Control,
         PanCursor = StandardCursorType.SizeAll,
+        HasResizeCursors = true,
         SettingsFolder = Environment.SpecialFolder.ApplicationData
     };
 
@@ -62,6 +70,7 @@ internal sealed record PlatformTraits
         HasMacCaretKeys = true,
         CommandModifiers = KeyModifiers.Meta,
         PanCursor = StandardCursorType.DragMove,
+        HasResizeCursors = false,
         SettingsFolder = Environment.SpecialFolder.LocalApplicationData
     };
 

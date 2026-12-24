@@ -29,6 +29,14 @@ public sealed class PlatformTraitsTests
     }
 
     [Fact]
+    public void ResizeCursors_AreAvaloniasEverywhereButOnAMac()
+    {
+        Assert.False(PlatformTraits.MacOS.HasResizeCursors);
+        Assert.True(PlatformTraits.Windows.HasResizeCursors);
+        Assert.True(PlatformTraits.Linux.HasResizeCursors);
+    }
+
+    [Fact]
     public void SettingsFolder_OnMacOS_IsApplicationSupport_NotDotConfig()
     {
         if (!OperatingSystem.IsMacOS())

@@ -14,7 +14,10 @@ internal enum TableAimKind
     /// <summary>Takes hold of a divider, an edge or a corner.</summary>
     MoveLine,
 
-    /// <summary>Takes hold of the whole table, by one of its cells.</summary>
+    /// <summary>
+    /// Takes hold of the whole table, by one of its cells or from beside it. Let go beside it without having been
+    /// dragged, it finishes the table.
+    /// </summary>
     MoveTable,
 
     /// <summary>Adds a divider that meets the edge under the pointer there.</summary>
@@ -38,10 +41,7 @@ internal readonly record struct TableAim(TableAimKind Kind, TableGrip Grip = def
     public static TableAim At(Table table, TableGrip? grip, CellPoint cell, bool changesDividers)
     {
         if (grip is not { } pointedAt)
-        {
-            var holdsTable = !changesDividers && table.Box.Contains(cell);
-            return holdsTable ? new TableAim(TableAimKind.MoveTable) : default;
-        }
+            return changesDividers ? default : new TableAim(TableAimKind.MoveTable);
 
         if (!changesDividers)
             return new TableAim(TableAimKind.MoveLine, pointedAt);
@@ -51,5 +51,25 @@ internal readonly record struct TableAim(TableAimKind Kind, TableGrip Grip = def
 
         var isRoom = table.AddDivider(pointedAt, cell) is not null;
         return isRoom ? new TableAim(TableAimKind.AddDivider, pointedAt, cell) : default;
+    }
+
+    /// <summary>The pointer's shape while this is what it's on, or holds, on <paramref name="table"/>.</summary>
+    public ToolCursor CursorOn(Table table) => Kind switch
+    {
+        TableAimKind.MoveTable => ToolCursor.Move,
+        TableAimKind.MoveLine => CursorOfLine(table),
+        _ => ToolCursor.Normal
+    };
+
+    private ToolCursor CursorOfLine(Table table)
+    {
+        if (Grip.IsCorner)
+            return Grip.Column == 0 == (Grip.Row == 0) ? ToolCursor.FallingCorner : ToolCursor.RisingCorner;
+
+        var isDivider = table.IsDivider(Grip);
+        if (Grip.Column is not null)
+            return isDivider ? ToolCursor.ColumnDivider : ToolCursor.SideEdge;
+
+        return isDivider ? ToolCursor.RowDivider : ToolCursor.TopOrBottomEdge;
     }
 }

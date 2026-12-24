@@ -154,6 +154,7 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
     private readonly AltClickMenuGuard _altClickMenuGuard = new();
     private readonly Stopwatch _antsClock = Stopwatch.StartNew();
     private readonly PausableClock _unselectedHatchClock = new();
+    private readonly ToolCursors _cursors;
     private CanvasViewport? _viewport;
     private double _renderScaling = 1;
     private Point? _pointerPosition;
@@ -168,7 +169,6 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
     private Point? _zoomAnchor;
     private CompositeCache? _subscribedComposite;
     private TopLevel? _topLevel;
-    private Cursor? _panCursor;
     private double _horizontalOffset;
     private double _verticalOffset;
     private bool _isPublishingViewport;
@@ -185,6 +185,8 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
             InkBrushProperty, GridLineBrushProperty, HoverBrushProperty, FallbackGlyphBrushProperty,
             PlaceholderGlyphBrushProperty, CaretBrushProperty, CaretThicknessProperty);
     }
+
+    public CanvasControl() => _cursors = new ToolCursors(this, PlatformTraits.Current);
 
     public CompositeCache? Composite
     {
@@ -583,8 +585,7 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
         FollowTool(Tool, null);
         FollowSelection(Selection, null);
         _sceneBuilder.ReleaseCachedPages();
-        _panCursor?.Dispose();
-        _panCursor = null;
+        _cursors.Release();
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -944,16 +945,18 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
         return new BrushOutline(footprint, topLeft);
     }
 
-    // The Move tool's cursor over the cells it would move, past the canvas's edges too, is the same shape as the pan
-    // cursor (ADRs 0067, 0071).
+    // Panning moves the view, so it has the shape that moving anything else has (ADR 0067). A tool's cursor shows past
+    // the canvas's edges too, where a moved selection or a table can be (ADR 0071).
     private void UpdateCursor()
     {
         var pans = _panStart is not null || _isSpaceHeld || Tool?.PansWithPrimaryButton == true;
-        var moves = _pointerCell is { } cell && Tool?.ShowsMoveCursorAt(cell) == true;
-        if (pans || moves)
-            Cursor = _panCursor ??= new Cursor(PlatformTraits.Current.PanCursor);
-        else
-            Cursor = null;
+        var cursor = ToolCursor.Normal;
+        if (pans)
+            cursor = ToolCursor.Move;
+        else if (_pointerCell is { } cell && Tool is { } tool)
+            cursor = tool.CursorAt(cell);
+
+        Cursor = _cursors.For(cursor);
     }
 
     private GlyphAtlas? GetAtlas()

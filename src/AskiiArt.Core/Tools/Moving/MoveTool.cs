@@ -98,16 +98,17 @@ public sealed class MoveTool : ITool
     public bool IsMoving => _mover.IsMoving;
 
     /// <summary>
-    /// Over the selected cells, which a drag moves, or anywhere on the canvas while nothing is selected, as a drag then
-    /// moves the whole layer. Never while the active layer is locked or hidden (ADR 0067).
+    /// The move cursor over the selected cells, which a drag moves, or anywhere on the canvas while nothing is selected,
+    /// as a drag then moves the whole layer. Never while the active layer is locked or hidden (ADR 0067).
     /// </summary>
-    public bool ShowsMoveCursorAt(CellPoint cell)
+    public ToolCursor CursorAt(CellPoint cell)
     {
         if (!_session.CanEditActiveLayer)
-            return false;
+            return ToolCursor.Normal;
 
         var selection = _session.Selection;
-        return selection.IsEmpty ? _session.Document.CanvasSize.Contains(cell) : selection.Mask.Contains(cell);
+        var moves = selection.IsEmpty ? _session.Document.CanvasSize.Contains(cell) : selection.Mask.Contains(cell);
+        return moves ? ToolCursor.Move : ToolCursor.Normal;
     }
 
     /// <summary>
