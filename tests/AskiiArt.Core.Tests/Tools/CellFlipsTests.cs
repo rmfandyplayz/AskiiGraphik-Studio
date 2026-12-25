@@ -65,11 +65,11 @@ public sealed class CellFlipsTests
         Start("·····", "·a-b·", "·····");
         Select("·····", "·###·", "·····");
 
-        Apply(Reorientation.TurnRight);
+        Apply(Reorientation.TurnCellsRight);
 
         Assert.Equal(["··a··", "··|··", "··b··"], Read());
         Assert.Equal(["··#··", "··#··", "··#··"], Selected);
-        Assert.Equal(UndoStepNames.TurnRight, History.GetStepNameKey(1));
+        Assert.Equal(UndoStepNames.TurnCellsRight, History.GetStepNameKey(1));
     }
 
     [Fact]
@@ -78,15 +78,15 @@ public sealed class CellFlipsTests
         Start("·····", "·a-b·", "·····");
         Select("·····", "·###·", "·····");
 
-        Apply(Reorientation.TurnLeft);
+        Apply(Reorientation.TurnCellsLeft);
 
         Assert.Equal(["··b··", "··|··", "··a··"], Read());
-        Assert.Equal(UndoStepNames.TurnLeft, History.GetStepNameKey(1));
+        Assert.Equal(UndoStepNames.TurnCellsLeft, History.GetStepNameKey(1));
     }
 
     [Theory]
-    [InlineData(Reorientation.TurnRight, 4)]
-    [InlineData(Reorientation.TurnLeft, 4)]
+    [InlineData(Reorientation.TurnCellsRight, 4)]
+    [InlineData(Reorientation.TurnCellsLeft, 4)]
     [InlineData(Reorientation.FlipHorizontally, 2)]
     [InlineData(Reorientation.FlipVertically, 2)]
     public void WhileTheCellsFloat_ChangesThatCancelOut_GiveTheArtBackExactly(Reorientation change, int times)
@@ -110,10 +110,10 @@ public sealed class CellFlipsTests
         Start("1···5", "abcde", "3···7");
         Select("·····", "#####", "·····");
 
-        Apply(Reorientation.TurnRight);
+        Apply(Reorientation.TurnCellsRight);
         Assert.Equal(["1·b·5", "··c··", "3·d·7"], Read());
 
-        Apply(Reorientation.TurnRight);
+        Apply(Reorientation.TurnCellsRight);
         Assert.Equal(["1···5", "edcba", "3···7"], Read());
     }
 
@@ -180,12 +180,12 @@ public sealed class CellFlipsTests
         Select("···", "###", "···");
         var hand = new HandTool();
 
-        Assert.True(CellFlips.Apply(_session, hand, Reorientation.TurnRight, 0.5));
+        Assert.True(CellFlips.Apply(_session, hand, Reorientation.TurnCellsRight, 0.5, () => TestTools.NoInk));
         Assert.Equal(["1a2", "·|·", "3b4"], Read());
         Assert.Equal(["·#·", "·#·", "·#·"], Selected);
         Assert.Equal(2, History.UndoCount);
 
-        CellFlips.Apply(_session, hand, Reorientation.FlipVertically, 0.5);
+        CellFlips.Apply(_session, hand, Reorientation.FlipVertically, 0.5, () => TestTools.NoInk);
         Assert.Equal(["1b2", "·|·", "3a4"], Read());
     }
 
@@ -225,11 +225,11 @@ public sealed class CellFlipsTests
     {
         Start("abcd", "efgh");
 
-        Apply(Reorientation.TurnRight);
+        Apply(Reorientation.TurnCellsRight);
         Assert.Equal(["·fb·", "·gc·"], Read());
         Assert.Equal(new CellRect(1, -1, 2, 4), _session.Selection.Mask.Bounds);
 
-        Apply(Reorientation.TurnLeft);
+        Apply(Reorientation.TurnCellsLeft);
         Assert.Equal(["abcd", "efgh"], Read());
     }
 
@@ -238,7 +238,7 @@ public sealed class CellFlipsTests
     {
         Start("ab", "cd");
 
-        Apply(Reorientation.TurnRight);
+        Apply(Reorientation.TurnCellsRight);
 
         Assert.Equal(["ca", "db"], Read());
         Assert.True(_session.Selection.IsEmpty);
@@ -274,7 +274,7 @@ public sealed class CellFlipsTests
         History.Execute(new SetLayerPropertiesCommand(Layer.Id, Layer.Properties with { IsLocked = true }));
 
         Assert.False(CellFlips.CanApply(_session));
-        Assert.False(CellFlips.Apply(_session, _tool, Reorientation.FlipHorizontally, 0.5));
+        Assert.False(CellFlips.Apply(_session, _tool, Reorientation.FlipHorizontally, 0.5, () => TestTools.NoInk));
         Assert.Equal(["ab"], Read());
     }
 
@@ -465,7 +465,7 @@ public sealed class CellFlipsTests
 
     private void Select(params string[] rows) => TestTools.Select(_session, rows);
 
-    private void Apply(Reorientation change) => CellFlips.Apply(_session, _tool, change, 0.5);
+    private void Apply(Reorientation change) => CellFlips.Apply(_session, _tool, change, 0.5, () => TestTools.NoInk);
 
     private string[] Read() => TestCells.Read(Layer);
 

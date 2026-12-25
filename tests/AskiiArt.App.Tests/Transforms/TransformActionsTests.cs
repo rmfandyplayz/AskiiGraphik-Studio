@@ -71,6 +71,8 @@ public sealed class TransformActionsTests : IDisposable
     [AvaloniaTheory]
     [InlineData(TransformActionIds.FlipHorizontally, "···|ba\\|···")]
     [InlineData(TransformActionIds.FlipVertically, "···|\\ab|···")]
+    [InlineData(TransformActionIds.TurnRight, "\"-_|·ab|···")]
+    [InlineData(TransformActionIds.TurnLeft, "·ab|`-.|···")]
     [InlineData(TransformActionIds.TurnCellsRight, "·\\·|·a·|·b·")]
     [InlineData(TransformActionIds.TurnCellsLeft, "·b·|·a·|·\\·")]
     public void AMenuItem_ChangesTheSelectedCells(string actionId, string expected)

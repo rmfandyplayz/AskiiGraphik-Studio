@@ -23,6 +23,7 @@ Core defines `Ramp` and the `IGlyphDensityProvider` interface, and Imaging imple
 - **Shapes** (ADR 0068): `IGlyphDensityProvider.GetShape` gives a `GlyphShape`, the cell cut into 4 × 8 equal parts and how much of each the ink covers.
 - **Matching shapes** (ADR 0068): `RampShapeMatcher` picks the ramp level whose glyph best shows a target of 32 part intensities: near the target's average in tone, and with its ink's unevenness, scaled down as far as fits, matching the target's, both blurred a little as the eye blurs thin strokes. An even target gets the level nearest its intensity.
 - **Matching with neighbours** (ADR 0075): `RampShapeMatcher` can also judge a cell with the eight around it, comparing only where each cell's ink lies across the cell and the half of each neighbour nearest it, and says whether its glyph clearly shows the target's edge.
+- **Redrawing art** (ADR 0093): `ArtRedrawer` (`Transforms/Redrawing`) gives the cells that look like some art turned or scaled. It reads line characters as the lines they draw, and draws those again with the Line tool's matching (§8.5). Text stays upright and whole, and shading goes spot by spot with the characters it had. It works on placed cells alone, so any transform can use it, always from the original cells.
 
 ## 11. Fonts and glyph rasterization (Imaging)
 

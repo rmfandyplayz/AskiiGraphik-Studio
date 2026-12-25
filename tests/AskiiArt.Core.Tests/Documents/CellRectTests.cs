@@ -82,6 +82,14 @@ public sealed class CellRectTests
     }
 
     [Fact]
+    public void Around_CoversEveryPoint_AndIsEmptyWithNone()
+    {
+        Assert.Equal(new CellRect(-1, 2, 5, 3),
+            CellRect.Around([new CellPoint(3, 2), new CellPoint(-1, 4), new CellPoint(0, 3)]));
+        Assert.Equal(CellRect.Empty, CellRect.Around([]));
+    }
+
+    [Fact]
     public void Offset_MovesTheRect()
     {
         Assert.Equal(new CellRect(-1, 5, 2, 2), new CellRect(1, 2, 2, 2).Offset(new CellPoint(-2, 3)));

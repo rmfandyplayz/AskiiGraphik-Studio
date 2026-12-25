@@ -14,7 +14,7 @@ namespace AskiiArt.App.Transforms;
 
 /// <summary>
 /// The Edit menu's flips and turns of the active layer's selected cells, or of the whole layer when nothing is selected
-/// (ADR 0092). They're greyed out while the active layer is locked or hidden.
+/// (ADRs 0092, 0093). They're greyed out while the active layer is locked or hidden.
 /// <para>
 /// Their shortcuts are Shift with a letter, which types a capital in the Text tool and in text boxes, so the canvas
 /// handles them, as it does the single letters (<see cref="CanvasViewModel.TryUseShiftedLetter"/>). An action's own
@@ -29,7 +29,10 @@ internal sealed class TransformActions(ActiveDocument activeDocument, CanvasView
         var flipVertically = CommandFor(Reorientation.FlipVertically);
         var turnRight = CommandFor(Reorientation.TurnRight);
         var turnLeft = CommandFor(Reorientation.TurnLeft);
-        RelayCommand[] commands = [flipHorizontally, flipVertically, turnRight, turnLeft];
+        var turnCellsRight = CommandFor(Reorientation.TurnCellsRight);
+        var turnCellsLeft = CommandFor(Reorientation.TurnCellsLeft);
+        RelayCommand[] commands =
+            [flipHorizontally, flipVertically, turnRight, turnLeft, turnCellsRight, turnCellsLeft];
 
         // New brings a new session. The active layer decides whether the commands are available, and changes to the
         // document lock, unlock, hide and show it.
@@ -47,10 +50,12 @@ internal sealed class TransformActions(ActiveDocument activeDocument, CanvasView
             flipHorizontally, []);
         yield return new AppAction(TransformActionIds.FlipVertically, nameof(Strings.ActionFlipVertically),
             flipVertically, []);
+        yield return new AppAction(TransformActionIds.TurnRight, nameof(Strings.ActionTurnRight), turnRight, []);
+        yield return new AppAction(TransformActionIds.TurnLeft, nameof(Strings.ActionTurnLeft), turnLeft, []);
         yield return new AppAction(TransformActionIds.TurnCellsRight, nameof(Strings.ActionTurnCellsRight),
-            turnRight, []);
+            turnCellsRight, []);
         yield return new AppAction(TransformActionIds.TurnCellsLeft, nameof(Strings.ActionTurnCellsLeft),
-            turnLeft, []);
+            turnCellsLeft, []);
 
         void Follow(EditingSession session)
         {

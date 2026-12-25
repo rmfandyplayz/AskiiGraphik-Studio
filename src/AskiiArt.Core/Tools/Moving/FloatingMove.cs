@@ -7,6 +7,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Transforms;
+using AskiiArt.Core.Transforms.Redrawing;
 
 namespace AskiiArt.Core.Tools.Moving;
 
@@ -56,7 +57,7 @@ internal sealed class FloatingMove
 
         // The selection's cells past the canvas's edges hold nothing.
         var cells = TakeCells(session.ActiveLayer, shape.CutToCanvas());
-        _original = new FloatingCells(CellOrientation.Original, cells, shape);
+        _original = new FloatingCells(CellOrientation.Original, KeepsLook: false, cells, shape);
 
         // A cell that moves leaves an empty one where it was; under a copied cell lies the cell itself.
         var under = new Cell[cells.Length];
@@ -77,7 +78,7 @@ internal sealed class FloatingMove
         LayerId = session.ActiveLayer.Id;
         var fitted = clip.FittedTo(session.Document.CharacterSet, session.Document.ColorMode);
         var shape = fitted.Shape.MovedWithin(session.Document.CanvasSize, topLeft, fitted.Shape.Bounds.Offset(topLeft));
-        _original = new FloatingCells(CellOrientation.Original, BringCells(fitted, topLeft), shape);
+        _original = new FloatingCells(CellOrientation.Original, KeepsLook: false, BringCells(fitted, topLeft), shape);
     }
 
     /// <summary>
@@ -190,13 +191,25 @@ internal sealed class FloatingMove
     /// from the cells as they were when the move began, so flipping twice or turning four times brings them back
     /// exactly. Where nothing was selected and the cells still fill the canvas, as after a flip, nothing is selected
     /// afterwards either. With nothing in the cells it changes at most the selection's shape.
+    /// <para>
+    /// Cells that stand on their side do so the way the last turn was made: drawn again by
+    /// <paramref name="createRedrawer"/>'s redrawer so that they keep their look, or just turned.
+    /// </para>
     /// </summary>
-    public void Reorient(Reorientation change)
+    public void Reorient(Reorientation change, Func<ArtRedrawer> createRedrawer)
     {
         EndGesture();
-        var characterSet = _session.Document.CharacterSet;
-        var cells = new CellReorienter(_original, characterSet, GlyphTwins.All)
-            .Reorient(Current.Cells.Orientation.Then(change), FindFreeCells());
+        var orientation = Current.Cells.Orientation.Then(change);
+        var keepsLook = change switch
+        {
+            Reorientation.TurnRight or Reorientation.TurnLeft => true,
+            Reorientation.TurnCellsRight or Reorientation.TurnCellsLeft => false,
+            _ => Current.Cells.KeepsLook
+        };
+        var cells = keepsLook && orientation.SwapsSides
+            ? CellRedrawer.Redraw(_original, orientation, createRedrawer())
+            : new CellReorienter(_original, _session.Document.CharacterSet, GlyphTwins.All)
+                .Reorient(orientation, FindFreeCells());
         var nothingIsSelected = _session.Selection.IsEmpty;
         if (cells.Cells.Length == 0 && (nothingIsSelected || cells.Shape.Equals(Current.Cells.Shape)))
             return;
@@ -295,7 +308,7 @@ internal sealed class FloatingMove
     }
 
     // Where each cell lands, as a cell index, or -1 off the canvas.
-    private int[] Landings(MovingCell[] cells, CellPoint offset)
+    private int[] Landings(PlacedCell[] cells, CellPoint offset)
     {
         var landings = new int[cells.Length];
         for (var index = 0; index < cells.Length; index++)
@@ -348,6 +361,8 @@ internal sealed class FloatingMove
         Reorientation.FlipVertically => UndoStepNames.FlipVertically,
         Reorientation.TurnRight => UndoStepNames.TurnRight,
         Reorientation.TurnLeft => UndoStepNames.TurnLeft,
+        Reorientation.TurnCellsRight => UndoStepNames.TurnCellsRight,
+        Reorientation.TurnCellsLeft => UndoStepNames.TurnCellsLeft,
         _ => throw new ArgumentOutOfRangeException(nameof(change), change, null)
     };
 
@@ -355,9 +370,9 @@ internal sealed class FloatingMove
     private static int LimitAlong(int offset, int start, int farthestBack, int farthestOn) =>
         Math.Clamp(offset, Math.Min(farthestBack, start), Math.Max(farthestOn, start));
 
-    private static MovingCell[] TakeCells(Layer layer, SelectionMask mask)
+    private static PlacedCell[] TakeCells(Layer layer, SelectionMask mask)
     {
-        List<MovingCell> cells = [];
+        List<PlacedCell> cells = [];
         for (var row = mask.Bounds.Top; row < mask.Bounds.Bottom; row++)
         {
             foreach (var (column, length) in mask.RunsInRow(row))
@@ -367,7 +382,7 @@ internal sealed class FloatingMove
                     var point = new CellPoint(x, row);
                     var cell = layer.GetCell(point);
                     if (!cell.IsEmpty)
-                        cells.Add(new MovingCell(point, cell));
+                        cells.Add(new PlacedCell(point, cell));
                 }
             }
         }
@@ -376,9 +391,9 @@ internal sealed class FloatingMove
     }
 
     // The clip's cells with something in them, where they land at the paste's corner.
-    private static MovingCell[] BringCells(CellClip clip, CellPoint topLeft)
+    private static PlacedCell[] BringCells(CellClip clip, CellPoint topLeft)
     {
-        List<MovingCell> cells = [];
+        List<PlacedCell> cells = [];
         for (var row = clip.Shape.Bounds.Top; row < clip.Shape.Bounds.Bottom; row++)
         {
             foreach (var (column, length) in clip.Shape.RunsInRow(row))
@@ -388,7 +403,7 @@ internal sealed class FloatingMove
                     var cell = clip.GetCell(new CellPoint(x, row));
                     var landing = new CellPoint(topLeft.X + x, topLeft.Y + row);
                     if (!cell.IsEmpty)
-                        cells.Add(new MovingCell(landing, cell));
+                        cells.Add(new PlacedCell(landing, cell));
                 }
             }
         }

@@ -4,8 +4,10 @@
 using AskiiArt.Core.Clipboard;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
+using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Transforms;
+using AskiiArt.Core.Transforms.Redrawing;
 
 namespace AskiiArt.Core.Tools.Moving;
 
@@ -14,7 +16,7 @@ namespace AskiiArt.Core.Tools.Moving;
 /// until it ends (ADRs 0066, 0070). The Move tool's drags carry it on, and the arrows do, in the Move tool and in the
 /// selection tools alike (ADR 0073): one cell per arrow and ten with Shift, a run of presses making one step and each
 /// Shift and arrow its own. The selection can go as far as it still touches the zone around the canvas (ADR 0072).
-/// Flips and turns carry it on too, each a step (ADR 0092).
+/// Flips and turns carry it on too, each a step (ADRs 0092, 0093).
 /// An undo or redo of the move's own steps carries it on from where they put its cells; any other change, or another
 /// active layer, ends it where its cells are.
 /// </summary>
@@ -25,12 +27,14 @@ internal sealed class CellMover
 
     private readonly EditingSession _session;
     private readonly Func<double> _cellWidthToHeight;
+    private readonly Func<IGlyphDensityProvider> _glyphs;
     private readonly NudgeRun _nudges;
 
-    public CellMover(EditingSession session, Func<double> cellWidthToHeight)
+    public CellMover(EditingSession session, Func<double> cellWidthToHeight, Func<IGlyphDensityProvider> glyphs)
     {
         _session = session;
         _cellWidthToHeight = cellWidthToHeight;
+        _glyphs = glyphs;
         _nudges = new NudgeRun(session.Clock);
         _session.History.StateChanged += OnHistoryChanged;
         _session.ActiveLayerChanged += OnActiveLayerChanged;
@@ -106,8 +110,11 @@ internal sealed class CellMover
 
         _nudges.Stop();
         Move ??= new FloatingMove(_session, isCopy: false, Zone());
-        Move.Reorient(change);
+        Move.Reorient(change, CreateRedrawer);
         return true;
+
+        ArtRedrawer CreateRedrawer() =>
+            new(_cellWidthToHeight(), _glyphs(), _session.Document.CharacterSet, GlyphTwins.All);
     }
 
     /// <summary>Notes when an arrow is let go, which decides whether the next press starts a new step.</summary>

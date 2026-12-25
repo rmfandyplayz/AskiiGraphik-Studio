@@ -544,13 +544,21 @@
     <value>Flip Upside Do_wn</value>
     <comment>Edit menu: as Flip Left to Right, from top to bottom. Shift+V on the canvas does the same.</comment>
   </data>
+  <data name="ActionTurnRight" xml:space="preserve">
+    <value>Turn 90° Ri_ght</value>
+    <comment>Edit menu: turns the selected cells of the active layer clockwise, or the whole layer when nothing is selected, drawing the art again with other characters so that it keeps its look. Shift+R on the canvas does the same.</comment>
+  </data>
+  <data name="ActionTurnLeft" xml:space="preserve">
+    <value>Turn 90° _Left</value>
+    <comment>Edit menu: as Turn 90° Right, anticlockwise. Shift+L on the canvas does the same.</comment>
+  </data>
   <data name="ActionTurnCellsRight" xml:space="preserve">
-    <value>Turn Cells 90° Ri_ght</value>
-    <comment>Edit menu: turns the selected cells of the active layer clockwise, or the whole layer when nothing is selected, each cell going to a cell of its own. Since cells are taller than they're wide, the art gets wider or narrower. Shift+R on the canvas does the same.</comment>
+    <value>Turn Cells 90° Right</value>
+    <comment>Edit menu: as Turn 90° Right, but each cell goes to a cell of its own. Since cells are taller than they're wide, the art gets wider or narrower.</comment>
   </data>
   <data name="ActionTurnCellsLeft" xml:space="preserve">
-    <value>Turn Cells 90° _Left</value>
-    <comment>Edit menu: as Turn Cells 90° Right, anticlockwise. Shift+L on the canvas does the same.</comment>
+    <value>Turn Cells 90° Left</value>
+    <comment>Edit menu: as Turn Cells 90° Right, anticlockwise.</comment>
   </data>
   <data name="MenuSelect" xml:space="preserve">
     <value>_Select</value>
@@ -856,6 +864,14 @@
   <data name="UndoStepTurnLeft" xml:space="preserve">
     <value>Turn Left</value>
     <comment>History: turning the selected cells, or the whole layer, by 90° anticlockwise.</comment>
+  </data>
+  <data name="UndoStepTurnCellsRight" xml:space="preserve">
+    <value>Turn Cells Right</value>
+    <comment>History: turning the selected cells, or the whole layer, by 90° clockwise, each cell going to a cell of its own.</comment>
+  </data>
+  <data name="UndoStepTurnCellsLeft" xml:space="preserve">
+    <value>Turn Cells Left</value>
+    <comment>History: turning the selected cells, or the whole layer, by 90° anticlockwise, each cell going to a cell of its own.</comment>
   </data>
   <data name="UndoStepSetLayerProperties" xml:space="preserve">
     <value>Change Layer</value>

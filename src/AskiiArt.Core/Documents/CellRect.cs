@@ -69,6 +69,15 @@ public readonly record struct CellRect
     /// <summary>Creates the 1 × 1 rect that covers exactly <paramref name="point"/>.</summary>
     public static CellRect FromPoint(CellPoint point) => new(point.X, point.Y, 1, 1);
 
+    /// <summary>
+    /// Creates the smallest rect that covers <paramref name="points"/>, or <see cref="Empty"/> when there are none.
+    /// </summary>
+    public static CellRect Around(IEnumerable<CellPoint> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        return points.Aggregate(Empty, (box, point) => box.Union(FromPoint(point)));
+    }
+
     /// <summary>True when <paramref name="point"/> is inside the rect.</summary>
     public bool Contains(CellPoint point) =>
         point.X >= Left && point.X < Right && point.Y >= Top && point.Y < Bottom;

@@ -377,11 +377,11 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
     public bool CanReorientCells => CellFlips.CanApply(Session);
 
     /// <summary>
-    /// Flips or turns the active layer's selected cells, or the whole layer when nothing is selected (ADR 0092).
+    /// Flips or turns the active layer's selected cells, or the whole layer when nothing is selected (ADRs 0092, 0093).
     /// Returns false, changing nothing, when <see cref="CanReorientCells"/> is false.
     /// </summary>
     public bool TryReorientCells(Reorientation change) =>
-        CellFlips.Apply(Session, ActiveTool, change, CellWidthToHeight);
+        CellFlips.Apply(Session, ActiveTool, change, CellWidthToHeight, () => _densities.GetMeter(Font));
 
     /// <summary>
     /// Uses a number key typed on the canvas (ADR 0049): 1 chooses the first tool of the chosen tool's group, 2 the

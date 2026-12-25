@@ -30,6 +30,8 @@ Step 5b.1 flips the selected cells left to right and upside down, and turns them
 
 ## Consequences
 
-- A turn makes art wider or narrower on screen, since cells are taller than they're wide. The turn that keeps the look is step 5b.2.
+- A turn makes art wider or narrower on screen, since cells are taller than they're wide. The turn that keeps the look is ADR 0093's.
 - Flipping again after a move has ended starts from the art as it is then. An underscore that couldn't go up stays a row low.
 - `MoveCellsCommand` takes the cells it lifts and the cells it lands apart, since they're no longer the same characters.
+
+Updated 2026-12-24: Shift+R and L now make the turn that keeps the look (ADR 0093). The turn described here is Turn Cells 90° Right and Left in the Edit menu, without keys.

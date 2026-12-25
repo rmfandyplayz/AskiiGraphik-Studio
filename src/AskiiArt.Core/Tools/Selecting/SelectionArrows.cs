@@ -23,7 +23,7 @@ internal sealed class SelectionArrows
     {
         ArgumentNullException.ThrowIfNull(context);
         _session = context.Session;
-        _mover = new CellMover(context.Session, context.CellWidthToHeight);
+        _mover = new CellMover(context.Session, context.CellWidthToHeight, context.Densities);
     }
 
     /// <summary>

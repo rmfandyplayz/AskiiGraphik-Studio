@@ -37,11 +37,12 @@ Part of the architecture docs. Section numbers are shared by all of them; [ARCHI
 
 **The arrows** move the selected cells in every selection tool too, as the Move tool's do, through the same `CellMover`, while nothing is being drawn. With nothing selected they do nothing, and Enter ends a move they made and deselects (ADR 0073).
 
-**Flips and turns** (Edit menu, and Shift with H, V, R and L on the canvas) change the active layer's selected cells, or the whole layer when nothing is selected (ADR 0092):
+**Flips and turns** (Edit menu, and Shift with H, V, R and L on the canvas) change the active layer's selected cells, or the whole layer when nothing is selected (ADRs 0092, 0093):
 
 - They're steps of a floating move, so the cells float on in the Move tool and the selection tools (`ITool.Reorient`). In any other tool they land at once (`CellFlips`).
 - Each is worked out from the cells as they were when the move began and how they stand now (`CellOrientation`), so flipping twice or turning four times gives the art back exactly.
-- Characters are swapped for the ones that look like them flipped or turned (`GlyphTwins`). Letters and digits never are. Upside down in an ASCII-only document, a run of `_` goes up a row instead, if there's room.
+- **Turn 90°** (Shift+R and L) draws the art again so that it keeps its look: `ArtRedrawer` (§7) fills a box of the size that looks like the old one turned, about the same middle. **Turn Cells 90°** (menu only) takes each cell to a cell of its own, which makes the art look wider or narrower. A flip of cells on their side keeps the kind of turn made last.
+- In flips and in Turn Cells, characters are swapped for the ones that look like them flipped or turned (`GlyphTwins`). Letters and digits never are. Upside down in an ASCII-only document, a run of `_` goes up a row instead, if there's room.
 
 ### 10.5 Past the canvas
 

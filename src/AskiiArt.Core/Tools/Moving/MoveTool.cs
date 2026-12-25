@@ -55,7 +55,7 @@ public sealed class MoveTool : ITool
 
         _session = context.Session;
         _cellWidthToHeight = context.CellWidthToHeight;
-        _mover = new CellMover(_session, _cellWidthToHeight);
+        _mover = new CellMover(_session, _cellWidthToHeight, context.Densities);
 
         // An undo or redo, or the move ending, ends a drag under way.
         _mover.GestureInterrupted += (_, _) => _pressCell = null;

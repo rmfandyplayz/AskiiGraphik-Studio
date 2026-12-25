@@ -112,8 +112,8 @@ Line, curve, rectangle, ellipse, box-drawing joins, fill, an eyedropper, table, 
 
 Added by the owner on 2026-12-02, and its steps agreed on 2026-12-24. Flips and turns come first. Everything else can't just move cells, since a cell holds one whole character, so it picks new characters whose shapes match the transformed art. M5b builds that shape matcher and M6 reuses it.
 
-- [~] **5b.1 Flip and turn.** `[VOLATILE - WINDOWS]` Flip Left to Right, Flip Upside Down, and Turn Cells 90° Right and Left, on Shift with H, V, R and L, with mirrored and turned twins swapped in. ADR 0092 · [test doc](testing/step-5b.1-flip-and-turn.md)
-- [ ] **5b.2 The shape matcher.** Picks the characters that look most like transformed art, compared on sheets first, then used for a 90° turn that keeps the look, which becomes the default turn.
+- [~] **5b.1 Flip and turn.** `[VOLATILE - WINDOWS]` Flip Left to Right and Flip Upside Down, on Shift+H and V, and Turn Cells 90° Right and Left, with mirrored and turned twins swapped in. ADR 0092 · [test doc](testing/step-5b.1-flip-and-turn.md)
+- [~] **5b.2 The shape matcher.** `[VOLATILE - WINDOWS]` Draws turned or scaled art again so that it keeps its look, compared on sheets with matching ink cell by cell. Turn 90° Right and Left use it, on Shift+R and L. ADR 0093 · [test doc](testing/step-5b.2-turn-that-keeps-the-look.md)
 - [ ] **5b.3 Free transform.** As Illustrator's: scale, rotate, skew, distort and perspective. Each is a substep, and its details are agreed with the owner when it starts.
 
 ## M6: Image → ASCII

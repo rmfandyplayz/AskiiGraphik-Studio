@@ -3,7 +3,7 @@
 
 # Step 5b.1: Flip and turn, manual test
 
-**Build:** the commit that adds this file
+**Build:** the latest commit on `master`, which has step 5b.2 too
 **Test on:** macOS. The tests marked "Also on Windows: Later" are worth a look there after 2027-01-10 (Linux is covered by CI only)
 **Time needed:** about 15 min
 
@@ -15,8 +15,10 @@ You can flip and turn the selected cells, and characters with a mirrored or turn
 |---|---|
 | Flip Left to Right | Shift+H |
 | Flip Upside Down | Shift+V |
-| Turn Cells 90° Right | Shift+R |
-| Turn Cells 90° Left | Shift+L |
+| Turn Cells 90° Right | none |
+| Turn Cells 90° Left | none |
+
+Shift+R and Shift+L are the turns that keep the art's look, from step 5b.2, which has [its own test](step-5b.2-turn-that-keeps-the-look.md).
 
 ## Setup
 
@@ -36,7 +38,7 @@ You can flip and turn the selected cells, and characters with a mirrored or turn
 
 ## Known limitations (not bugs)
 
-- **A turn makes art wider or narrower,** because cells are about twice as tall as they're wide. The turn that keeps the look is step 5b.2.
+- **A turn makes art wider or narrower,** because cells are about twice as tall as they're wide. Step 5b.2's turn keeps the look.
 - **Brackets, letters, digits and marks such as `=` stay as they are in a turn,** since no character looks like them on its side.
 - **Cells turned past the edge of the canvas** come back while they still float, but are lost once the move ends, as with the Move tool.
 - **Placeholders:** the names, the keys, and everything under "Flip and turn" in `docs/TEMPORARY-UI.md`.
@@ -78,10 +80,10 @@ This checks that turning back always gives the art back.
 
 | # | Do this | Expected result |
 |---|---|---|
-| 1 | Press **Shift+R** | The drawing and its selection turn clockwise about their middle. `-` and `\|` have traded places, and the box still has all four corners right |
-| 2 | Press **Shift+R** three more times | After the last one, exactly the drawing you started with |
-| 3 | Press **Shift+L**, then **Shift+R** | The same |
-| 4 | Press **Shift+R**, then drag the turned cells across the canvas with the Move tool (**V**) | They move as usual, and what they pass over isn't harmed |
+| 1 | Choose **Edit → Turn Cells 90° Right** | The drawing and its selection turn clockwise about their middle. `-` and `\|` have traded places, and the box still has all four corners right |
+| 2 | Choose it three more times | After the last one, exactly the drawing you started with |
+| 3 | Choose **Turn Cells 90° Left**, then **Turn Cells 90° Right** | The same |
+| 4 | Choose **Turn Cells 90° Right**, then drag the turned cells across the canvas with the Move tool (**V**) | They move as usual, and what they pass over isn't harmed |
 | 5 | Press **Cmd+Z** a few times | Each drag, flip and turn is undone on its own |
 
 ### T4: Nothing selected
@@ -93,8 +95,8 @@ This checks that the whole layer is used when nothing is selected.
 | # | Do this | Expected result |
 |---|---|---|
 | 1 | Press **Cmd+D** to deselect, then **Shift+H** | The drawing jumps to the other side of the canvas, mirrored. Still nothing is selected |
-| 2 | Press **Shift+R** | The whole canvas turns. It no longer fits, so it's selected, and its top and bottom are off the canvas |
-| 3 | Press **Shift+L** | Everything is back |
+| 2 | Choose **Edit → Turn Cells 90° Right** | The whole canvas turns. It no longer fits, so it's selected, and its top and bottom are off the canvas |
+| 3 | Choose **Turn Cells 90° Left** | Everything is back |
 
 ### T5: Keys and the menu
 
@@ -104,11 +106,11 @@ This checks when the keys work.
 
 | # | Do this | Expected result |
 |---|---|---|
-| 1 | Open the **Edit** menu | The four commands are at the bottom |
+| 1 | Open the **Edit** menu | The two flips are near the bottom, with Turn 90° and Turn Cells 90°, Right and Left, below them |
 | 2 | Press **T**, click on the canvas and type a capital H, V, R and L | They're typed. Nothing flips |
 | 3 | Choose **Edit → Flip Left to Right** while the caret still shows | It flips |
 | 4 | Press **B** to get a brush, select nothing or something, and press **Shift+H** | It flips, and you're still on the brush |
-| 5 | Lock the layer in the Layers window and open the **Edit** menu | The four commands are greyed out, and the keys do nothing |
+| 5 | Lock the layer in the Layers window and open the **Edit** menu | The flips and turns are greyed out, and the keys do nothing |
 
 ### T6: Unicode characters
 
@@ -119,8 +121,8 @@ This checks the swaps beyond ASCII.
 | # | Do this | Expected result |
 |---|---|---|
 | 1 | Make a new document with **Unicode** characters. With the Rectangle tool (**U**, then **3**), draw a few boxes in **Box**, **Heavy box** and **Double box**, one with **Rounded corners** | Boxes |
-| 2 | Select them all and press **Shift+H**, **Shift+V**, **Shift+R** and **Shift+L** in turn | They're still whole boxes after each, corners included |
-| 3 | Press **T**, click on the canvas and paste `▌▀▘◀↑`. Select it, then flip and turn it | Half blocks, corners and arrows turn along |
+| 2 | Select them all, press **Shift+H** and **Shift+V**, then choose **Turn Cells 90° Right** and **Left** | They're still whole boxes after each, corners included |
+| 3 | Press **T**, click on the canvas and paste `▌▀▘◀↑`. Select it, then flip it and turn its cells | Half blocks, corners and arrows turn along |
 | 4 | Do the same with `\_/`, and flip it upside down | `/‾\`, in the same row |
 
 ## Worth poking at (optional)

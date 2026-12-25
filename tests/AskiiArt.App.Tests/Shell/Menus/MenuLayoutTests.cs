@@ -175,6 +175,7 @@ public sealed class MenuLayoutTests
                 EditActionIds.Undo, EditActionIds.Redo, EditActionIds.Cut, EditActionIds.Copy, EditActionIds.Paste,
                 EditActionIds.CopyAsText, EditActionIds.CopyAsAnsi, SelectionActionIds.DeleteSelectedCells,
                 TransformActionIds.FlipHorizontally, TransformActionIds.FlipVertically,
+                TransformActionIds.TurnRight, TransformActionIds.TurnLeft,
                 TransformActionIds.TurnCellsRight, TransformActionIds.TurnCellsLeft
             ],
             ActionIdsIn(edit.Entries));

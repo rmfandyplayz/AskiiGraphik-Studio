@@ -2,6 +2,7 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.Core.Editing;
+using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Moving;
@@ -25,8 +26,10 @@ public static class CellFlips
     /// <param name="activeTool">The tool in use, which may keep the cells floating.</param>
     /// <param name="change">The flip or turn.</param>
     /// <param name="cellWidthToHeight">How wide the document's cells are for their height.</param>
+    /// <param name="glyphs">Measures the document's font, for a turn that keeps the look.</param>
     /// <returns>False, changing nothing, when <see cref="CanApply"/> is false.</returns>
-    public static bool Apply(EditingSession session, ITool activeTool, Reorientation change, double cellWidthToHeight)
+    public static bool Apply(EditingSession session, ITool activeTool, Reorientation change,
+        double cellWidthToHeight, Func<IGlyphDensityProvider> glyphs)
     {
         ArgumentNullException.ThrowIfNull(activeTool);
         if (!CanApply(session))
@@ -35,7 +38,7 @@ public static class CellFlips
         if (activeTool.Reorient(change))
             return true;
 
-        var mover = new CellMover(session, () => cellWidthToHeight);
+        var mover = new CellMover(session, () => cellWidthToHeight, glyphs);
         mover.Reorient(change);
         mover.Detach();
         return true;

@@ -21,7 +21,7 @@ internal sealed class MoveCellsCommand : IDocumentCommand
 
     private readonly Guid _layerId;
     private readonly LiftedCells? _lifted;
-    private readonly MovingCell[] _cells;
+    private readonly PlacedCell[] _cells;
     private readonly int[] _landings;
     private readonly Cell[] _covered;
     private readonly string _stepNameKey;
@@ -33,7 +33,7 @@ internal sealed class MoveCellsCommand : IDocumentCommand
     /// <param name="cells">The cells that land, with something in each. They aren't changed.</param>
     /// <param name="landings">Where each cell lands, as a cell index, or -1 when it lands off the canvas.</param>
     /// <param name="stepNameKey">The step's name, such as a Move or a Paste.</param>
-    public MoveCellsCommand(Guid layerId, LiftedCells? lifted, MovingCell[] cells, int[] landings, string stepNameKey)
+    public MoveCellsCommand(Guid layerId, LiftedCells? lifted, PlacedCell[] cells, int[] landings, string stepNameKey)
     {
         _layerId = layerId;
         _lifted = lifted;
@@ -61,11 +61,11 @@ internal sealed class MoveCellsCommand : IDocumentCommand
         get
         {
             var landing = (long)_cells.Length *
-                          (Unsafe.SizeOf<MovingCell>() + sizeof(int) + Unsafe.SizeOf<Cell>());
+                          (Unsafe.SizeOf<PlacedCell>() + sizeof(int) + Unsafe.SizeOf<Cell>());
             if (_lifted is null)
                 return FixedOverheadInBytes + landing;
 
-            var liftedCellSize = ReferenceEquals(_lifted.Cells, _cells) ? 0 : Unsafe.SizeOf<MovingCell>();
+            var liftedCellSize = ReferenceEquals(_lifted.Cells, _cells) ? 0 : Unsafe.SizeOf<PlacedCell>();
             return FixedOverheadInBytes + landing + ((long)_lifted.Cells.Length * (liftedCellSize + sizeof(int)));
         }
     }
@@ -156,4 +156,4 @@ internal sealed class MoveCellsCommand : IDocumentCommand
 /// <param name="Cells">The cells.</param>
 /// <param name="Places">Where each is, as a cell index, or -1 when it's off the canvas.</param>
 /// <param name="Under">What lies under each there, which is put back as it's lifted.</param>
-internal sealed record LiftedCells(MovingCell[] Cells, int[] Places, Cell[] Under);
+internal sealed record LiftedCells(PlacedCell[] Cells, int[] Places, Cell[] Under);

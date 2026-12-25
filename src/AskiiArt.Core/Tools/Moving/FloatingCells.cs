@@ -12,11 +12,12 @@ namespace AskiiArt.Core.Tools.Moving;
 /// has taken them anywhere. Immutable.
 /// </summary>
 /// <param name="Orientation">How they stand, against how they were when the move began.</param>
+/// <param name="KeepsLook">
+/// Whether a quarter turn draws the art again so that it keeps its look (ADR 0093), rather than turning the cells.
+/// </param>
 /// <param name="Cells">
 /// The cells with something in them. Empty ones don't cover what they land on, so they don't move.
 /// </param>
 /// <param name="Shape">Every cell that moves, empty ones too, which is what the selection becomes.</param>
-internal sealed record FloatingCells(CellOrientation Orientation, MovingCell[] Cells, SelectionMask Shape);
-
-/// <summary>A cell that moves, and where it is before the move has taken it anywhere.</summary>
-internal readonly record struct MovingCell(CellPoint Point, Cell Cell);
+internal sealed record FloatingCells(CellOrientation Orientation, bool KeepsLook, PlacedCell[] Cells,
+    SelectionMask Shape);

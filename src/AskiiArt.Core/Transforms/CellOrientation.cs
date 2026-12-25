@@ -29,8 +29,8 @@ public readonly record struct CellOrientation(bool IsMirrored, int QuarterTurns)
         // A flip after some turns is the same as a flip before as many turns the other way.
         Reorientation.FlipHorizontally => new CellOrientation(!IsMirrored, (4 - QuarterTurns) % 4),
         Reorientation.FlipVertically => new CellOrientation(!IsMirrored, (6 - QuarterTurns) % 4),
-        Reorientation.TurnRight => this with { QuarterTurns = (QuarterTurns + 1) % 4 },
-        Reorientation.TurnLeft => this with { QuarterTurns = (QuarterTurns + 3) % 4 },
+        Reorientation.TurnRight or Reorientation.TurnCellsRight => this with { QuarterTurns = (QuarterTurns + 1) % 4 },
+        Reorientation.TurnLeft or Reorientation.TurnCellsLeft => this with { QuarterTurns = (QuarterTurns + 3) % 4 },
         _ => throw new ArgumentOutOfRangeException(nameof(change), change, null)
     };
 

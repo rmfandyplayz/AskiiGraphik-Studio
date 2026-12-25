@@ -119,6 +119,12 @@ public static class UndoStepNames
     /// <summary>Turning the selected cells, or the whole layer, by 90° anticlockwise.</summary>
     public const string TurnLeft = "UndoStepTurnLeft";
 
+    /// <summary>Turning the selected cells, or the whole layer, by 90° clockwise, cell for cell.</summary>
+    public const string TurnCellsRight = "UndoStepTurnCellsRight";
+
+    /// <summary>Turning the selected cells, or the whole layer, by 90° anticlockwise, cell for cell.</summary>
+    public const string TurnCellsLeft = "UndoStepTurnCellsLeft";
+
     /// <summary>Cutting the selected cells: copying them, then emptying them.</summary>
     public const string Cut = "UndoStepCut";
 

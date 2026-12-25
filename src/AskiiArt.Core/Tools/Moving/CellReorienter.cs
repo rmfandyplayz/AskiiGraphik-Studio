@@ -64,13 +64,13 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
         if (orientation.IsUpsideDown && twins.Kinds.HasFlag(TwinKinds.Underscores) && !characterSet.Allows(_highLine))
             shape = LiftUnderscores(block, shape, isFree);
 
-        return new FloatingCells(orientation, block.ToCells(), shape);
+        return new FloatingCells(orientation, KeepsLook: false, block.ToCells(), shape);
     }
 
     private static CellPoint Offset(CellPoint point, CellPoint by) => new(point.X + by.X, point.Y + by.Y);
 
     // Whether each cell's character is part of a run of letters and digits along its row that isn't only v's.
-    private static bool[] FindLetters(MovingCell[] cells)
+    private static bool[] FindLetters(PlacedCell[] cells)
     {
         var isLetter = new bool[cells.Length];
         var start = 0;
@@ -248,8 +248,8 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
             }
         }
 
-        public MovingCell[] ToCells() =>
-            [.. Points().Select(point => new MovingCell(point, this[point])).Where(cell => !cell.Cell.IsEmpty)];
+        public PlacedCell[] ToCells() =>
+            [.. Points().Select(point => new PlacedCell(point, this[point])).Where(cell => !cell.Cell.IsEmpty)];
 
         private int IndexOf(CellPoint point) => ((point.Y - _area.Top) * _area.Width) + point.X - _area.Left;
     }

@@ -592,17 +592,19 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Choosing a character in the Characters window makes the Style "Single character", as with the Line tool | `Core/Tools/Lines/LineStyleOptions.cs` | 5.9 |
 | The pointer is the normal arrow, with the hovered cell highlighted, since there's no tip to outline | `Canvas/CanvasControl.cs` | 5.9 |
 
-### Flip and turn (step 5b.1, ADR 0092)
+### Flip and turn (steps 5b.1 and 5b.2, ADRs 0092 and 0093)
 
 | Choice | Where | Step |
 |---|---|---|
-| The commands are named "Flip Left to Right", "Flip Upside Down", "Turn Cells 90° Right" and "Turn Cells 90° Left", at the bottom of the Edit menu | `Strings.resx`, `MenuLayout.cs` | 5b.1 |
-| Their keys are Shift+H, V, R and L "for now" (the owner's pick). The menu doesn't show them, since the canvas handles them: as menu shortcuts, macOS would take them while the Text tool types a capital | `CanvasViewModel.TryUseShiftedLetter` | 5b.1 |
+| The commands are named "Flip Left to Right", "Flip Upside Down", "Turn 90° Right", "Turn 90° Left", "Turn Cells 90° Right" and "Turn Cells 90° Left", at the bottom of the Edit menu | `Strings.resx`, `MenuLayout.cs` | 5b.1, 5b.2 |
+| The keys are Shift+H, V, R and L "for now" (the owner's pick), R and L for the turns that keep the look. Turn Cells has none. The menu doesn't show them, since the canvas handles them: as menu shortcuts, macOS would take them while the Text tool types a capital | `CanvasViewModel.TryUseShiftedLetter` | 5b.1 |
 | The keys do nothing during a drag, while the Text tool's caret shows, or on a locked or hidden layer, where the menu items are greyed out | `CanvasView.axaml.cs`, `TransformActions.cs` | 5b.1 |
 | Turning the whole canvas with nothing selected selects it, unless it still fits exactly. Its cells past the edges are lost once the move ends | `Core/Tools/Moving/FloatingMove.cs` | 5b.1 |
 | Which characters are swapped for which | `Core/Transforms/GlyphTwins.cs` | 5b.1 |
 | Upside down in ASCII, a run of underscores goes up a row only if the whole run has room, and a rectangular selection grows by that row | `Core/Tools/Moving/CellReorienter.cs` | 5b.1 |
-| The steps are named "Flip Left to Right", "Flip Upside Down", "Turn Right" and "Turn Left" | `Strings.resx` | 5b.1 |
+| The steps are named "Flip Left to Right", "Flip Upside Down", "Turn Right", "Turn Left", "Turn Cells Right" and "Turn Cells Left" | `Strings.resx` | 5b.1, 5b.2 |
+| In a turn that keeps the look, text stays upright, steps aside for a line by up to half its width, and covers the lines where it has no room. Rows of text that touch stay together | `Core/Transforms/Redrawing/ArtRedrawer.cs` | 5b.2 |
+| What counts as text, as lines and as shading in such a turn | `Core/Transforms/Redrawing/ArtParts.cs` | 5b.2 |
 
 ## Ideas to revisit
 
