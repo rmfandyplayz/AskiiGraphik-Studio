@@ -5,6 +5,7 @@ using AskiiArt.Core.Clipboard;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Moving;
 
@@ -198,6 +199,18 @@ public sealed class MoveTool : ITool
 
     /// <summary>Notes when an arrow is let go, which decides whether the next press starts a new step.</summary>
     public void ArrowReleased(ToolKey arrow) => _mover.LetGo(arrow);
+
+    /// <summary>
+    /// Flips or turns the cells a drag would move, as a step that carries the move under way on or starts one
+    /// (ADR 0092). During a drag it does nothing, since it would fight the pointer.
+    /// </summary>
+    public bool Reorient(Reorientation change)
+    {
+        if (_pressCell is null)
+            _mover.Reorient(change);
+
+        return true;
+    }
 
     /// <summary>Takes no text.</summary>
     public bool TextEntered(string text) => false;

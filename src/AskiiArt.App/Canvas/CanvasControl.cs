@@ -432,6 +432,9 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
     /// <summary>Where the canvas currently sits; null until the control has a size and a document.</summary>
     internal CanvasViewport? Viewport => _viewport;
 
+    /// <summary>True while the primary button is down in a tool.</summary>
+    internal bool IsToolGestureActive => _isToolGestureActive;
+
     /// <summary>Where the brush outline's top-left is, or null when none shows.</summary>
     internal CellPoint? BrushTopLeft => _brushTopLeft;
 

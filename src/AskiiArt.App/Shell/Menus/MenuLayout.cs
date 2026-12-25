@@ -10,6 +10,7 @@ using AskiiArt.App.Ramps;
 using AskiiArt.App.Resources;
 using AskiiArt.App.Selection;
 using AskiiArt.App.Shell.Docking;
+using AskiiArt.App.Transforms;
 
 namespace AskiiArt.App.Shell.Menus;
 
@@ -71,7 +72,12 @@ internal sealed record MenuLayout(
             new ActionMenuEntry(EditActionIds.CopyAsText),
             new ActionMenuEntry(EditActionIds.CopyAsAnsi),
             new SeparatorMenuEntry(),
-            new ActionMenuEntry(SelectionActionIds.DeleteSelectedCells)
+            new ActionMenuEntry(SelectionActionIds.DeleteSelectedCells),
+            new SeparatorMenuEntry(),
+            new ActionMenuEntry(TransformActionIds.FlipHorizontally),
+            new ActionMenuEntry(TransformActionIds.FlipVertically),
+            new ActionMenuEntry(TransformActionIds.TurnCellsRight),
+            new ActionMenuEntry(TransformActionIds.TurnCellsLeft)
         ]);
 
         var selectMenu = new MenuDefinition(nameof(Strings.MenuSelect),

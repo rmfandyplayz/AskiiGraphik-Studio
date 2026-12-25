@@ -30,3 +30,5 @@ After 4.9 the owner asked that the arrow keys move the selected cells in every s
 
 - Each selection tool now follows the history and the active layer for as long as it's the tool, as the Move tool does.
 - Enter doing nothing with no move under way is a guess (TEMPORARY-UI).
+
+Updated 2026-12-24: flips and turns float the cells in the selection tools as the arrows do, with nothing selected too (ADR 0092).

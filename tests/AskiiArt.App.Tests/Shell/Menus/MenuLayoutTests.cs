@@ -15,6 +15,7 @@ using AskiiArt.App.Shell.Docking;
 using AskiiArt.App.Shell.Menus;
 using AskiiArt.App.Shell.Toolbars;
 using AskiiArt.App.Tests.Fakes;
+using AskiiArt.App.Transforms;
 
 namespace AskiiArt.App.Tests.Shell.Menus;
 
@@ -172,7 +173,9 @@ public sealed class MenuLayoutTests
         Assert.Equal(
             [
                 EditActionIds.Undo, EditActionIds.Redo, EditActionIds.Cut, EditActionIds.Copy, EditActionIds.Paste,
-                EditActionIds.CopyAsText, EditActionIds.CopyAsAnsi, SelectionActionIds.DeleteSelectedCells
+                EditActionIds.CopyAsText, EditActionIds.CopyAsAnsi, SelectionActionIds.DeleteSelectedCells,
+                TransformActionIds.FlipHorizontally, TransformActionIds.FlipVertically,
+                TransformActionIds.TurnCellsRight, TransformActionIds.TurnCellsLeft
             ],
             ActionIdsIn(edit.Entries));
     }

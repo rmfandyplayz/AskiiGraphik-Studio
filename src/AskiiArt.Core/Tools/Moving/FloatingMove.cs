@@ -6,6 +6,7 @@ using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Moving;
 
@@ -16,7 +17,8 @@ namespace AskiiArt.Core.Tools.Moving;
 /// each step puts back what lay under them before they go on, so while the move lasts, also across undos and redos of
 /// its own steps, they pass over other art without harming it. The selection moves with them, so moving the whole layer
 /// selects it (ADR 0069), and it can go past the canvas's edges for as long as it still touches the zone around it
-/// (ADRs 0071, 0072). A paste floats the same way, with cells it brings, from a Paste step of its own (ADR 0067).
+/// (ADRs 0071, 0072). A paste floats the same way, with cells it brings, from a Paste step of its own (ADR 0067). A flip
+/// or a turn is a step as well, always worked out from the cells as they were when the move began (ADR 0092).
 /// </summary>
 internal sealed class FloatingMove
 {
@@ -26,14 +28,9 @@ internal sealed class FloatingMove
     // The canvas and the zone around it, which the selection must still touch (ADR 0072).
     private readonly CellRect _zone;
 
-    // The cells that move, where they were, which the selection becomes wherever they go: the whole canvas when
-    // nothing was selected. A paste's shape is the clip's, so it's placed at the paste's corner.
-    private readonly SelectionMask _mask;
-    private readonly CellPoint _maskCorner;
-
-    // The cells with something in them, where they were. Empty ones don't cover what they land on, and the
-    // selection's cells past the canvas's edges hold nothing.
-    private readonly MovingCell[] _cells;
+    // The cells that move, as they were and where they were when the move began: the whole canvas when nothing was
+    // selected. A paste's are where they landed.
+    private readonly FloatingCells _original;
 
     // Where the cells are, and what lies under them there, after each of the move's steps, oldest first. A move's first
     // is where they began, after no step of its own; a paste's is after its Paste step. Undos and redos go back and
@@ -55,18 +52,21 @@ internal sealed class FloatingMove
         _session = session;
         _zone = zone;
         LayerId = session.ActiveLayer.Id;
-        _mask = session.Selection.IsEmpty ? SelectionMask.All(session.Document.CanvasSize) : session.Selection.Mask;
-        _cells = TakeCells(session.ActiveLayer, _mask.CutToCanvas());
+        var shape = session.Selection.IsEmpty ? SelectionMask.All(session.Document.CanvasSize) : session.Selection.Mask;
+
+        // The selection's cells past the canvas's edges hold nothing.
+        var cells = TakeCells(session.ActiveLayer, shape.CutToCanvas());
+        _original = new FloatingCells(CellOrientation.Original, cells, shape);
 
         // A cell that moves leaves an empty one where it was; under a copied cell lies the cell itself.
-        var under = new Cell[_cells.Length];
+        var under = new Cell[cells.Length];
         if (isCopy)
         {
-            for (var index = 0; index < _cells.Length; index++)
-                under[index] = _cells[index].Cell;
+            for (var index = 0; index < cells.Length; index++)
+                under[index] = cells[index].Cell;
         }
 
-        _states.Add(new FloatState(session.History.NewestStep, default, under));
+        _states.Add(new FloatState(session.History.NewestStep, _original, default, under));
     }
 
     private FloatingMove(EditingSession session, CellClip clip, CellPoint topLeft, CellRect zone)
@@ -76,9 +76,8 @@ internal sealed class FloatingMove
         _zone = zone;
         LayerId = session.ActiveLayer.Id;
         var fitted = clip.FittedTo(session.Document.CharacterSet, session.Document.ColorMode);
-        _mask = fitted.Shape;
-        _maskCorner = topLeft;
-        _cells = BringCells(fitted, topLeft);
+        var shape = fitted.Shape.MovedWithin(session.Document.CanvasSize, topLeft, fitted.Shape.Bounds.Offset(topLeft));
+        _original = new FloatingCells(CellOrientation.Original, BringCells(fitted, topLeft), shape);
     }
 
     /// <summary>
@@ -91,9 +90,9 @@ internal sealed class FloatingMove
         var paste = new FloatingMove(session, clip, topLeft, zone);
         paste.Change(() =>
         {
-            var (step, covered) = paste.BuildStep(null, default, UndoStepNames.Paste);
+            var (step, covered) = paste.BuildStep(null, paste._original, default, UndoStepNames.Paste);
             session.History.Execute(step);
-            paste._states.Add(new FloatState(step, default, covered));
+            paste._states.Add(new FloatState(step, paste._original, default, covered));
         });
         return paste;
     }
@@ -125,7 +124,7 @@ internal sealed class FloatingMove
     /// </summary>
     public CellPoint Limit(CellPoint offset)
     {
-        var shape = _mask.Bounds.Offset(_maskCorner);
+        var shape = Current.Cells.Shape.Bounds;
         if (shape.IsEmpty)
             return offset;
 
@@ -159,7 +158,7 @@ internal sealed class FloatingMove
             if (offset == Current.Offset)
                 return;
 
-            var (step, covered) = BuildStep(Current, offset, UndoStepNames.Move);
+            var (step, covered) = BuildStep(Current, Current.Cells, offset, UndoStepNames.Move);
             _session.History.Execute(step);
             _gestureStep = step;
             _gestureCovered = covered;
@@ -173,10 +172,7 @@ internal sealed class FloatingMove
         if (_gestureStep is null)
             return;
 
-        // Steps undone and then replaced by this one can't come back.
-        _states.RemoveRange(_stateIndex + 1, _states.Count - _stateIndex - 1);
-        _states.Add(new FloatState(_gestureStep, Offset, _gestureCovered));
-        _stateIndex = _states.Count - 1;
+        Push(new FloatState(_gestureStep, Current.Cells, Offset, _gestureCovered));
         _gestureStep = null;
         _gestureCovered = [];
     }
@@ -187,6 +183,32 @@ internal sealed class FloatingMove
         IsInGesture = false;
         Change(TakeBackGestureStep);
         Offset = Current.Offset;
+    }
+
+    /// <summary>
+    /// Flips or turns the cells where they are, as a step of its own, which ends a gesture under way. It's worked out
+    /// from the cells as they were when the move began, so flipping twice or turning four times brings them back
+    /// exactly. Where nothing was selected and the cells still fill the canvas, as after a flip, nothing is selected
+    /// afterwards either. With nothing in the cells it changes at most the selection's shape.
+    /// </summary>
+    public void Reorient(Reorientation change)
+    {
+        EndGesture();
+        var characterSet = _session.Document.CharacterSet;
+        var cells = new CellReorienter(_original, characterSet, GlyphTwins.All)
+            .Reorient(Current.Cells.Orientation.Then(change), FindFreeCells());
+        var nothingIsSelected = _session.Selection.IsEmpty;
+        if (cells.Cells.Length == 0 && (nothingIsSelected || cells.Shape.Equals(Current.Cells.Shape)))
+            return;
+
+        var fillsCanvas = Offset == default && cells.Shape.Equals(SelectionMask.All(_session.Document.CanvasSize));
+        Change(() =>
+        {
+            var (step, covered) = BuildStep(Current, cells, Offset, NameOf(change),
+                selects: !nothingIsSelected || !fillsCanvas);
+            _session.History.Execute(step);
+            Push(new FloatState(step, cells, Offset, covered));
+        });
     }
 
     /// <summary>
@@ -237,42 +259,98 @@ internal sealed class FloatingMove
         _gestureCovered = [];
     }
 
-    // A step that takes the cells from where they are in from, or from off the layer, to offset, with the selection.
-    private (CompositeCommand Step, Cell[] Covered) BuildStep(FloatState? from, CellPoint offset, string name)
+    // Steps undone and then replaced by this one can't come back.
+    private void Push(FloatState state)
+    {
+        _states.RemoveRange(_stateIndex + 1, _states.Count - _stateIndex - 1);
+        _states.Add(state);
+        _stateIndex = _states.Count - 1;
+    }
+
+    // A step that takes the cells from how and where they are in from, or from off the layer, to cells at offset, with
+    // the selection unless told otherwise.
+    private (CompositeCommand Step, Cell[] Covered) BuildStep(FloatState? from, FloatingCells cells, CellPoint offset,
+        string name, bool selects = true)
     {
         List<IDocumentCommand> commands = [];
         Cell[] covered = [];
-        if (_cells.Length > 0)
+        if (cells.Cells.Length > 0)
         {
-            var liftedFrom = from is null ? null : Landings(from.Offset);
-            var cells = new MoveCellsCommand(LayerId, _cells, liftedFrom, from?.Under, Landings(offset), name);
-            commands.Add(cells);
-            covered = cells.Covered;
+            var lifted = from is null
+                ? null
+                : new LiftedCells(from.Cells.Cells, Landings(from.Cells.Cells, from.Offset), from.Under);
+            var move = new MoveCellsCommand(LayerId, lifted, cells.Cells, Landings(cells.Cells, offset), name);
+            commands.Add(move);
+            covered = move.Covered;
         }
 
-        var corner = new CellPoint(_maskCorner.X + offset.X, _maskCorner.Y + offset.Y);
-        var selection = _mask.MovedWithin(_session.Document.CanvasSize, corner, _mask.Bounds.Offset(corner));
-        commands.Add(new SetSelectionCommand(_session.Selection, selection, name));
+        if (selects)
+        {
+            var selection = cells.Shape.MovedWithin(_session.Document.CanvasSize, offset,
+                cells.Shape.Bounds.Offset(offset));
+            commands.Add(new SetSelectionCommand(_session.Selection, selection, name));
+        }
+
         return (new CompositeCommand(commands, name), covered);
     }
 
     // Where each cell lands, as a cell index, or -1 off the canvas.
-    private int[] Landings(CellPoint offset)
+    private int[] Landings(MovingCell[] cells, CellPoint offset)
     {
-        var canvas = _session.Document.CanvasSize;
-        var landings = new int[_cells.Length];
-        for (var index = 0; index < _cells.Length; index++)
-        {
-            var point = _cells[index].Point;
-            var landing = new CellPoint(point.X + offset.X, point.Y + offset.Y);
-            landings[index] = canvas.Contains(landing) ? (landing.Y * canvas.Width) + landing.X : -1;
-        }
+        var landings = new int[cells.Length];
+        for (var index = 0; index < cells.Length; index++)
+            landings[index] = IndexOnCanvas(cells[index].Point.Offset(offset));
 
         return landings;
     }
 
-    // The offset along one axis kept between the two that put the shape's sides at the zone's, and never further from
-    // where the gesture began than it already is.
+    private int IndexOnCanvas(CellPoint point)
+    {
+        var canvas = _session.Document.CanvasSize;
+        return canvas.Contains(point) ? (point.Y * canvas.Width) + point.X : -1;
+    }
+
+    // Tells whether a cell is on the canvas and holds nothing but, at most, one of the moving cells, given where it is
+    // before the move has taken anything anywhere, as a FloatingCells is.
+    private Func<CellPoint, bool> FindFreeCells()
+    {
+        var layer = _session.Document.GetLayer(LayerId);
+        var current = Current;
+        var offset = Offset;
+        Dictionary<int, Cell>? under = null;
+        return point =>
+        {
+            var index = IndexOnCanvas(point.Offset(offset));
+            if (index < 0)
+                return false;
+
+            under ??= UnderCells(current);
+            return under.TryGetValue(index, out var cell) ? cell.IsEmpty : layer.GetCell(index).IsEmpty;
+        };
+    }
+
+    private Dictionary<int, Cell> UnderCells(FloatState state)
+    {
+        var landings = Landings(state.Cells.Cells, state.Offset);
+        var under = new Dictionary<int, Cell>(landings.Length);
+        for (var index = 0; index < landings.Length; index++)
+        {
+            if (landings[index] >= 0)
+                under.Add(landings[index], state.Under[index]);
+        }
+
+        return under;
+    }
+
+    private static string NameOf(Reorientation change) => change switch
+    {
+        Reorientation.FlipHorizontally => UndoStepNames.FlipHorizontally,
+        Reorientation.FlipVertically => UndoStepNames.FlipVertically,
+        Reorientation.TurnRight => UndoStepNames.TurnRight,
+        Reorientation.TurnLeft => UndoStepNames.TurnLeft,
+        _ => throw new ArgumentOutOfRangeException(nameof(change), change, null)
+    };
+
     // Keeps an offset between the farthest it can go back and forth along one axis, or wherever the gesture began.
     private static int LimitAlong(int offset, int start, int farthestBack, int farthestOn) =>
         Math.Clamp(offset, Math.Min(farthestBack, start), Math.Max(farthestOn, start));
@@ -287,10 +365,9 @@ internal sealed class FloatingMove
                 for (var x = column; x < column + length; x++)
                 {
                     var point = new CellPoint(x, row);
-                    var index = layer.IndexOf(point);
-                    var cell = layer.GetCell(index);
+                    var cell = layer.GetCell(point);
                     if (!cell.IsEmpty)
-                        cells.Add(new MovingCell(index, point, cell));
+                        cells.Add(new MovingCell(point, cell));
                 }
             }
         }
@@ -298,8 +375,7 @@ internal sealed class FloatingMove
         return [.. cells];
     }
 
-    // The clip's cells with something in them, where they land at the paste's corner. They come from no cell of the
-    // layer, so they have no index.
+    // The clip's cells with something in them, where they land at the paste's corner.
     private static MovingCell[] BringCells(CellClip clip, CellPoint topLeft)
     {
         List<MovingCell> cells = [];
@@ -312,7 +388,7 @@ internal sealed class FloatingMove
                     var cell = clip.GetCell(new CellPoint(x, row));
                     var landing = new CellPoint(topLeft.X + x, topLeft.Y + row);
                     if (!cell.IsEmpty)
-                        cells.Add(new MovingCell(MovingCell.NoIndex, landing, cell));
+                        cells.Add(new MovingCell(landing, cell));
                 }
             }
         }
@@ -320,7 +396,7 @@ internal sealed class FloatingMove
         return [.. cells];
     }
 
-    // Where the cells are after a step, and what lies under each of them there. The step is the history's newest
+    // How and where the cells are after a step, and what lies under each of them there. The step is the history's newest
     // applied one while the document is in this state: one of the move's own, or the one before the move began.
-    private sealed record FloatState(IDocumentCommand? Step, CellPoint Offset, Cell[] Under);
+    private sealed record FloatState(IDocumentCommand? Step, FloatingCells Cells, CellPoint Offset, Cell[] Under);
 }

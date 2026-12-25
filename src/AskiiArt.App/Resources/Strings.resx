@@ -536,6 +536,22 @@
     <value>_Delete</value>
     <comment>Edit menu: empties the selected cells of the active layer, taking away their characters, colours and backgrounds. The selection stays. Delete and Backspace on the canvas do the same, except while the Text tool's caret shows.</comment>
   </data>
+  <data name="ActionFlipHorizontally" xml:space="preserve">
+    <value>_Flip Left to Right</value>
+    <comment>Edit menu: mirrors the selected cells of the active layer, or the whole layer when nothing is selected, swapping characters such as / and \. Shift+H on the canvas does the same, except while the Text tool's caret shows.</comment>
+  </data>
+  <data name="ActionFlipVertically" xml:space="preserve">
+    <value>Flip Upside Do_wn</value>
+    <comment>Edit menu: as Flip Left to Right, from top to bottom. Shift+V on the canvas does the same.</comment>
+  </data>
+  <data name="ActionTurnCellsRight" xml:space="preserve">
+    <value>Turn Cells 90° Ri_ght</value>
+    <comment>Edit menu: turns the selected cells of the active layer clockwise, or the whole layer when nothing is selected, each cell going to a cell of its own. Since cells are taller than they're wide, the art gets wider or narrower. Shift+R on the canvas does the same.</comment>
+  </data>
+  <data name="ActionTurnCellsLeft" xml:space="preserve">
+    <value>Turn Cells 90° _Left</value>
+    <comment>Edit menu: as Turn Cells 90° Right, anticlockwise. Shift+L on the canvas does the same.</comment>
+  </data>
   <data name="MenuSelect" xml:space="preserve">
     <value>_Select</value>
   </data>
@@ -824,6 +840,22 @@
   <data name="UndoStepDeleteSelectedCells" xml:space="preserve">
     <value>Delete</value>
     <comment>History: emptying the selected cells with Edit, Delete or the Delete or Backspace key.</comment>
+  </data>
+  <data name="UndoStepFlipHorizontally" xml:space="preserve">
+    <value>Flip Left to Right</value>
+    <comment>History: mirroring the selected cells, or the whole layer.</comment>
+  </data>
+  <data name="UndoStepFlipVertically" xml:space="preserve">
+    <value>Flip Upside Down</value>
+    <comment>History: flipping the selected cells, or the whole layer, from top to bottom.</comment>
+  </data>
+  <data name="UndoStepTurnRight" xml:space="preserve">
+    <value>Turn Right</value>
+    <comment>History: turning the selected cells, or the whole layer, by 90° clockwise.</comment>
+  </data>
+  <data name="UndoStepTurnLeft" xml:space="preserve">
+    <value>Turn Left</value>
+    <comment>History: turning the selected cells, or the whole layer, by 90° anticlockwise.</comment>
   </data>
   <data name="UndoStepSetLayerProperties" xml:space="preserve">
     <value>Change Layer</value>

@@ -19,6 +19,7 @@ using AskiiArt.App.Shell.Docking;
 using AskiiArt.App.Shell.Menus;
 using AskiiArt.App.Shell.Toolbars;
 using AskiiArt.App.ToolOptions;
+using AskiiArt.App.Transforms;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Exporting;
 using AskiiArt.Core.GlyphSets;
@@ -76,6 +77,7 @@ internal static class AppServices
         services.AddSingleton<IActionProvider, EditActions>();
         services.AddSingleton<IActionProvider, ClipboardActions>();
         services.AddSingleton<IActionProvider, SelectionActions>();
+        services.AddSingleton<IActionProvider, TransformActions>();
         services.AddSingleton<IActionProvider, WindowMenuActions>();
         services.AddSingleton<IActionProvider, ToolbarMenuActions>();
         services.AddSingleton<IActionProvider, WindowFrameActions>();

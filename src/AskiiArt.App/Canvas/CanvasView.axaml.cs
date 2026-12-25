@@ -63,7 +63,14 @@ internal sealed partial class CanvasView : UserControl
     {
         base.OnKeyDown(e);
 
-        if (e.Handled || e.KeyModifiers != KeyModifiers.None || DataContext is not CanvasViewModel canvas)
+        if (e.Handled || DataContext is not CanvasViewModel canvas)
+            return;
+
+        // During a drag a flip would change what's being dragged.
+        if (e.KeyModifiers == KeyModifiers.Shift && e.KeySymbol is { Length: 1 } capital && !Canvas.IsToolGestureActive)
+            e.Handled = canvas.TryUseShiftedLetter(capital[0]);
+
+        if (e.KeyModifiers != KeyModifiers.None)
             return;
 
         if (e.Key == Key.Escape)

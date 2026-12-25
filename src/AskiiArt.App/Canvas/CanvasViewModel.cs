@@ -12,7 +12,9 @@ using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Hand;
+using AskiiArt.Core.Tools.Moving;
 using AskiiArt.Core.Tools.Options;
+using AskiiArt.Core.Transforms;
 using AskiiArt.Imaging.Fonts;
 using AskiiArt.Imaging.Glyphs;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -35,6 +37,11 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
 
     /// <summary>The letter that sets both colours to none. A temporary key (ADR 0042).</summary>
     public const char ResetColorsLetter = 'D';
+
+    private const char FlipHorizontallyLetter = 'H';
+    private const char FlipVerticallyLetter = 'V';
+    private const char TurnRightLetter = 'R';
+    private const char TurnLeftLetter = 'L';
 
     // The size a font's cell shape is measured at. Big enough that rounding to whole pixels barely changes it.
     private const float CellShapePixelSize = 64;
@@ -345,6 +352,36 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
         SelectionContents.Clear(Session);
         return true;
     }
+
+    /// <summary>
+    /// Uses a letter pressed with Shift on the canvas (ADR 0092): H flips the selected cells left to right and V upside
+    /// down, and R and L turn them right and left. Returns false when it's another letter, when the active layer is
+    /// locked or hidden, or when the active tool is taking text, which is what a capital is for then.
+    /// </summary>
+    public bool TryUseShiftedLetter(char letter)
+    {
+        if (ActiveTool.IsTakingText)
+            return false;
+
+        return char.ToUpperInvariant(letter) switch
+        {
+            FlipHorizontallyLetter => TryReorientCells(Reorientation.FlipHorizontally),
+            FlipVerticallyLetter => TryReorientCells(Reorientation.FlipVertically),
+            TurnRightLetter => TryReorientCells(Reorientation.TurnRight),
+            TurnLeftLetter => TryReorientCells(Reorientation.TurnLeft),
+            _ => false
+        };
+    }
+
+    /// <summary>False while the active layer is locked or hidden.</summary>
+    public bool CanReorientCells => CellFlips.CanApply(Session);
+
+    /// <summary>
+    /// Flips or turns the active layer's selected cells, or the whole layer when nothing is selected (ADR 0092).
+    /// Returns false, changing nothing, when <see cref="CanReorientCells"/> is false.
+    /// </summary>
+    public bool TryReorientCells(Reorientation change) =>
+        CellFlips.Apply(Session, ActiveTool, change, CellWidthToHeight);
 
     /// <summary>
     /// Uses a number key typed on the canvas (ADR 0049): 1 chooses the first tool of the chosen tool's group, 2 the

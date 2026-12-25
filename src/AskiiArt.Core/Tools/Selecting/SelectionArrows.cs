@@ -3,6 +3,7 @@
 
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Tools.Moving;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Selecting;
 
@@ -11,7 +12,7 @@ namespace AskiiArt.Core.Tools.Selecting;
 /// selected cells just as the Move tool's arrows do, the cells floating and each run of presses an undo step, though
 /// the tool stays as it is. With nothing selected they do nothing, and during a gesture they're swallowed, as a move
 /// would fight it. Enter ends a move they started and deselects; a gesture starting, another tool, another layer or
-/// any other change ends it where its cells are.
+/// any other change ends it where its cells are. Flips and turns float the cells the same way (ADR 0092).
 /// </summary>
 internal sealed class SelectionArrows
 {
@@ -38,6 +39,19 @@ internal sealed class SelectionArrows
             return true;
 
         return !_session.Selection.IsEmpty && _mover.Nudge(key);
+    }
+
+    /// <summary>
+    /// Flips or turns the selected cells, or the whole layer when nothing is selected, and leaves them floating.
+    /// Does nothing during a gesture, which it would fight.
+    /// </summary>
+    /// <returns>True always: the tool floats the cells itself.</returns>
+    public bool Reorient(Reorientation change, bool isGestureUnderWay)
+    {
+        if (!isGestureUnderWay)
+            _mover.Reorient(change);
+
+        return true;
     }
 
     /// <summary>Notes when an arrow is let go, which decides whether the next press starts a new step.</summary>

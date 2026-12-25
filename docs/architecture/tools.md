@@ -59,6 +59,7 @@ The tool receives Core input events, which the App translates from Avalonia's:
 
 - **Pointer down, move and up,** in cell coordinates plus sub-cell position, with modifiers, the click count, how far the tool's markers reach and how wide a cell is on screen at the current zoom.
 - **Pressure:** a pen's, from 0 to 1; a mouse or touch presses fully. It scales how strongly the Brush and the Soft Eraser cover a cell, not their intensity, so a light touch never erases. The other tools ignore it (ADR 0054).
+- **Flips and turns** (`ITool.Reorient`), for a tool that moves cells and keeps them floating (§10.4, ADR 0092).
 - **Right clicks,** except during a drag (`ITool.SecondaryPressed`). The Gradient and Table tools use them, to take away a node or a divider (ADRs 0084, 0089).
 - **Key commands** (move left, jump right, row end, …) for text mode. A per-platform keymap turns keys into them, following each platform's conventions (ADR 0017).
 

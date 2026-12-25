@@ -107,6 +107,18 @@ public static class UndoStepNames
     /// </summary>
     public const string Move = "UndoStepMove";
 
+    /// <summary>Flipping the selected cells, or the whole layer, left to right.</summary>
+    public const string FlipHorizontally = "UndoStepFlipHorizontally";
+
+    /// <summary>Flipping the selected cells, or the whole layer, upside down.</summary>
+    public const string FlipVertically = "UndoStepFlipVertically";
+
+    /// <summary>Turning the selected cells, or the whole layer, by 90° clockwise.</summary>
+    public const string TurnRight = "UndoStepTurnRight";
+
+    /// <summary>Turning the selected cells, or the whole layer, by 90° anticlockwise.</summary>
+    public const string TurnLeft = "UndoStepTurnLeft";
+
     /// <summary>Cutting the selected cells: copying them, then emptying them.</summary>
     public const string Cut = "UndoStepCut";
 

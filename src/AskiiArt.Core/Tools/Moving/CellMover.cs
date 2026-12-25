@@ -5,6 +5,7 @@ using AskiiArt.Core.Clipboard;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Moving;
 
@@ -13,6 +14,7 @@ namespace AskiiArt.Core.Tools.Moving;
 /// until it ends (ADRs 0066, 0070). The Move tool's drags carry it on, and the arrows do, in the Move tool and in the
 /// selection tools alike (ADR 0073): one cell per arrow and ten with Shift, a run of presses making one step and each
 /// Shift and arrow its own. The selection can go as far as it still touches the zone around the canvas (ADR 0072).
+/// Flips and turns carry it on too, each a step (ADR 0092).
 /// An undo or redo of the move's own steps carries it on from where they put its cells; any other change, or another
 /// active layer, ends it where its cells are.
 /// </summary>
@@ -90,6 +92,21 @@ internal sealed class CellMover
             move.BeginGesture();
 
         move.MoveTo(target);
+        return true;
+    }
+
+    /// <summary>
+    /// Flips or turns the cells where they are, as a step of its own, starting a move if none is under way.
+    /// </summary>
+    /// <returns>False, changing nothing, when the active layer is locked or hidden.</returns>
+    public bool Reorient(Reorientation change)
+    {
+        if (!_session.CanEditActiveLayer)
+            return false;
+
+        _nudges.Stop();
+        Move ??= new FloatingMove(_session, isCopy: false, Zone());
+        Move.Reorient(change);
         return true;
     }
 

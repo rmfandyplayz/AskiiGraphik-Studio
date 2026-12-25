@@ -8,8 +8,9 @@ using AskiiArt.Core.Documents;
 namespace AskiiArt.Core.Tools.Moving;
 
 /// <summary>
-/// One step of a floating move (ADRs 0066, 0070): each moving cell is lifted from where it is, putting back what lies
-/// under it there, and written where it lands, replacing what was there, which the command keeps to put back in turn.
+/// One step of a floating move (ADRs 0066, 0070): the moving cells are lifted from where they are, putting back what lies
+/// under them there, and written where they land, replacing what was there, which the command keeps to put back in turn.
+/// The cells that land are the ones lifted, unless the step flips or turns them (ADR 0092).
 /// It works on plain arrays rather than a <see cref="CellEditBuilder"/>, and reports the cells it changes together as
 /// the rect that holds them, because a move of a whole 500 × 500 layer makes a new one every time the pointer reaches
 /// another cell.
@@ -19,29 +20,24 @@ internal sealed class MoveCellsCommand : IDocumentCommand
     private const long FixedOverheadInBytes = 64;
 
     private readonly Guid _layerId;
+    private readonly LiftedCells? _lifted;
     private readonly MovingCell[] _cells;
-    private readonly int[]? _liftedFrom;
-    private readonly Cell[]? _under;
     private readonly int[] _landings;
     private readonly Cell[] _covered;
     private readonly string _stepNameKey;
 
     /// <param name="layerId">The layer the cells are on.</param>
-    /// <param name="cells">The cells that move, with something in each. They aren't changed.</param>
-    /// <param name="liftedFrom">
-    /// Where each cell is before the step, as a cell index, or -1 when it's off the canvas; null when the cells aren't
-    /// on the layer yet, as before a paste.
+    /// <param name="lifted">
+    /// The cells as they are before the step, or null when they aren't on the layer yet, as before a paste.
     /// </param>
-    /// <param name="under">What lies under each cell where it is before the step, put back as it's lifted.</param>
+    /// <param name="cells">The cells that land, with something in each. They aren't changed.</param>
     /// <param name="landings">Where each cell lands, as a cell index, or -1 when it lands off the canvas.</param>
-    /// <param name="stepNameKey">The step's name: a Move, or a Paste.</param>
-    public MoveCellsCommand(Guid layerId, MovingCell[] cells, int[]? liftedFrom, Cell[]? under, int[] landings,
-        string stepNameKey)
+    /// <param name="stepNameKey">The step's name, such as a Move or a Paste.</param>
+    public MoveCellsCommand(Guid layerId, LiftedCells? lifted, MovingCell[] cells, int[] landings, string stepNameKey)
     {
         _layerId = layerId;
+        _lifted = lifted;
         _cells = cells;
-        _liftedFrom = liftedFrom;
-        _under = under;
         _landings = landings;
         _covered = new Cell[cells.Length];
         _stepNameKey = stepNameKey;
@@ -56,10 +52,23 @@ internal sealed class MoveCellsCommand : IDocumentCommand
     /// </summary>
     public Cell[] Covered => _covered;
 
-    /// <summary>The cells, where they're lifted from and land, and what they cover there.</summary>
-    public long EstimatedMemoryInBytes =>
-        FixedOverheadInBytes +
-        ((long)_cells.Length * (Unsafe.SizeOf<MovingCell>() + (2 * sizeof(int)) + Unsafe.SizeOf<Cell>()));
+    /// <summary>
+    /// The cells, where they're lifted from and land, and what they cover there. Cells that were flipped or turned are
+    /// others than the ones lifted, so both count.
+    /// </summary>
+    public long EstimatedMemoryInBytes
+    {
+        get
+        {
+            var landing = (long)_cells.Length *
+                          (Unsafe.SizeOf<MovingCell>() + sizeof(int) + Unsafe.SizeOf<Cell>());
+            if (_lifted is null)
+                return FixedOverheadInBytes + landing;
+
+            var liftedCellSize = ReferenceEquals(_lifted.Cells, _cells) ? 0 : Unsafe.SizeOf<MovingCell>();
+            return FixedOverheadInBytes + landing + ((long)_lifted.Cells.Length * (liftedCellSize + sizeof(int)));
+        }
+    }
 
     /// <inheritdoc/>
     public void Apply(Document document)
@@ -69,8 +78,8 @@ internal sealed class MoveCellsCommand : IDocumentCommand
         // Every cell is lifted before any lands, since a cell can land where another one was.
         var layer = document.GetLayer(_layerId);
         var changed = new ChangedCells(layer.Size.Width);
-        if (_liftedFrom is not null)
-            PutBack(layer, ref changed, _liftedFrom, _under!);
+        if (_lifted is not null)
+            PutBack(layer, ref changed, _lifted.Places, _lifted.Under);
 
         for (var index = 0; index < _cells.Length; index++)
         {
@@ -93,13 +102,13 @@ internal sealed class MoveCellsCommand : IDocumentCommand
         var layer = document.GetLayer(_layerId);
         var changed = new ChangedCells(layer.Size.Width);
         PutBack(layer, ref changed, _landings, _covered);
-        if (_liftedFrom is not null)
+        if (_lifted is not null)
         {
-            for (var index = 0; index < _cells.Length; index++)
+            for (var index = 0; index < _lifted.Cells.Length; index++)
             {
-                var from = _liftedFrom[index];
+                var from = _lifted.Places[index];
                 if (from >= 0)
-                    changed.Set(layer, from, _cells[index].Cell);
+                    changed.Set(layer, from, _lifted.Cells[index].Cell);
             }
         }
 
@@ -143,12 +152,8 @@ internal sealed class MoveCellsCommand : IDocumentCommand
     }
 }
 
-/// <summary>
-/// A cell that moves, its index on the layer where it was, or <see cref="NoIndex"/> for a pasted cell, and where it
-/// was, or where a pasted one lands at first.
-/// </summary>
-internal readonly record struct MovingCell(int Index, CellPoint Point, Cell Cell)
-{
-    /// <summary>The index of a pasted cell, which comes from no cell of the layer.</summary>
-    public const int NoIndex = -1;
-}
+/// <summary>Where a move's cells are before a step of it lifts them.</summary>
+/// <param name="Cells">The cells.</param>
+/// <param name="Places">Where each is, as a cell index, or -1 when it's off the canvas.</param>
+/// <param name="Under">What lies under each there, which is put back as it's lifted.</param>
+internal sealed record LiftedCells(MovingCell[] Cells, int[] Places, Cell[] Under);

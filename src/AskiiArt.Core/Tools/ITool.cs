@@ -3,6 +3,7 @@
 
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Tools.Options;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools;
 
@@ -89,6 +90,15 @@ public interface ITool
     void ModifiersChanged(ToolModifiers modifiers)
     {
     }
+
+    /// <summary>
+    /// Flips or turns the active layer's selected cells, or all of them when nothing is selected, for a tool that moves
+    /// cells and so leaves them floating, as the Move tool and the selection tools do (ADR 0092).
+    /// </summary>
+    /// <returns>
+    /// False for a tool that moves no cells: whoever asked then changes them at once (<see cref="Moving.CellFlips"/>).
+    /// </returns>
+    bool Reorient(Reorientation change) => false;
 
     /// <summary>The user typed <paramref name="text"/>. Returns true when the tool used it.</summary>
     bool TextEntered(string text);

@@ -12,6 +12,7 @@ using AskiiArt.App.Ramps;
 using AskiiArt.App.Selection;
 using AskiiArt.App.Shell;
 using AskiiArt.App.Shell.Docking;
+using AskiiArt.App.Transforms;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AskiiArt.App.Tests.Fakes;
@@ -31,6 +32,7 @@ internal static class TestActions
         new EditActions(canvas.ActiveDocument, canvas.ViewModel, canvas.TextExporter, canvas.AnsiExporter, shell),
         new ClipboardActions(canvas.ActiveDocument, canvas.ViewModel, shell),
         new SelectionActions(canvas.ActiveDocument),
+        new TransformActions(canvas.ActiveDocument, canvas.ViewModel),
         new WindowMenuActions(new ShellDocking(new FakeAppSettings(), NullLogger<ShellDocking>.Instance)),
         new ToolbarMenuActions(new ShellDocking(new FakeAppSettings(), NullLogger<ShellDocking>.Instance)),
         new WindowFrameActions(new ShellDocking(new FakeAppSettings(), NullLogger<ShellDocking>.Instance)),

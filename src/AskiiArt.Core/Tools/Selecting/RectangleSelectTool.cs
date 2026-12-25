@@ -3,6 +3,7 @@
 
 using AskiiArt.Core.Commands;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Selecting;
 
@@ -77,6 +78,12 @@ public sealed class RectangleSelectTool : ITool
     /// Enter ends that move and deselects (ADR 0073).
     /// </summary>
     public bool KeyPressed(ToolKey key, ToolModifiers modifiers) => _gesture.KeyPressed(key);
+
+    /// <summary>
+    /// Flips or turns the selected cells, or the whole layer when nothing is selected, and leaves them floating
+    /// (ADR 0092). Does nothing while a selection is being made.
+    /// </summary>
+    public bool Reorient(Reorientation change) => _gesture.Reorient(change);
 
     /// <summary>Notes when an arrow is let go, which decides whether the next press starts a new step.</summary>
     public void ArrowReleased(ToolKey arrow) => _gesture.ArrowReleased(arrow);

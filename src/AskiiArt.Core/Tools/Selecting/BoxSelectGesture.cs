@@ -4,6 +4,7 @@
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Selecting;
 
@@ -84,6 +85,8 @@ internal sealed class BoxSelectGesture
         End();
         return true;
     }
+
+    public bool Reorient(Reorientation change) => _arrows.Reorient(change, isGestureUnderWay: _anchor is not null);
 
     public void ArrowReleased(ToolKey arrow) => _arrows.ArrowReleased(arrow);
 

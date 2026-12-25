@@ -98,3 +98,4 @@ How ADRs work (status values, superseding, small corrections) is described in [A
 | [0089](0089-the-table-tool.md) | The Table tool | Accepted |
 | [0090](0090-moving-tables-and-number-boxes.md) | Moving tables, and number boxes | Accepted |
 | [0091](0091-the-line-brush.md) | The Line Brush | Accepted |
+| [0092](0092-flipping-and-turning-cells.md) | Flipping and turning cells | Accepted |

@@ -8,6 +8,7 @@ using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tools.Matching;
 using AskiiArt.Core.Tools.Options;
+using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Selecting;
 
@@ -136,6 +137,12 @@ public sealed class MagicWandTool : ITool
         Cancel();
         return true;
     }
+
+    /// <summary>
+    /// Flips or turns the selected cells, or the whole layer when nothing is selected, and leaves them floating
+    /// (ADR 0092). Does nothing while a selection is being made.
+    /// </summary>
+    public bool Reorient(Reorientation change) => _arrows.Reorient(change, isGestureUnderWay: _click is not null);
 
     /// <summary>Notes when an arrow is let go, which decides whether the next press starts a new step.</summary>
     public void ArrowReleased(ToolKey arrow) => _arrows.ArrowReleased(arrow);

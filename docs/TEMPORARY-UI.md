@@ -13,7 +13,7 @@ Everything the user sees is the owner's to design (CLAUDE.md). Until the owner's
 
 | Choice | Where | Step |
 |---|---|---|
-| Menus: File (New, Open, Save, Save As, Export as Text, Export as ANSI, Quit), Edit (Undo, Redo; Cut, Copy, Paste; Copy as Text, Copy as ANSI; Delete), Select (Select All, Deselect, Invert; Grow by 1 Cell, Shrink by 1 Cell; Select Cells with Glyphs, Select Cells with Background Color), Document (Resize Canvas, Font, ASCII Only, then Monochrome, ANSI Colors and RGB Colors), Layer (see the Layers panel), View (Zoom In, Zoom Out, Actual Size, Show Grid), Help (Open Log Folder, About). On macOS: About and Quit in the app menu, so File has no Quit, and File has Close between Open and Save | `Shell/Menus/MenuLayout.cs` | 0.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2b.3a, 2b.4, 4.1, 4.3, 4.4, 4.6 |
+| Menus: File (New, Open, Save, Save As, Export as Text, Export as ANSI, Quit), Edit (Undo, Redo; Cut, Copy, Paste; Copy as Text, Copy as ANSI; Delete; the flips and turns), Select (Select All, Deselect, Invert; Grow by 1 Cell, Shrink by 1 Cell; Select Cells with Glyphs, Select Cells with Background Color), Document (Resize Canvas, Font, ASCII Only, then Monochrome, ANSI Colors and RGB Colors), Layer (see the Layers panel), View (Zoom In, Zoom Out, Actual Size, Show Grid), Help (Open Log Folder, About). On macOS: About and Quit in the app menu, so File has no Quit, and File has Close between Open and Save | `Shell/Menus/MenuLayout.cs` | 0.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2b.3a, 2b.4, 4.1, 4.3, 4.4, 4.6 |
 | Four toolbars of plain text buttons: File (New, Open, Save), Tools (one toggle per tool group: Hand, Move, Select, Text, Brush, Eraser), Edit (Undo, Redo; Resize Canvas, Font) and View (Zoom Out, Zoom In, Actual Size, Show Grid, a toggle). The owner asked for the first two, and Edit and View hold the rest until the toolbar customizer (M8). The buttons never take keyboard focus. Two more toolbars, Colors (called Brush Options until 3.2) and Tool Options, have their own rows below | `Shell/Toolbars/ToolbarLayout.cs`, `ShellToolbars.cs` | 1.6, 1.7, 2.1, 2.4, 2.5b, 2b.3a, 4.1, 4.5 |
 | A Tools menu between Layer and View: Hand, Move, Rectangle Select, Ellipse Select, Lasso, Polygonal Lasso, Magic Wand, Text, Brush, FG Brush, BG Brush, Character Brush, Line Brush, Eraser, Soft Eraser, BG Eraser, Line, Curve, Rectangle, Ellipse, Table, Fill, Gradient and Eyedropper, every tool rather than every group, with a check mark on the active one | `MenuLayout.cs`, `Canvas/ToolActions.cs` | 2.4, 2b.3a, 2b.3b, 3.3, 3.4, 4.1, 4.2, 4.3, 4.5, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8a, 5.9 |
 | A Window menu between View and Help: Layers, History, Color, Swatches, Ramps, Characters, then the five toolbars (all check-marked), then Reset Layout. It shows on a Mac too | `MenuLayout.cs`, `Shell/Docking/WindowMenuActions.cs` | 2.1, 2.5b, 2b.3a, 3.5, 3.6 |
@@ -592,10 +592,23 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Choosing a character in the Characters window makes the Style "Single character", as with the Line tool | `Core/Tools/Lines/LineStyleOptions.cs` | 5.9 |
 | The pointer is the normal arrow, with the hovered cell highlighted, since there's no tip to outline | `Canvas/CanvasControl.cs` | 5.9 |
 
+### Flip and turn (step 5b.1, ADR 0092)
+
+| Choice | Where | Step |
+|---|---|---|
+| The commands are named "Flip Left to Right", "Flip Upside Down", "Turn Cells 90° Right" and "Turn Cells 90° Left", at the bottom of the Edit menu | `Strings.resx`, `MenuLayout.cs` | 5b.1 |
+| Their keys are Shift+H, V, R and L "for now" (the owner's pick). The menu doesn't show them, since the canvas handles them: as menu shortcuts, macOS would take them while the Text tool types a capital | `CanvasViewModel.TryUseShiftedLetter` | 5b.1 |
+| The keys do nothing during a drag, while the Text tool's caret shows, or on a locked or hidden layer, where the menu items are greyed out | `CanvasView.axaml.cs`, `TransformActions.cs` | 5b.1 |
+| Turning the whole canvas with nothing selected selects it, unless it still fits exactly. Its cells past the edges are lost once the move ends | `Core/Tools/Moving/FloatingMove.cs` | 5b.1 |
+| Which characters are swapped for which | `Core/Transforms/GlyphTwins.cs` | 5b.1 |
+| Upside down in ASCII, a run of underscores goes up a row only if the whole run has room, and a rectangular selection grows by that row | `Core/Tools/Moving/CellReorienter.cs` | 5b.1 |
+| The steps are named "Flip Left to Right", "Flip Upside Down", "Turn Right" and "Turn Left" | `Strings.resx` | 5b.1 |
+
 ## Ideas to revisit
 
 The owner's ideas, parked until the stage they belong to.
 
+- **Choosing what flips and turns swap** (raised in M5b planning): the user could leave out kinds of characters, such as brackets, or the dots and quotes. `TwinKinds` already splits them.
 - **A fuller tool options screen, and an edge-shaping switch** (raised after 4.10a's testing; **for M8**, decided 2026-11-24): the Tool Options toolbar keeps only the options that need quick access, and the rest, such as the ramp, move to a fuller tool options screen. Once it's in, and after testing, the Brush could get an option there to turn edge shaping (PATS) off, for cases where whole-cell tones look better.
 
 - **Drawing box-drawing characters ourselves** (raised after 5.4's testing, 2026-11-26; **for M8**): Roboto Mono has no box-drawing characters, and the fallback font's don't look right with it. Many terminals, Windows Terminal among them, draw U+2500 to U+257F themselves from each character's arms, so box lines look the same in every font. `LineJoins` already knows every character's arms.
