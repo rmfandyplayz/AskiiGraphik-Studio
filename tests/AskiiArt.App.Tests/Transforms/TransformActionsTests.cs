@@ -71,8 +71,6 @@ public sealed class TransformActionsTests : IDisposable
     [AvaloniaTheory]
     [InlineData(TransformActionIds.FlipHorizontally, "···|ba\\|···")]
     [InlineData(TransformActionIds.FlipVertically, "···|\\ab|···")]
-    [InlineData(TransformActionIds.RotateRightPerceptually, "-._|ab·|···")]
-    [InlineData(TransformActionIds.RotateLeftPerceptually, "ab·|\"-_|···")]
     [InlineData(TransformActionIds.RotateRightMathematically, "·\\·|·a·|·b·")]
     [InlineData(TransformActionIds.RotateLeftMathematically, "·b·|·a·|·\\·")]
     public void AMenuItem_ChangesTheSelectedCells(string actionId, string expected)
@@ -82,6 +80,20 @@ public sealed class TransformActionsTests : IDisposable
         _actions[actionId].Command.Execute(null);
 
         Assert.Equal(expected, ReadCorner());
+    }
+
+    // Which characters draw the turned slash depends on the font's ink, which each platform measures a little
+    // differently, so ~ stands for any of them.
+    [AvaloniaTheory]
+    [InlineData(TransformActionIds.RotateRightPerceptually, "~~~|ab·|···")]
+    [InlineData(TransformActionIds.RotateLeftPerceptually, "ab·|~~~|···")]
+    public void AMenuItemThatRedraws_LaysTheSlashDown_AndKeepsTheLettersUpright(string actionId, string expected)
+    {
+        Assert.True(_actions[actionId].Command.CanExecute(null));
+
+        _actions[actionId].Command.Execute(null);
+
+        Assert.Equal(expected, string.Concat(ReadCorner().Select(glyph => "ab·|".Contains(glyph) ? glyph : '~')));
     }
 
     [AvaloniaTheory]
