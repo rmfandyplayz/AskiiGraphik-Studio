@@ -36,4 +36,4 @@ Turning cells by 90° (ADR 0092) makes art about twice as tall or half as wide o
 
 Updated 2026-12-27: shading is redrawn by its tone (ADR 0094), and the two kinds of turn have the owner's names, Perceptually and Mathematically, as in the brushes' Proportions.
 
-Updated 2026-12-27: with scaling in the Move tool (ADR 0096), which is what became of Free Transform, a background behind a character goes where the character goes, and one without characters is redrawn as an area of its own, rather than both going spot by spot. A line shorter than a cell, such as a lone `-`, keeps its character instead of vanishing.
+Updated 2026-12-27: with scaling in the Move tool (ADR 0096), which is what became of Free Transform, a background behind a character goes where the character goes, and one without characters is redrawn as an area of its own, rather than both going spot by spot. A line shorter than a cell, such as a lone `-`, keeps its character instead of vanishing. A word that touches shading above or below with fewer than half of its letters is still text.

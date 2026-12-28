@@ -12,7 +12,7 @@
 - **The Move tool scales.** Its box has square handles at the corners and edges. Drag one to make the art larger or smaller.
 - **Art is drawn again at its new size:** lines stay one character thin, shading keeps its tones, and text keeps its size unless you choose otherwise.
 - **The group is called Transform.** Rotate, Scale, Skew, Distort and Perspective have buttons there already, but they're disabled.
-- **Two fixes that also change the perceptual rotations** from step 5b.2: short lines such as a lone `-` no longer vanish, and a background colour stays with the text on it.
+- **Three fixes that also change the perceptual rotations** from step 5b.2: short lines such as a lone `-` no longer vanish, a background colour stays with the text on it, and a word that touches some shading keeps its letters.
 
 ## Setup
 
@@ -114,9 +114,9 @@ This checks scaling the whole layer.
 | 2 | Drag a corner inwards | Everything on the active layer gets smaller, and is selected |
 | 3 | Undo, lock the layer in the Layers window | The handles are gone. They come back when you unlock it |
 
-### T7: Backgrounds and short lines
+### T7: Backgrounds, short lines and labels
 
-This checks the two fixes, which count for rotations too.
+This checks the three fixes, which count for rotations too.
 
 **Also on Windows:** No
 
@@ -125,6 +125,7 @@ This checks the two fixes, which count for rotations too.
 | 1 | Type a word with a background colour, and paint a patch of background without characters beside it with the BG Brush. Select both and scale them | The word keeps its background right behind it. The patch grows and shrinks with the selection |
 | 2 | Undo, and press **Shift+R** | The same: the word's background stays behind the word |
 | 3 | Type `-`, `--` and `---` a few cells apart. Select each on its own and press **Shift+R** | Each is still there, as an upright line |
+| 4 | Make a dab with the Brush, and type a word right above it so that only its last letter or two touch the dab. Select both, scale them smaller and larger, then press **Shift+R** | The word is whole each time |
 
 ### T8: Tests to revisit
 

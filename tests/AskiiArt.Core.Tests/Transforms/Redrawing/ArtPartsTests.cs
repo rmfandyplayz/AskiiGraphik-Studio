@@ -38,6 +38,21 @@ public sealed class ArtPartsTests
         Assert.Equal(2, Sort("some words", "", "and more").Texts.Count);
     }
 
+    // It counted as shading once, and lost letters when it was scaled down.
+    [Fact]
+    public void AWordThatTouchesShadingWithAFewLetters_IsStillText() =>
+        Check(
+            [
+                "hello",
+                "   .:*#",
+                "  .:*#%"
+            ],
+            [
+                "TTTTT",
+                "   SSSS",
+                "  SSSSS"
+            ]);
+
     [Fact]
     public void AFace_IsText() => Check(["( o.o )"], ["L TTT L"]);
 

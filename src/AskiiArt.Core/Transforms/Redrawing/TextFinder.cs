@@ -98,11 +98,12 @@ internal sealed class TextFinder(Dictionary<CellPoint, Rune> glyphs)
     private bool IsMark(CellPoint cell) =>
         glyphs.TryGetValue(cell, out var glyph) && glyph.Value is '.' or ',' or ':' or ';' or '!' or '?' or '\'';
 
-    // Letters that touch nothing above or below but lines are text, except a v on its own, which is an arrowhead.
-    // Others have to be as varied as only writing is, with no shading right beside them.
+    // A row of letters is text when most of them touch nothing above or below but lines, so that a label close to some
+    // shading stays one, except a v on its own, which is an arrowhead. Others have to be as varied as only writing is,
+    // with no shading right beside them.
     private bool IsText(HashSet<CellPoint> cells, int rowCount)
     {
-        if (rowCount == 1 && !cells.Any(cell => TouchesShading(cell, 0, 1)) && !IsAmongMarks(cells))
+        if (rowCount == 1 && 2 * cells.Count(cell => TouchesShading(cell, 0, 1)) < cells.Count && !IsAmongMarks(cells))
             return cells.Count > 1 || glyphs[cells.Single()] != GlyphTwins.DownwardV;
 
         return IsVaried(cells) &&
