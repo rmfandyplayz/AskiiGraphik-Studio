@@ -4,6 +4,7 @@
 using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Tools.Moving;
 
 namespace AskiiArt.Core.Editing;
 
@@ -44,6 +45,13 @@ public sealed class EditingSession
     /// document and isn't saved, but changing it is an undo step (ADR 0055).
     /// </summary>
     public SessionSelection Selection { get; }
+
+    /// <summary>
+    /// The last move that ended and left its cells somewhere, or null. A flip or a turn takes it up again while nothing
+    /// else has changed, whichever tool is in use by then, so that it still starts from the cells as they were (ADR
+    /// 0095).
+    /// </summary>
+    internal FloatingMove? LastMove { get; set; }
 
     /// <summary>Raised when <see cref="SetActiveLayer"/> chooses another layer.</summary>
     public event EventHandler? ActiveLayerChanged;

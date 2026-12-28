@@ -19,7 +19,8 @@ namespace AskiiArt.Core.Tools.Moving;
 /// its own steps, they pass over other art without harming it. The selection moves with them, so moving the whole layer
 /// selects it (ADR 0069), and it can go past the canvas's edges for as long as it still touches the zone around it
 /// (ADRs 0071, 0072). A paste floats the same way, with cells it brings, from a Paste step of its own (ADR 0067). A flip
-/// or a turn is a step as well, always worked out from the cells as they were when the move began (ADR 0092).
+/// or a turn is a step as well, always worked out from the cells as they were when the move began (ADR 0092), also when
+/// it takes up a move that had ended (ADR 0095).
 /// </summary>
 internal sealed class FloatingMove
 {
@@ -202,8 +203,8 @@ internal sealed class FloatingMove
         var orientation = Current.Cells.Orientation.Then(change);
         var keepsLook = change switch
         {
-            Reorientation.TurnRight or Reorientation.TurnLeft => true,
-            Reorientation.TurnCellsRight or Reorientation.TurnCellsLeft => false,
+            Reorientation.RotateRightPerceptually or Reorientation.RotateLeftPerceptually => true,
+            Reorientation.RotateRightMathematically or Reorientation.RotateLeftMathematically => false,
             _ => Current.Cells.KeepsLook
         };
         var cells = keepsLook && orientation.SwapsSides
@@ -359,10 +360,10 @@ internal sealed class FloatingMove
     {
         Reorientation.FlipHorizontally => UndoStepNames.FlipHorizontally,
         Reorientation.FlipVertically => UndoStepNames.FlipVertically,
-        Reorientation.TurnRight => UndoStepNames.TurnRight,
-        Reorientation.TurnLeft => UndoStepNames.TurnLeft,
-        Reorientation.TurnCellsRight => UndoStepNames.TurnCellsRight,
-        Reorientation.TurnCellsLeft => UndoStepNames.TurnCellsLeft,
+        Reorientation.RotateRightPerceptually => UndoStepNames.RotateRightPerceptually,
+        Reorientation.RotateLeftPerceptually => UndoStepNames.RotateLeftPerceptually,
+        Reorientation.RotateRightMathematically => UndoStepNames.RotateRightMathematically,
+        Reorientation.RotateLeftMathematically => UndoStepNames.RotateLeftMathematically,
         _ => throw new ArgumentOutOfRangeException(nameof(change), change, null)
     };
 

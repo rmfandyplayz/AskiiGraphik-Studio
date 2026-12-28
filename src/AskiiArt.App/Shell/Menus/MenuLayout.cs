@@ -76,10 +76,10 @@ internal sealed record MenuLayout(
             new SeparatorMenuEntry(),
             new ActionMenuEntry(TransformActionIds.FlipHorizontally),
             new ActionMenuEntry(TransformActionIds.FlipVertically),
-            new ActionMenuEntry(TransformActionIds.TurnRight),
-            new ActionMenuEntry(TransformActionIds.TurnLeft),
-            new ActionMenuEntry(TransformActionIds.TurnCellsRight),
-            new ActionMenuEntry(TransformActionIds.TurnCellsLeft)
+            new ActionMenuEntry(TransformActionIds.RotateRightPerceptually),
+            new ActionMenuEntry(TransformActionIds.RotateLeftPerceptually),
+            new ActionMenuEntry(TransformActionIds.RotateRightMathematically),
+            new ActionMenuEntry(TransformActionIds.RotateLeftMathematically)
         ]);
 
         var selectMenu = new MenuDefinition(nameof(Strings.MenuSelect),

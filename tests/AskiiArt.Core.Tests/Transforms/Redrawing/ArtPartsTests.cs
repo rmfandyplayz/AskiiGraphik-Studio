@@ -7,7 +7,7 @@ using AskiiArt.Core.Transforms.Redrawing;
 
 namespace AskiiArt.Core.Tests.Transforms.Redrawing;
 
-/// <summary>Which characters are redrawn as lines (L), as text (T) and as shading (S).</summary>
+/// <summary>Which characters are redrawn as lines (L), as text (T), as shading (S) and one by one (M).</summary>
 public sealed class ArtPartsTests
 {
     [Fact]
@@ -51,9 +51,9 @@ public sealed class ArtPartsTests
             ["SSSSSSSSSSSS", "SSSSSSSSSSSS"]);
 
     [Fact]
-    public void RowsOfDots_AreShading_ButTwoCanBePartOfACurve()
+    public void ARowOfDots_IsNoLine_ButTwoCanBePartOfACurve()
     {
-        Check(["....."], ["SSSSS"]);
+        Check(["....."], ["MMMMM"]);
         Check(["'-..-'"], ["LLLLLL"]);
     }
 
@@ -66,6 +66,40 @@ public sealed class ArtPartsTests
         Check(
             ["  /\\  ", " /##\\ ", "/####\\"],
             ["  LL  ", " LSSL ", "LSSSSL"]);
+    }
+
+    [Fact]
+    public void ASideWithoutABase_IsALine() =>
+        Check(["|##|", "|##|", "|##|"], ["LSSL", "LSSL", "LSSL"]);
+
+    // A dab of a soft brush in the Fine ramp, which is full of line characters, brackets and letters.
+    [Fact]
+    public void ADab_IsAllShading_WhateverCharactersItsMadeOf()
+    {
+        Check(
+            ["   `,,,`", "`,;/)?)/;,`", ",<vi]u]iv<,", ",<vi]u]iv<,", "`,;/)?)/;,`", "  ``'''``"],
+            ["   SSSSS", "SSSSSSSSSSS", "SSSSSSSSSSS", "SSSSSSSSSSS", "SSSSSSSSSSS", "  SSSSSSS"]);
+        Check(["  aXX5  ", " aXm0Xa ", "aXm00mXa", " aXm0Xa ", "  aXX5  "],
+            ["  SSSS  ", " SSSSSS ", "SSSSSSSS", " SSSSSS ", "  SSSS  "]);
+    }
+
+    [Fact]
+    public void AnAreaFilledWithOneStroke_IsShading() =>
+        Check([" \\\\\\ ", "\\\\\\\\\\", "\\\\\\\\\\", " \\\\\\ "], [" SSS ", "SSSSS", "SSSSS", " SSS "]);
+
+    [Fact]
+    public void LinesCloseTogether_StayLines()
+    {
+        // Bricks, and a tree's trunk between its base and the ground.
+        Check(["_|___|___|_", "___|___|___", "_|___|___|_"], ["LLLLLLLLLLL", "LLLLLLLLLLL", "LLLLLLLLLLL"]);
+        Check([" /  \\ ", "/_||_\\", "  ||  ", "__||__"], [" L  L ", "LLLLLL", "  LL  ", "LLLLLL"]);
+    }
+
+    [Fact]
+    public void AParagraph_IsText_AndLettersAmongShadingArent()
+    {
+        Check(["The quick brown", "fox jumps over"], ["TTT TTTTT TTTTT", "TTT TTTTT TTTT"]);
+        Check(["######", "##MM##", "######"], ["SSSSSS", "SSSSSS", "SSSSSS"]);
     }
 
     private static ArtParts Sort(params string[] art) => ArtParts.Sort(RedrawnArt.Glyphs(art));
@@ -83,7 +117,10 @@ public sealed class ArtPartsTests
             if (parts.Lines.ContainsKey(cell))
                 return 'L';
 
-            return parts.Shading.ContainsKey(cell) ? 'S' : ' ';
+            if (parts.Shading.ContainsKey(cell))
+                return 'S';
+
+            return parts.Marks.ContainsKey(cell) ? 'M' : ' ';
         })).ToString());
         Assert.Equal(expected, actual);
     }

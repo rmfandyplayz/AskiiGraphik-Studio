@@ -16,8 +16,8 @@ public sealed class CellOrientationTests
     [Theory]
     [InlineData(Reorientation.FlipHorizontally, 1)]
     [InlineData(Reorientation.FlipVertically, 1)]
-    [InlineData(Reorientation.TurnRight, 3)]
-    [InlineData(Reorientation.TurnLeft, 3)]
+    [InlineData(Reorientation.RotateRightPerceptually, 3)]
+    [InlineData(Reorientation.RotateLeftPerceptually, 3)]
     public void TheSameChange_AgainAndAgain_ComesBackToTheOriginal(Reorientation change, int more)
     {
         var orientation = CellOrientation.Original.Then(change);
@@ -53,8 +53,8 @@ public sealed class CellOrientationTests
     [Theory]
     [InlineData(Reorientation.FlipHorizontally, 2, 0)]
     [InlineData(Reorientation.FlipVertically, 0, 1)]
-    [InlineData(Reorientation.TurnRight, 1, 0)]
-    [InlineData(Reorientation.TurnLeft, 0, 2)]
+    [InlineData(Reorientation.RotateRightPerceptually, 1, 0)]
+    [InlineData(Reorientation.RotateLeftPerceptually, 0, 2)]
     public void TheTopLeftCell_GoesToTheCornerTheChangeTakesItTo(Reorientation change, int x, int y)
     {
         var place = CellOrientation.Original.Then(change).Place(default, Width, Height);
@@ -72,8 +72,8 @@ public sealed class CellOrientationTests
     {
         var box = new CellRect(10, 20, width, height);
 
-        var right = CellOrientation.Original.Then(Reorientation.TurnRight).Place(box);
-        var left = CellOrientation.Original.Then(Reorientation.TurnLeft).Place(box);
+        var right = CellOrientation.Original.Then(Reorientation.RotateRightPerceptually).Place(box);
+        var left = CellOrientation.Original.Then(Reorientation.RotateLeftPerceptually).Place(box);
 
         Assert.Equal(right, left);
         Assert.Equal((height, width), (right.Width, right.Height));

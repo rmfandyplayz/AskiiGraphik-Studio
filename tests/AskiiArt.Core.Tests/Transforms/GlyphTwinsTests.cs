@@ -38,15 +38,15 @@ public sealed class GlyphTwinsTests
     [InlineData("←↑→↓↖↗↘↙↔↕◀▲▶▼╱╲", "↑→↓←↗↘↙↖↕↔▲▶▼◀╲╱")]
     public void TurnedRight_AndBackLeft(string glyphs, string turned)
     {
-        AssertTwins(glyphs, turned, CharacterSet.Unicode, Reorientation.TurnRight);
-        AssertTwins(turned, glyphs, CharacterSet.Unicode, Reorientation.TurnLeft);
+        AssertTwins(glyphs, turned, CharacterSet.Unicode, Reorientation.RotateRightPerceptually);
+        AssertTwins(turned, glyphs, CharacterSet.Unicode, Reorientation.RotateLeftPerceptually);
     }
 
     [Fact]
     public void AnUnderscore_TurnsIntoAnUprightLine()
     {
-        AssertTwins("_", "|", CharacterSet.Ascii, Reorientation.TurnRight);
-        AssertTwins("_", "|", CharacterSet.Ascii, Reorientation.TurnLeft);
+        AssertTwins("_", "|", CharacterSet.Ascii, Reorientation.RotateRightPerceptually);
+        AssertTwins("_", "|", CharacterSet.Ascii, Reorientation.RotateLeftPerceptually);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class GlyphTwinsTests
     {
         Assert.Equal(new Rune(mirrored), Find(glyph, CharacterSet.Unicode, Reorientation.FlipHorizontally));
         Assert.Equal(new Rune(upsideDown), Find(glyph, CharacterSet.Unicode, Reorientation.FlipVertically));
-        Assert.Equal(new Rune(glyph), Find(glyph, CharacterSet.Unicode, Reorientation.TurnRight));
+        Assert.Equal(new Rune(glyph), Find(glyph, CharacterSet.Unicode, Reorientation.RotateRightPerceptually));
     }
 
     [Fact]

@@ -14,8 +14,9 @@ namespace AskiiArt.Core.Tools.Moving;
 /// </summary>
 internal static class CellRedrawer
 {
-    // How much of a cell a box may stick out by without getting another row or column for it.
-    private const double Spare = 0.01;
+    // How much of a cell a box may stick out by without getting another row or column for it. With less, a selection
+    // that's turned afresh again and again would grow each time. With half, a small one would lose room for its art.
+    private const double Spare = 1.0 / 3;
 
     /// <summary>
     /// <paramref name="original"/>'s cells, standing as <paramref name="orientation"/> says, which swaps their sides.
@@ -32,13 +33,15 @@ internal static class CellRedrawer
     // Half a cell left over goes the same way for every box of this size here, so turning on and back returns to it.
     private static CellRect BoxFor(CellRect box, double cellWidthToHeight)
     {
-        var width = Math.Max(1, (int)Math.Ceiling(box.Height / cellWidthToHeight - Spare));
-        var height = Math.Max(1, (int)Math.Ceiling(box.Width * cellWidthToHeight - Spare));
+        var width = WholeSize(box.Height / cellWidthToHeight);
+        var height = WholeSize(box.Width * cellWidthToHeight);
         return new CellRect(
             (int)Math.Floor(box.X + (box.Width - width) / 2.0),
             (int)Math.Floor(box.Y + (box.Height - height) / 2.0),
             width, height);
     }
+
+    private static int WholeSize(double size) => Math.Max(1, (int)Math.Ceiling(size - Spare));
 
     private static CanvasPoint MiddleOf(CellRect box) => new(box.X + box.Width / 2.0, box.Y + box.Height / 2.0);
 

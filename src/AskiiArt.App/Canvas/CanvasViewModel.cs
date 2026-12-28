@@ -40,8 +40,8 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
 
     private const char FlipHorizontallyLetter = 'H';
     private const char FlipVerticallyLetter = 'V';
-    private const char TurnRightLetter = 'R';
-    private const char TurnLeftLetter = 'L';
+    private const char RotateRightLetter = 'R';
+    private const char RotateLeftLetter = 'L';
 
     // The size a font's cell shape is measured at. Big enough that rounding to whole pixels barely changes it.
     private const float CellShapePixelSize = 64;
@@ -367,8 +367,8 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
         {
             FlipHorizontallyLetter => TryReorientCells(Reorientation.FlipHorizontally),
             FlipVerticallyLetter => TryReorientCells(Reorientation.FlipVertically),
-            TurnRightLetter => TryReorientCells(Reorientation.TurnRight),
-            TurnLeftLetter => TryReorientCells(Reorientation.TurnLeft),
+            RotateRightLetter => TryReorientCells(Reorientation.RotateRightPerceptually),
+            RotateLeftLetter => TryReorientCells(Reorientation.RotateLeftPerceptually),
             _ => false
         };
     }

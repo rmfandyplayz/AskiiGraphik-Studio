@@ -10,7 +10,8 @@ namespace AskiiArt.Core.Tools.Moving;
 /// <summary>
 /// Flips and turns the active layer's selected cells, or the whole layer when nothing is selected, whichever tool is in
 /// use (ADR 0092). In a tool that moves cells they float afterwards, so a drag or an arrow carries them on without
-/// harming what they pass over. In any other tool they land at once.
+/// harming what they pass over. In any other tool, the next flip or turn still starts from the cells as they were and
+/// puts back what they passed over, for as long as nothing else has changed (ADR 0095).
 /// </summary>
 public static class CellFlips
 {

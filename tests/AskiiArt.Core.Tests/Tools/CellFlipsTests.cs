@@ -65,11 +65,11 @@ public sealed class CellFlipsTests
         Start("·····", "·a-b·", "·····");
         Select("·····", "·###·", "·····");
 
-        Apply(Reorientation.TurnCellsRight);
+        Apply(Reorientation.RotateRightMathematically);
 
         Assert.Equal(["··a··", "··|··", "··b··"], Read());
         Assert.Equal(["··#··", "··#··", "··#··"], Selected);
-        Assert.Equal(UndoStepNames.TurnCellsRight, History.GetStepNameKey(1));
+        Assert.Equal(UndoStepNames.RotateRightMathematically, History.GetStepNameKey(1));
     }
 
     [Fact]
@@ -78,15 +78,15 @@ public sealed class CellFlipsTests
         Start("·····", "·a-b·", "·····");
         Select("·····", "·###·", "·····");
 
-        Apply(Reorientation.TurnCellsLeft);
+        Apply(Reorientation.RotateLeftMathematically);
 
         Assert.Equal(["··b··", "··|··", "··a··"], Read());
-        Assert.Equal(UndoStepNames.TurnCellsLeft, History.GetStepNameKey(1));
+        Assert.Equal(UndoStepNames.RotateLeftMathematically, History.GetStepNameKey(1));
     }
 
     [Theory]
-    [InlineData(Reorientation.TurnCellsRight, 4)]
-    [InlineData(Reorientation.TurnCellsLeft, 4)]
+    [InlineData(Reorientation.RotateRightMathematically, 4)]
+    [InlineData(Reorientation.RotateLeftMathematically, 4)]
     [InlineData(Reorientation.FlipHorizontally, 2)]
     [InlineData(Reorientation.FlipVertically, 2)]
     public void WhileTheCellsFloat_ChangesThatCancelOut_GiveTheArtBackExactly(Reorientation change, int times)
@@ -110,10 +110,10 @@ public sealed class CellFlipsTests
         Start("1···5", "abcde", "3···7");
         Select("·····", "#####", "·····");
 
-        Apply(Reorientation.TurnCellsRight);
+        Apply(Reorientation.RotateRightMathematically);
         Assert.Equal(["1·b·5", "··c··", "3·d·7"], Read());
 
-        Apply(Reorientation.TurnCellsRight);
+        Apply(Reorientation.RotateRightMathematically);
         Assert.Equal(["1···5", "edcba", "3···7"], Read());
     }
 
@@ -174,19 +174,98 @@ public sealed class CellFlipsTests
     }
 
     [Fact]
-    public void InAToolThatMovesNoCells_TheyLandAtOnce()
+    public void InAToolThatMovesNoCells_TurnsStillStartFromTheCellsAsTheyWere_AndPutBackWhatTheyPassOver()
     {
-        Start("1·2", "a-b", "3·4");
-        Select("···", "###", "···");
-        var hand = new HandTool();
+        string[] art = ["1·x·5", "a-b/c", "3·y·7"];
+        Start(art);
+        Select("·····", "#####", "·····");
+        _tool = new HandTool();
 
-        Assert.True(CellFlips.Apply(_session, hand, Reorientation.TurnCellsRight, 0.5, () => TestTools.NoInk));
-        Assert.Equal(["1a2", "·|·", "3b4"], Read());
-        Assert.Equal(["·#·", "·#·", "·#·"], Selected);
+        Apply(Reorientation.RotateRightMathematically);
+        Assert.Equal(["1·|·5", "··b··", "3·\\·7"], Read());
+        Assert.Equal(["··#··", "··#··", "··#··"], Selected);
         Assert.Equal(2, History.UndoCount);
 
-        CellFlips.Apply(_session, hand, Reorientation.FlipVertically, 0.5, () => TestTools.NoInk);
-        Assert.Equal(["1b2", "·|·", "3a4"], Read());
+        Apply(Reorientation.RotateLeftMathematically);
+        Assert.Equal(art, Read());
+    }
+
+    [Fact]
+    public void InAToolThatMovesNoCells_UndoneTurns_AreCarriedOnFrom()
+    {
+        string[] art = ["1·x·5", "a-b/c", "3·y·7"];
+        Start(art);
+        Select("·····", "#####", "·····");
+        _tool = new HandTool();
+        Apply(Reorientation.RotateRightMathematically);
+        Apply(Reorientation.RotateRightMathematically);
+
+        History.Undo();
+        Apply(Reorientation.RotateLeftMathematically);
+
+        Assert.Equal(art, Read());
+    }
+
+    [Fact]
+    public void ArtDrawnAfterATurn_InAToolThatMovesNoCells_TurnsWithTheRest()
+    {
+        Start("·····", "·a·b·", "·····");
+        Select("·····", "·###·", "·····");
+        _tool = new HandTool();
+        Apply(Reorientation.RotateRightMathematically);
+
+        var edit = _session.EditCellsInSelection(Layer.Id);
+        edit.Set(new CellPoint(2, 1), TestCells.Glyph('x'));
+        History.Execute(edit.Build()!);
+        Apply(Reorientation.RotateRightMathematically);
+
+        Assert.Equal(["·····", "·bxa·", "·····"], Read());
+    }
+
+    [Fact]
+    public void AnotherSelection_AfterATurn_IsWhatTurnsNext()
+    {
+        Start("ab···", "·····", "···cd");
+        Select("##···", "·····", "·····");
+        _tool = new HandTool();
+        Apply(Reorientation.FlipHorizontally);
+
+        Select("·····", "·····", "···##");
+        Apply(Reorientation.FlipHorizontally);
+
+        Assert.Equal(["ba···", "·····", "···dc"], Read());
+    }
+
+    [Fact]
+    public void AnotherLayer_AfterATurn_IsWhatTurnsNext()
+    {
+        Start("ab··");
+        var first = Layer;
+        var second = TestCells.AddLayer(_session.Document);
+        _session.SetActiveLayer(second.Id);
+        TestCells.Paint(second, "··cd");
+        _tool = new HandTool();
+        Apply(Reorientation.FlipHorizontally);
+
+        _session.SetActiveLayer(first.Id);
+        Apply(Reorientation.FlipHorizontally);
+
+        Assert.Equal(["··ba"], TestCells.Read(first));
+        Assert.Equal(["dc··"], TestCells.Read(second));
+    }
+
+    [Fact]
+    public void ADragAfterAToolSwitch_TakesTheTurnedCellsAsTheyLanded()
+    {
+        Start("1·x·5", "a-b/c", "3·y·7");
+        Select("·····", "#####", "·····");
+        Apply(Reorientation.RotateRightMathematically);
+        _tool.Deactivate();
+        _tool = new MoveTool(TestTools.Context(_session));
+
+        Drag((2, 1), (3, 1));
+
+        Assert.Equal(["1··|5", "···b·", "3··\\7"], Read());
     }
 
     [Fact]
@@ -225,11 +304,11 @@ public sealed class CellFlipsTests
     {
         Start("abcd", "efgh");
 
-        Apply(Reorientation.TurnCellsRight);
+        Apply(Reorientation.RotateRightMathematically);
         Assert.Equal(["·fb·", "·gc·"], Read());
         Assert.Equal(new CellRect(1, -1, 2, 4), _session.Selection.Mask.Bounds);
 
-        Apply(Reorientation.TurnCellsLeft);
+        Apply(Reorientation.RotateLeftMathematically);
         Assert.Equal(["abcd", "efgh"], Read());
     }
 
@@ -238,7 +317,7 @@ public sealed class CellFlipsTests
     {
         Start("ab", "cd");
 
-        Apply(Reorientation.TurnCellsRight);
+        Apply(Reorientation.RotateRightMathematically);
 
         Assert.Equal(["ca", "db"], Read());
         Assert.True(_session.Selection.IsEmpty);

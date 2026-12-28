@@ -9,9 +9,11 @@
 
 ## What changed
 
-**Turn 90° Right** (Shift+R) and **Turn 90° Left** (Shift+L) draw the art again with other characters, so that it has the same shape on its side. Before this, turning made it much taller or wider, since cells are about twice as tall as they're wide. That older turn is still in the Edit menu, as **Turn Cells 90° Right** and **Left**.
+**Rotate 90° Right Perceptually** (Shift+R) and **Rotate 90° Left Perceptually** (Shift+L) draw the art again with other characters, so that it has the same shape on its side. Before this, turning made it much taller or wider, since cells are about twice as tall as they're wide. That older turn is still in the Edit menu, as **Rotate 90° Right Mathematically** and **Left**.
 
 Free Transform (step 5b.3) will use the same code for any angle and size.
+
+**Tested on 2026-12-27:** T1, T2, T5 and T7 passed. T3 and T4 failed and were fixed in step 5b.2b, whose [test](step-5b.2b-turned-shading-and-any-tool.md) has them again, with T6.
 
 ## Setup
 
@@ -49,7 +51,7 @@ This checks that boxes, arrows and words stay clean.
 | 2 | Look at the words | "Start" and "End" are upright. "Start" covers the sides of its box, since it's as wide as the box now |
 | 3 | Look at the size | Each box looks about as long and as wide as it was, only on its side |
 | 4 | Press **Shift+R** three more times | After the last one, exactly the diagram you started with |
-| 5 | Look at the History window | Four steps named **Turn Right** |
+| 5 | Look at the History window | Four steps named **Rotate Right Perceptually** |
 
 ### T2: A drawing with slopes
 
@@ -72,7 +74,7 @@ This checks lines that change direction.
 | 1 | Paste the house on an empty part of the canvas, select it and press **Shift+R** | The house lies on its side with its roof pointing right. The roof's slopes are made of characters such as `` ` `` `"` `-` and `_`, without gaps |
 | 2 | Press **Shift+R** again | The house is upside down |
 | 3 | Press **Shift+L** twice | Exactly the house you started with |
-| 4 | Choose **Edit → Turn Cells 90° Right** | The older turn: much taller and thinner |
+| 4 | Choose **Edit → Rotate 90° Right Mathematically** | The older turn: much taller and thinner |
 | 5 | Press **Shift+R** three times | Exactly the house you started with |
 
 ### T3: Shading
@@ -139,4 +141,4 @@ This checks where the commands are.
 
 | # | Do this | Expected result |
 |---|---|---|
-| 1 | Open the **Edit** menu | At the bottom: the two flips, **Turn 90° Right** and **Left**, then **Turn Cells 90° Right** and **Left** |
+| 1 | Open the **Edit** menu | At the bottom: the two flips, **Rotate 90° Right Perceptually** and **Left**, then **Rotate 90° Right Mathematically** and **Left** |

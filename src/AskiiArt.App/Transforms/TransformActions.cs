@@ -27,12 +27,15 @@ internal sealed class TransformActions(ActiveDocument activeDocument, CanvasView
     {
         var flipHorizontally = CommandFor(Reorientation.FlipHorizontally);
         var flipVertically = CommandFor(Reorientation.FlipVertically);
-        var turnRight = CommandFor(Reorientation.TurnRight);
-        var turnLeft = CommandFor(Reorientation.TurnLeft);
-        var turnCellsRight = CommandFor(Reorientation.TurnCellsRight);
-        var turnCellsLeft = CommandFor(Reorientation.TurnCellsLeft);
+        var rotateRightPerceptually = CommandFor(Reorientation.RotateRightPerceptually);
+        var rotateLeftPerceptually = CommandFor(Reorientation.RotateLeftPerceptually);
+        var rotateRightMathematically = CommandFor(Reorientation.RotateRightMathematically);
+        var rotateLeftMathematically = CommandFor(Reorientation.RotateLeftMathematically);
         RelayCommand[] commands =
-            [flipHorizontally, flipVertically, turnRight, turnLeft, turnCellsRight, turnCellsLeft];
+        [
+            flipHorizontally, flipVertically, rotateRightPerceptually, rotateLeftPerceptually,
+            rotateRightMathematically, rotateLeftMathematically
+        ];
 
         // New brings a new session. The active layer decides whether the commands are available, and changes to the
         // document lock, unlock, hide and show it.
@@ -50,12 +53,14 @@ internal sealed class TransformActions(ActiveDocument activeDocument, CanvasView
             flipHorizontally, []);
         yield return new AppAction(TransformActionIds.FlipVertically, nameof(Strings.ActionFlipVertically),
             flipVertically, []);
-        yield return new AppAction(TransformActionIds.TurnRight, nameof(Strings.ActionTurnRight), turnRight, []);
-        yield return new AppAction(TransformActionIds.TurnLeft, nameof(Strings.ActionTurnLeft), turnLeft, []);
-        yield return new AppAction(TransformActionIds.TurnCellsRight, nameof(Strings.ActionTurnCellsRight),
-            turnCellsRight, []);
-        yield return new AppAction(TransformActionIds.TurnCellsLeft, nameof(Strings.ActionTurnCellsLeft),
-            turnCellsLeft, []);
+        yield return new AppAction(TransformActionIds.RotateRightPerceptually,
+            nameof(Strings.ActionRotateRightPerceptually), rotateRightPerceptually, []);
+        yield return new AppAction(TransformActionIds.RotateLeftPerceptually,
+            nameof(Strings.ActionRotateLeftPerceptually), rotateLeftPerceptually, []);
+        yield return new AppAction(TransformActionIds.RotateRightMathematically,
+            nameof(Strings.ActionRotateRightMathematically), rotateRightMathematically, []);
+        yield return new AppAction(TransformActionIds.RotateLeftMathematically,
+            nameof(Strings.ActionRotateLeftMathematically), rotateLeftMathematically, []);
 
         void Follow(EditingSession session)
         {

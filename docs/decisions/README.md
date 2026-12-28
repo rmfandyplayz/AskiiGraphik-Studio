@@ -100,3 +100,5 @@ How ADRs work (status values, superseding, small corrections) is described in [A
 | [0091](0091-the-line-brush.md) | The Line Brush | Accepted |
 | [0092](0092-flipping-and-turning-cells.md) | Flipping and turning cells | Accepted |
 | [0093](0093-redrawing-transformed-art.md) | Redrawing transformed art | Accepted |
+| [0094](0094-redrawing-shading-by-tone.md) | Redrawing shading by tone | Accepted |
+| [0095](0095-flips-and-turns-carry-on.md) | Flips and turns carry on from the last move | Accepted |

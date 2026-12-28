@@ -13,14 +13,15 @@ namespace AskiiArt.Core.Transforms.Redrawing;
 /// taller than it's wide.
 /// <para>
 /// Line characters are read as the lines they draw, and those are turned and drawn again. Text stays upright and whole,
-/// about where its middle goes. Everything else, such as shading, is redrawn spot by spot with the characters it
-/// had. It knows nothing of layers or selections.
+/// about where its middle goes. Shading is drawn again as dark as it was, with the characters it had (ADR 0094), and
+/// everything else goes along character by character. It knows nothing of layers or selections.
 /// </para>
 /// </summary>
 public sealed class ArtRedrawer
 {
     private static readonly Rune _space = new(' ');
 
+    private readonly IGlyphDensityProvider _glyphs;
     private readonly CharacterSet _characterSet;
     private readonly GlyphTwins _twins;
     private readonly LineArtDrawer _lineDrawer;
@@ -36,6 +37,7 @@ public sealed class ArtRedrawer
         ArgumentNullException.ThrowIfNull(glyphs);
         ArgumentNullException.ThrowIfNull(twins);
         CellWidthToHeight = cellWidthToHeight;
+        _glyphs = glyphs;
         _characterSet = characterSet;
         _twins = twins;
         _lineDrawer = new LineArtDrawer(cellWidthToHeight, glyphs, characterSet);
@@ -88,11 +90,16 @@ public sealed class ArtRedrawer
         var orientation = NearestOrientation(transform);
         List<CellPoint> alone = [];
         var lines = LineArtReader.Read(parts.Lines, CellWidthToHeight, alone);
-        var spots = parts.Shading.Concat(alone.Select(cell => KeyValuePair.Create(cell, TwinOf(parts.Lines[cell]))))
+        var marks = parts.Marks.Concat(alone.Select(cell => KeyValuePair.Create(cell, TwinOf(parts.Lines[cell]))))
             .ToDictionary();
 
-        var drawn = SpotRedrawer.Redraw(spots.Keys, transform)
-            .ToDictionary(entry => entry.Key, entry => spots[entry.Value]);
+        var drawn = new Dictionary<CellPoint, Rune>();
+        if (parts.Shading.Count > 0)
+            drawn = new ShadingRedrawer(parts.Shading, _glyphs).Redraw(transform);
+
+        foreach (var (point, from) in SpotRedrawer.Redraw(marks.Keys, transform))
+            drawn[point] = marks[from];
+
         var taken = new HashSet<CellPoint>();
         foreach (var (point, glyph) in _lineDrawer.Draw(lines, transform, TwinOf))
         {

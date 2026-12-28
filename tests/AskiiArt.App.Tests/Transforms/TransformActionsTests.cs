@@ -71,10 +71,10 @@ public sealed class TransformActionsTests : IDisposable
     [AvaloniaTheory]
     [InlineData(TransformActionIds.FlipHorizontally, "···|ba\\|···")]
     [InlineData(TransformActionIds.FlipVertically, "···|\\ab|···")]
-    [InlineData(TransformActionIds.TurnRight, "\"-_|·ab|···")]
-    [InlineData(TransformActionIds.TurnLeft, "·ab|`-.|···")]
-    [InlineData(TransformActionIds.TurnCellsRight, "·\\·|·a·|·b·")]
-    [InlineData(TransformActionIds.TurnCellsLeft, "·b·|·a·|·\\·")]
+    [InlineData(TransformActionIds.RotateRightPerceptually, "-._|ab·|···")]
+    [InlineData(TransformActionIds.RotateLeftPerceptually, "ab·|\"-_|···")]
+    [InlineData(TransformActionIds.RotateRightMathematically, "·\\·|·a·|·b·")]
+    [InlineData(TransformActionIds.RotateLeftMathematically, "·b·|·a·|·\\·")]
     public void AMenuItem_ChangesTheSelectedCells(string actionId, string expected)
     {
         Assert.True(_actions[actionId].Command.CanExecute(null));
@@ -87,8 +87,8 @@ public sealed class TransformActionsTests : IDisposable
     [AvaloniaTheory]
     [InlineData(Key.H, PhysicalKey.H, "H", UndoStepNames.FlipHorizontally)]
     [InlineData(Key.V, PhysicalKey.V, "V", UndoStepNames.FlipVertically)]
-    [InlineData(Key.R, PhysicalKey.R, "R", UndoStepNames.TurnRight)]
-    [InlineData(Key.L, PhysicalKey.L, "L", UndoStepNames.TurnLeft)]
+    [InlineData(Key.R, PhysicalKey.R, "R", UndoStepNames.RotateRightPerceptually)]
+    [InlineData(Key.L, PhysicalKey.L, "L", UndoStepNames.RotateLeftPerceptually)]
     public void ShiftAndALetter_DoesTheSame(Key key, PhysicalKey physicalKey, string symbol, string stepName)
     {
         _canvas.ViewModel.SelectTool(MoveTool.Id);
@@ -97,6 +97,19 @@ public sealed class TransformActionsTests : IDisposable
 
         Assert.Equal(stepName, History.GetStepNameKey(History.UndoCount - 1));
         Assert.IsType<MoveTool>(_canvas.ViewModel.ActiveTool);
+    }
+
+    [AvaloniaFact]
+    public void WithABrushInHand_FourTurnsGiveTheCellsBack()
+    {
+        _canvas.ViewModel.SelectTool(CharacterBrushTool.Id);
+
+        for (var turn = 0; turn < 4; turn++)
+            Press(Key.R, PhysicalKey.R, "R");
+
+        Assert.Equal("···|/ab|···", ReadCorner());
+        Assert.Equal(UndoStepNames.RotateRightPerceptually, History.GetStepNameKey(History.UndoCount - 1));
+        Assert.IsType<CharacterBrushTool>(_canvas.ViewModel.ActiveTool);
     }
 
     [AvaloniaFact]

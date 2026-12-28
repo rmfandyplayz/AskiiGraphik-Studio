@@ -13,17 +13,17 @@ public enum Reorientation
     FlipVertically,
 
     /// <summary>A quarter turn clockwise, drawing the art again so that it keeps its look.</summary>
-    TurnRight,
+    RotateRightPerceptually,
 
     /// <summary>A quarter turn anticlockwise, drawing the art again so that it keeps its look.</summary>
-    TurnLeft,
+    RotateLeftPerceptually,
 
     /// <summary>
     /// A quarter turn clockwise that takes each cell to a cell of its own. The art looks wider or narrower after it,
     /// since cells are taller than they're wide.
     /// </summary>
-    TurnCellsRight,
+    RotateRightMathematically,
 
     /// <summary>A quarter turn anticlockwise that takes each cell to a cell of its own.</summary>
-    TurnCellsLeft
+    RotateLeftMathematically
 }

@@ -16,7 +16,8 @@ namespace AskiiArt.Core.Tools.Moving;
 /// until it ends (ADRs 0066, 0070). The Move tool's drags carry it on, and the arrows do, in the Move tool and in the
 /// selection tools alike (ADR 0073): one cell per arrow and ten with Shift, a run of presses making one step and each
 /// Shift and arrow its own. The selection can go as far as it still touches the zone around the canvas (ADR 0072).
-/// Flips and turns carry it on too, each a step (ADRs 0092, 0093).
+/// Flips and turns carry it on too, each a step (ADRs 0092, 0093), and take up again the last move that ended when
+/// nothing has changed since (ADR 0095).
 /// An undo or redo of the move's own steps carries it on from where they put its cells; any other change, or another
 /// active layer, ends it where its cells are.
 /// </summary>
@@ -100,7 +101,8 @@ internal sealed class CellMover
     }
 
     /// <summary>
-    /// Flips or turns the cells where they are, as a step of its own, starting a move if none is under way.
+    /// Flips or turns the cells where they are, as a step of its own. If no move is under way, it takes up the last one
+    /// again, even one that another tool made, or starts one.
     /// </summary>
     /// <returns>False, changing nothing, when the active layer is locked or hidden.</returns>
     public bool Reorient(Reorientation change)
@@ -109,7 +111,7 @@ internal sealed class CellMover
             return false;
 
         _nudges.Stop();
-        Move ??= new FloatingMove(_session, isCopy: false, Zone());
+        Move ??= TakeUpLastMove() ?? new FloatingMove(_session, isCopy: false, Zone());
         Move.Reorient(change, CreateRedrawer);
         return true;
 
@@ -135,6 +137,9 @@ internal sealed class CellMover
     {
         var hadMove = Move is not null;
         Move?.EndGesture();
+        if (IsMoving)
+            _session.LastMove = Move;
+
         Move = null;
         _nudges.Stop();
         if (hadMove)
@@ -156,6 +161,16 @@ internal sealed class CellMover
         End();
         _session.History.StateChanged -= OnHistoryChanged;
         _session.ActiveLayerChanged -= OnActiveLayerChanged;
+    }
+
+    // The last move that ended, when its cells are still where it left them, on the active layer, and the selection is
+    // too. A move whose steps are all undone has nothing to go on from.
+    private FloatingMove? TakeUpLastMove()
+    {
+        if (_session.LastMove is not { } move || move.LayerId != _session.ActiveLayer.Id)
+            return null;
+
+        return move.FollowHistory() && move.HasStep ? move : null;
     }
 
     // The canvas and the zone around it as the cells look now, which the selection must still touch (ADR 0072).

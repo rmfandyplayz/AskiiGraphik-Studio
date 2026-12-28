@@ -544,21 +544,21 @@
     <value>Flip Upside Do_wn</value>
     <comment>Edit menu: as Flip Left to Right, from top to bottom. Shift+V on the canvas does the same.</comment>
   </data>
-  <data name="ActionTurnRight" xml:space="preserve">
-    <value>Turn 90° Ri_ght</value>
-    <comment>Edit menu: turns the selected cells of the active layer clockwise, or the whole layer when nothing is selected, drawing the art again with other characters so that it keeps its look. Shift+R on the canvas does the same.</comment>
+  <data name="ActionRotateRightPerceptually" xml:space="preserve">
+    <value>Rotate 90° Ri_ght Perceptually</value>
+    <comment>Edit menu: rotates the selected cells of the active layer clockwise, or the whole layer when nothing is selected, drawing the art again with other characters so that it keeps its look. Shift+R on the canvas does the same.</comment>
   </data>
-  <data name="ActionTurnLeft" xml:space="preserve">
-    <value>Turn 90° _Left</value>
-    <comment>Edit menu: as Turn 90° Right, anticlockwise. Shift+L on the canvas does the same.</comment>
+  <data name="ActionRotateLeftPerceptually" xml:space="preserve">
+    <value>Rotate 90° _Left Perceptually</value>
+    <comment>Edit menu: as Rotate 90° Right Perceptually, anticlockwise. Shift+L on the canvas does the same.</comment>
   </data>
-  <data name="ActionTurnCellsRight" xml:space="preserve">
-    <value>Turn Cells 90° Right</value>
-    <comment>Edit menu: as Turn 90° Right, but each cell goes to a cell of its own. Since cells are taller than they're wide, the art gets wider or narrower.</comment>
+  <data name="ActionRotateRightMathematically" xml:space="preserve">
+    <value>Rotate 90° Right Mathematically</value>
+    <comment>Edit menu: as Rotate 90° Right Perceptually, but each cell goes to a cell of its own. Since cells are taller than they're wide, the art gets wider or narrower.</comment>
   </data>
-  <data name="ActionTurnCellsLeft" xml:space="preserve">
-    <value>Turn Cells 90° Left</value>
-    <comment>Edit menu: as Turn Cells 90° Right, anticlockwise.</comment>
+  <data name="ActionRotateLeftMathematically" xml:space="preserve">
+    <value>Rotate 90° Left Mathematically</value>
+    <comment>Edit menu: as Rotate 90° Right Mathematically, anticlockwise.</comment>
   </data>
   <data name="MenuSelect" xml:space="preserve">
     <value>_Select</value>
@@ -857,20 +857,20 @@
     <value>Flip Upside Down</value>
     <comment>History: flipping the selected cells, or the whole layer, from top to bottom.</comment>
   </data>
-  <data name="UndoStepTurnRight" xml:space="preserve">
-    <value>Turn Right</value>
-    <comment>History: turning the selected cells, or the whole layer, by 90° clockwise.</comment>
+  <data name="UndoStepRotateRightPerceptually" xml:space="preserve">
+    <value>Rotate Right Perceptually</value>
+    <comment>History: turning the selected cells, or the whole layer, by 90° clockwise, keeping its look.</comment>
   </data>
-  <data name="UndoStepTurnLeft" xml:space="preserve">
-    <value>Turn Left</value>
-    <comment>History: turning the selected cells, or the whole layer, by 90° anticlockwise.</comment>
+  <data name="UndoStepRotateLeftPerceptually" xml:space="preserve">
+    <value>Rotate Left Perceptually</value>
+    <comment>History: turning the selected cells, or the whole layer, by 90° anticlockwise, keeping its look.</comment>
   </data>
-  <data name="UndoStepTurnCellsRight" xml:space="preserve">
-    <value>Turn Cells Right</value>
+  <data name="UndoStepRotateRightMathematically" xml:space="preserve">
+    <value>Rotate Right Mathematically</value>
     <comment>History: turning the selected cells, or the whole layer, by 90° clockwise, each cell going to a cell of its own.</comment>
   </data>
-  <data name="UndoStepTurnCellsLeft" xml:space="preserve">
-    <value>Turn Cells Left</value>
+  <data name="UndoStepRotateLeftMathematically" xml:space="preserve">
+    <value>Rotate Left Mathematically</value>
     <comment>History: turning the selected cells, or the whole layer, by 90° anticlockwise, each cell going to a cell of its own.</comment>
   </data>
   <data name="UndoStepSetLayerProperties" xml:space="preserve">

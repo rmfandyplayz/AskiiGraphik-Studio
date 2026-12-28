@@ -104,7 +104,8 @@ public sealed class ArtRedrawerTests
 
     [Fact]
     public void Letters_UsedAsShading_TurnWithIt() =>
-        Assert.Equal(["MMMMMM", "WWWWWW", "WWWWWW"], RedrawnArt.TurnedRight("MMMWWW", "MMMWWW", "MMMWWW"));
+        Assert.Equal(["MMMMMM", "MMMMMM", "WWWWWW", "WWWWWW"],
+            RedrawnArt.TurnedRight("MMMMWWWW", "MMMMWWWW", "MMMMWWWW"));
 
     [Fact]
     public void AWord_StepsAsideForAWall() =>

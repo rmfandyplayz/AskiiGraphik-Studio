@@ -39,6 +39,13 @@ internal static class LineStrokes
     /// <summary>How <paramref name="glyph"/> reads as part of a line, or null when it isn't a line character.</summary>
     public static LineReading? Find(Rune glyph) => _readings.GetValueOrDefault(glyph);
 
+    /// <summary>
+    /// Whether <paramref name="glyph"/> is a plain stroke or a box-drawing character, which nearly always draws a line.
+    /// Dots, quotes, brackets and arrowheads can be part of one too, but shade as often.
+    /// </summary>
+    public static bool IsStroke(Rune glyph) =>
+        glyph.Value is '-' or '_' or '|' or '/' or '\\' or '+' or (>= 0x2500 and <= 0x257F);
+
     private static Dictionary<Rune, LineReading> ReadAll()
     {
         var readings = new Dictionary<Rune, LineReading>();
