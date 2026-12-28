@@ -53,7 +53,7 @@ This checks what went wrong before: art wearing away while a tool that doesn't m
 |---|---|---|
 | 1 | Draw two or three things close together, such as a box, some text and a dab. Select one of them closely, press **B** and then **Shift+R** eight times | It turns with the brush still in hand. After the fourth and the eighth turn, everything is exactly as it was, and so is the size of the selection |
 | 2 | Look at what's next to it while you turn | It may be covered for a moment, but it's never turned, and it comes back |
-| 3 | Press **Shift+R** once, **H** (Hand), **Shift+R**, **M** (Rectangle Select), **Shift+R**, **I** (Eyedropper), **Shift+R** | Exactly what you started with. Switching tools changes nothing |
+| 3 | Press **Shift+R** once, choose the Hand tool, **Shift+R**, **M** (Rectangle Select), **Shift+R**, **I** (Eyedropper), **Shift+R** | Exactly what you started with. Switching tools changes nothing |
 | 4 | Press **Cmd+Z** until the turns are gone, and **Shift+Cmd+Z** until they're back | Each turn is a step of its own |
 | 5 | Press **Shift+R** once, draw a stroke over the turned art, then press **Shift+R** again | The stroke turns with the rest, since the turn starts from what's there now |
 
