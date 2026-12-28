@@ -128,7 +128,7 @@ internal static class AppServices
         services.AddSingleton(GradientTool.Definition);
         services.AddSingleton(EyedropperTool.Definition);
         services.AddSingleton(BuiltInToolGroups.Hand);
-        services.AddSingleton(BuiltInToolGroups.Move);
+        services.AddSingleton(BuiltInToolGroups.Transform);
         services.AddSingleton(BuiltInToolGroups.Select);
         services.AddSingleton(BuiltInToolGroups.Text);
         services.AddSingleton(BuiltInToolGroups.Brush);

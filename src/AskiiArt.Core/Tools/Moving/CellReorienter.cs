@@ -19,7 +19,7 @@ namespace AskiiArt.Core.Tools.Moving;
 /// the top of its own, so upside down a run of them goes up a row if there's room for all of it.
 /// </para>
 /// </summary>
-/// <param name="original">The cells as they were when the move began, row by row.</param>
+/// <param name="original">The cells as they were when the move began, or scaled since, row by row.</param>
 /// <param name="characterSet">What the document can hold.</param>
 /// <param name="twins">Which characters are swapped.</param>
 internal sealed class CellReorienter(FloatingCells original, CharacterSet characterSet, GlyphTwins twins)
@@ -32,17 +32,23 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
 
     /// <summary>The original cells, standing as <paramref name="orientation"/> says.</summary>
     /// <param name="orientation">How they stand.</param>
+    /// <param name="box">
+    /// The box that keeps its middle. It's usually the one round the cells' shape, which can stick out of it where a
+    /// word in art that got smaller has kept its size.
+    /// </param>
     /// <param name="isFree">
     /// Whether a cell that isn't one of the moving ones is on the canvas and empty, so an underscore can go up into it.
     /// </param>
-    public FloatingCells Reorient(CellOrientation orientation, Func<CellPoint, bool> isFree)
+    public FloatingCells Reorient(CellOrientation orientation, CellRect box, Func<CellPoint, bool> isFree)
     {
         ArgumentNullException.ThrowIfNull(isFree);
-        if (orientation == original.Orientation)
+        if (orientation == CellOrientation.Original)
             return original;
 
-        var oldBox = original.Shape.Bounds;
-        var block = new Block(orientation.Place(oldBox));
+        var newCorner = orientation.Place(box).Position;
+        var bounds = original.Shape.Bounds;
+        var block = new Block(CellRect.Around(
+            [Place(bounds.Position), Place(new CellPoint(bounds.Right - 1, bounds.Bottom - 1))]));
         var isLetter = FindLetters(original.Cells);
         for (var index = 0; index < original.Cells.Length; index++)
         {
@@ -53,18 +59,20 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
                 cell = Cell.FromGlyph(twin, cell.Foreground, cell.Background);
             }
 
-            var inBox = new CellPoint(point.X - oldBox.X, point.Y - oldBox.Y);
-            block[Offset(orientation.Place(inBox, oldBox.Width, oldBox.Height), block.Box.Position)] = cell;
+            block[Place(point)] = cell;
         }
 
-        var shape = Reoriented(original.Shape, orientation, block.Box);
+        var shape = Reoriented(original.Shape, block.Box, Place);
         if (orientation.SwapsSides && twins.Kinds.HasFlag(TwinKinds.Dots))
             FaceCornersToTheirLines(block);
 
         if (orientation.IsUpsideDown && twins.Kinds.HasFlag(TwinKinds.Underscores) && !characterSet.Allows(_highLine))
             shape = LiftUnderscores(block, shape, isFree);
 
-        return new FloatingCells(orientation, KeepsLook: false, block.ToCells(), shape);
+        return new FloatingCells(block.ToCells(), shape);
+
+        CellPoint Place(CellPoint point) =>
+            Offset(orientation.Place(new CellPoint(point.X - box.X, point.Y - box.Y), box.Width, box.Height), newCorner);
     }
 
     private static CellPoint Offset(CellPoint point, CellPoint by) => new(point.X + by.X, point.Y + by.Y);
@@ -97,7 +105,7 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
         return isLetter;
     }
 
-    private static SelectionMask Reoriented(SelectionMask shape, CellOrientation orientation, CellRect newBox)
+    private static SelectionMask Reoriented(SelectionMask shape, CellRect newBox, Func<CellPoint, CellPoint> place)
     {
         var oldBox = shape.Bounds;
         var builder = SelectionMaskBuilder.Within(shape.CanvasSize, newBox);
@@ -112,10 +120,7 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
             foreach (var (column, length) in shape.RunsInRow(row))
             {
                 for (var x = column; x < column + length; x++)
-                {
-                    var inBox = new CellPoint(x - oldBox.X, row - oldBox.Y);
-                    builder.Add(Offset(orientation.Place(inBox, oldBox.Width, oldBox.Height), newBox.Position));
-                }
+                    builder.Add(place(new CellPoint(x, row)));
             }
         }
 

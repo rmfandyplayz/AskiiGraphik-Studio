@@ -30,7 +30,7 @@ internal sealed record ToolbarLayout(IReadOnlyList<MenuEntry> Entries)
     public static ToolbarLayout CreateTools() => new(
     [
         new ActionMenuEntry(ToolGroupActionIds.Hand),
-        new ActionMenuEntry(ToolGroupActionIds.Move),
+        new ActionMenuEntry(ToolGroupActionIds.Transform),
         new ActionMenuEntry(ToolGroupActionIds.Select),
         new ActionMenuEntry(ToolGroupActionIds.Text),
         new ActionMenuEntry(ToolGroupActionIds.Brush),
@@ -42,12 +42,13 @@ internal sealed record ToolbarLayout(IReadOnlyList<MenuEntry> Entries)
 
     /// <summary>
     /// A tool group's sub-toolbar, beside the Tools toolbar while one of its tools is the active one: a button per
-    /// tool, in the group's order, which is also the order of their number keys.
+    /// tool, in the group's order, which is also the order of their number keys, then one for each tool still to come.
     /// </summary>
     public static ToolbarLayout CreateToolGroupSubToolbar(ToolGroup group)
     {
         ArgumentNullException.ThrowIfNull(group);
-        return new([.. group.ToolIds.Select(toolId => new ActionMenuEntry(ToolActionIds.For(toolId)))]);
+        var toolIds = group.ToolIds.Concat(group.PlannedTools.Select(planned => planned.Id));
+        return new([.. toolIds.Select(toolId => new ActionMenuEntry(ToolActionIds.For(toolId)))]);
     }
 
     public static ToolbarLayout CreateEdit() => new(

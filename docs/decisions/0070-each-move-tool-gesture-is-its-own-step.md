@@ -41,3 +41,5 @@ They agreed to measure the 0.4 s from when the last arrow key was let go, so hol
 Updated 2026-11-22: since 4.9b (ADR 0073), the runs of arrow presses live in `CellMover`, and the selection tools' arrows make the same steps.
 
 Updated 2026-12-24: each flip or turn of floating cells is a step of its own as well (ADR 0092).
+
+Updated 2026-12-27: each drag of a handle that scales floating cells is a step of its own too (ADR 0096).

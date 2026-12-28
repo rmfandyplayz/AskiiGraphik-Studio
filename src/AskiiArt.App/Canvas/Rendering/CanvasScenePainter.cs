@@ -340,12 +340,25 @@ internal static class CanvasScenePainter
                 DrawNodeMarker(canvas, paint, scene, marker);
         }
 
+        foreach (var marker in scene.ToolMarkers)
+        {
+            var isUnderPointer = marker.Kind == ToolMarkerKind.ScaleHandleUnderPointer;
+            if (isUnderPointer || marker.Kind == ToolMarkerKind.ScaleHandle)
+                DrawSquareMarker(canvas, paint, scene, marker.Centre, turnedBy: 0, isFilled: isUnderPointer);
+        }
+
         UseFill(paint);
     }
 
-    // A small diamond in the line colour with the backdrop colour round it, and in its middle too until the pointer is on
-    // it.
-    private static void DrawMidpointMarker(SKCanvas canvas, SKPaint paint, CanvasScene scene, SceneMarker marker)
+    // A small diamond.
+    private static void DrawMidpointMarker(SKCanvas canvas, SKPaint paint, CanvasScene scene, SceneMarker marker) =>
+        DrawSquareMarker(canvas, paint, scene, marker.Centre, turnedBy: 45,
+            isFilled: marker.Kind == ToolMarkerKind.MidpointUnderPointer);
+
+    // A small square in the line colour with the backdrop colour round it, and in its middle too unless it's filled, as
+    // it is with the pointer on it.
+    private static void DrawSquareMarker(SKCanvas canvas, SKPaint paint, CanvasScene scene, Point centre,
+        float turnedBy, bool isFilled)
     {
         var radius = (float)scene.Look.MidpointMarkerRadius;
         if (radius <= 0)
@@ -356,11 +369,11 @@ internal static class CanvasScenePainter
         var backdrop = scene.Colors.SelectionBackdrop;
         paint.Style = SKPaintStyle.Fill;
         canvas.Save();
-        canvas.Translate((float)marker.Centre.X, (float)marker.Centre.Y);
-        canvas.RotateDegrees(45);
+        canvas.Translate((float)centre.X, (float)centre.Y);
+        canvas.RotateDegrees(turnedBy);
         DrawSquare(canvas, Ink(paint, backdrop), radius + thickness);
         DrawSquare(canvas, Ink(paint, line), radius);
-        if (marker.Kind == ToolMarkerKind.Midpoint)
+        if (!isFilled)
             DrawSquare(canvas, Ink(paint, backdrop), Math.Max(radius - thickness, 0));
 
         canvas.Restore();

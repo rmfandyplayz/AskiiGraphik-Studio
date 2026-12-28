@@ -29,12 +29,12 @@ Tools and their groups are registered through DI in a `ToolRegistry`, exactly th
 
 #### Groups
 
-Every tool belongs to one `ToolGroup`, which has the shortcut letter and its tools in order. The Tools toolbar has a button per group, which brings back the group's last tool. A group with several tools shows them on a sub-toolbar, where keys 1–9 choose them. A group can also give one of its tools a letter of its own (ADR 0063). The letter and number keys work while the canvas has focus and the active tool isn't taking text (ADRs 0033, 0049).
+Every tool belongs to one `ToolGroup`, which has the shortcut letter and its tools in order. The Tools toolbar has a button per group, which brings back the group's last tool. A group with several tools shows them on a sub-toolbar, where keys 1–9 choose them. A group can also give one of its tools a letter of its own (ADR 0063), and list tools still to come (`PlannedTools`), which only its sub-toolbar shows, as disabled buttons (ADR 0096). The letter and number keys work while the canvas has focus and the active tool isn't taking text (ADRs 0033, 0049).
 
 | Group | Key | Tools, in the order of their number keys | ADRs |
 |---|---|---|---|
 | Hand | none; Esc picks it, and it's the tool at launch | Hand | 0041, 0066 |
-| Move | V | Move | 0066 |
+| Transform | V | Move, which scales too; Rotate, Scale, Skew, Distort and Perspective are still to come | 0066, 0096 |
 | Select | M | Rectangle Select, Ellipse Select, Lasso, Polygonal Lasso, Magic Wand (also W) | 0055, 0060, 0063 |
 | Text | T | Text | 0017 |
 | Brush | B | Brush, FG Brush, BG Brush, Character Brush, Line Brush | 0049, 0053, 0091 |

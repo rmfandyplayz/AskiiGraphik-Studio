@@ -27,4 +27,10 @@ public sealed record ToolGroup(
     /// None by default.
     /// </summary>
     public IReadOnlyDictionary<char, string> ToolLetters { get; init; } = new Dictionary<char, string>();
+
+    /// <summary>
+    /// Tools that are still to come, whose buttons are shown after the group's tools but can't be used (ADR 0096). They
+    /// aren't registered, so nothing can choose them. None by default.
+    /// </summary>
+    public IReadOnlyList<ToolDescriptor> PlannedTools { get; init; } = [];
 }

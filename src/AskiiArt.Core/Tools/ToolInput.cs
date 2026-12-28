@@ -203,7 +203,13 @@ public enum ToolMarkerKind
     NodeUnderPointer,
 
     /// <summary>The selected node of a gradient, whose options the Tool Options toolbar shows.</summary>
-    SelectedNode
+    SelectedNode,
+
+    /// <summary>A handle of the Move tool's box, which scales what's in it (ADR 0096).</summary>
+    ScaleHandle,
+
+    /// <summary>A handle of the Move tool's box with the pointer on it, or that's being dragged.</summary>
+    ScaleHandleUnderPointer
 }
 
 /// <summary>

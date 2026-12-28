@@ -62,6 +62,25 @@ public readonly record struct ArtTransform(double XToX, double YToX, double XToY
         };
     }
 
+    /// <summary>
+    /// Makes art <paramref name="across"/> times as wide and <paramref name="down"/> times as tall, taking
+    /// <paramref name="from"/> to <paramref name="to"/>.
+    /// </summary>
+    public static ArtTransform Scaled(CanvasPoint from, CanvasPoint to, double across, double down) =>
+        new(across, 0, 0, down, to.X - across * from.X, to.Y - down * from.Y);
+
+    /// <summary>The transform that does <paramref name="first"/>, and then this.</summary>
+    public ArtTransform After(ArtTransform first)
+    {
+        var moved = Map(new CanvasPoint(first.MoveX, first.MoveY));
+        return new ArtTransform(
+            XToX * first.XToX + YToX * first.XToY,
+            XToX * first.YToX + YToX * first.YToY,
+            XToY * first.XToX + YToY * first.XToY,
+            XToY * first.YToX + YToY * first.YToY,
+            moved.X, moved.Y);
+    }
+
     /// <summary>Where <paramref name="point"/> goes.</summary>
     public CanvasPoint Map(CanvasPoint point) => new(
         XToX * point.X + YToX * point.Y + MoveX,

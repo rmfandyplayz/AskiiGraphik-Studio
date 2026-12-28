@@ -471,6 +471,31 @@ public sealed class SelectionOverlayRenderingTests : IDisposable
         Assert.Equal(SKColors.White, withoutALook.GetPixel(x, y));
     }
 
+    // The handles of the Move tool's box (ADR 0096): upright squares, so they reach as far at a slant as sideways.
+    [Theory]
+    [InlineData(ToolMarkerKind.ScaleHandle, false)]
+    [InlineData(ToolMarkerKind.ScaleHandleUnderPointer, true)]
+    public void AScaleHandle_IsASquare_FilledInUnderThePointer(ToolMarkerKind kind, bool isFilled)
+    {
+        var viewport = CreateViewport();
+        var at = new CanvasPoint(2, 1);
+        var look = _look with { MidpointMarkerRadius = 8 };
+        ToolMarker[] markers = [new(at, kind)];
+
+        using var drawn = Paint(viewport, new CanvasOverlays(false, null, SelectionThickness: 2, ToolMarkers: markers,
+            Look: look));
+        using var withoutALook = Paint(viewport, new CanvasOverlays(false, null, ToolMarkers: markers));
+
+        var centre = DevicePoint(viewport, at);
+        var (x, y) = ((int)centre.X, (int)centre.Y);
+        Assert.Equal(isFilled ? SKColors.Black : SKColors.Yellow, drawn.GetPixel(x, y));
+        Assert.Equal(SKColors.Black, drawn.GetPixel(x + 6, y));
+        Assert.Equal(SKColors.Black, drawn.GetPixel(x + 6, y + 6));
+        Assert.Equal(SKColors.Yellow, drawn.GetPixel(x + 8, y + 8));
+        Assert.Equal(SKColors.White, drawn.GetPixel(x + 12, y));
+        Assert.Equal(SKColors.White, withoutALook.GetPixel(x, y));
+    }
+
     // The line over a curve being drawn (ADR 0083): its thin line and its backdrop fade as one.
     [Fact]
     public void AFadedToolPath_ShowsTheArtThroughIt()

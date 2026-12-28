@@ -107,6 +107,9 @@ public static class UndoStepNames
     /// </summary>
     public const string Move = "UndoStepMove";
 
+    /// <summary>One drag of a handle of the Move tool's box, scaling the selected cells, or the whole layer.</summary>
+    public const string Scale = "UndoStepScale";
+
     /// <summary>Flipping the selected cells, or the whole layer, left to right.</summary>
     public const string FlipHorizontally = "UndoStepFlipHorizontally";
 

@@ -130,11 +130,14 @@ internal sealed class LineArtReader
             joins.Add((second.Distance, node, second));
     }
 
-    // The nearest other stroke in the cells around for one of a stroke's ends to join, within reach.
+    // The nearest other stroke in the cells around for one of a stroke's ends to join, within reach. What's nearer the
+    // stroke's other end is left to that one. The start of a - is within reach of the - after it, and joining that would
+    // leave nothing of the first.
     private Target? NearestTo(int index, int node, CellPoint? avoid)
     {
         var stroke = _strokes[index];
         var end = _nodes[node].Point;
+        var otherEnd = _nodes[node == stroke.From ? stroke.To : stroke.From].Point;
         Target? best = null;
         for (var y = stroke.Cell.Y - 1; y <= stroke.Cell.Y + 1; y++)
         {
@@ -151,6 +154,7 @@ internal sealed class LineArtReader
                 {
                     if (CanJoin(stroke, _strokes[other]) && NearestOn(other, end, stroke.Kind) is var target &&
                         target.Distance <= ReachOf(stroke, _strokes[other]) &&
+                        target.Distance <= Distance(otherEnd, target.Point) &&
                         (best is null || target.Distance < best.Value.Distance - Touching))
                     {
                         best = target;

@@ -142,7 +142,7 @@ public sealed class ToolRegistryTests
         Assert.Throws<ArgumentException>(() =>
             new ToolRegistry([HandTool.Definition, TextTool.Definition], [BuiltInToolGroups.Text, sameId]));
         Assert.Throws<ArgumentException>(() =>
-            new ToolRegistry([MoveTool.Definition, TextTool.Definition], [BuiltInToolGroups.Move, sameLetter]));
+            new ToolRegistry([MoveTool.Definition, TextTool.Definition], [BuiltInToolGroups.Transform, sameLetter]));
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class ToolRegistryTests
         };
 
         Assert.Throws<ArgumentException>(() =>
-            new ToolRegistry([MoveTool.Definition, TextTool.Definition], [BuiltInToolGroups.Move, text]));
+            new ToolRegistry([MoveTool.Definition, TextTool.Definition], [BuiltInToolGroups.Transform, text]));
     }
 
     [Fact]

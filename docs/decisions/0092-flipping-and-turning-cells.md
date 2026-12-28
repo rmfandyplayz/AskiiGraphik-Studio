@@ -36,3 +36,4 @@ Step 5b.1 flips the selected cells left to right and upside down, and turns them
 
 Updated 2026-12-24: Shift+R and L now make the turn that keeps the look (ADR 0093). The turn described here is Rotate 90° Right and Left Mathematically in the Edit menu, without keys.
 Updated 2026-12-27: a flip or a turn takes up the last move again in any tool (ADR 0095), and the turns have new names.
+Updated 2026-12-27: how the cells stand is now part of `FloatingPose`, along with the size of their box (ADR 0096).

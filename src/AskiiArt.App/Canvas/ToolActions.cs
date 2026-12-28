@@ -57,7 +57,7 @@ internal static class ToolGroupActionIds
     private const string Prefix = "toolGroup.";
 
     public static string Hand { get; } = For(BuiltInToolGroups.Hand.Id);
-    public static string Move { get; } = For(BuiltInToolGroups.Move.Id);
+    public static string Transform { get; } = For(BuiltInToolGroups.Transform.Id);
     public static string Select { get; } = For(BuiltInToolGroups.Select.Id);
     public static string Text { get; } = For(BuiltInToolGroups.Text.Id);
     public static string Brush { get; } = For(BuiltInToolGroups.Brush.Id);
@@ -72,8 +72,9 @@ internal static class ToolGroupActionIds
 /// <summary>
 /// One action per registered tool, which makes it the active one, and one per tool group, which makes the group's
 /// last-used tool the active one (ADR 0049). They come from the registry, so a tool registered from elsewhere gets
-/// its actions the same way. The letter and number keys aren't action shortcuts: those would fire while typing in
-/// any text box, so the canvas handles them (ADR 0033).
+/// its actions the same way. A tool that's still to come has an action that can't be used (ADR 0096). The letter and
+/// number keys aren't action shortcuts: those would fire while typing in any text box, so the canvas handles them
+/// (ADR 0033).
 /// </summary>
 internal sealed class ToolActions(CanvasViewModel canvas) : IActionProvider
 {
@@ -91,8 +92,16 @@ internal sealed class ToolActions(CanvasViewModel canvas) : IActionProvider
             var groupId = group.Id;
             yield return Create(ToolGroupActionIds.For(groupId), group.NameKey,
                 () => canvas.SelectedGroup.Id == groupId, () => canvas.SelectToolGroup(groupId));
+
+            foreach (var planned in group.PlannedTools)
+                yield return CreateUnavailable(ToolActionIds.For(planned.Id), planned.NameKey);
         }
     }
+
+    // Never ticked, but it's shown as a toggle like the group's other tools.
+    private static AppAction CreateUnavailable(string actionId, string labelKey) =>
+        new(actionId, labelKey, new RelayCommand(() => { }, () => false),
+            checkedState: new ActionCheckedState(() => false));
 
     private AppAction Create(string actionId, string labelKey, Func<bool> isChecked, Action select)
     {

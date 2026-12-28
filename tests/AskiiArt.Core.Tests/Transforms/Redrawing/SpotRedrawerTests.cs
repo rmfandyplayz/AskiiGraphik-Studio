@@ -35,4 +35,17 @@ public sealed class SpotRedrawerTests
         Assert.Equal(9, row.Count);
         Assert.Single(lone);
     }
+
+    [Fact]
+    public void AnArea_IsAsThickAsItComesOut_ButNeverThinnerThanACell()
+    {
+        HashSet<CellPoint> area = [new(0, 0), new(1, 0)];
+
+        var grown = SpotRedrawer.Redraw(area, ArtTransform.Turned(default, default, 0, 3, 0.5), area);
+        var shrunk = SpotRedrawer.Redraw(area, ArtTransform.Turned(default, default, 0, 0.4, 0.5), area);
+
+        Assert.Equal(18, grown.Count);
+        Assert.Equal(new CellPoint(1, 0), grown[new CellPoint(5, 2)]);
+        Assert.Single(shrunk);
+    }
 }

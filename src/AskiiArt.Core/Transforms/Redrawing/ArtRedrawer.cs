@@ -13,8 +13,9 @@ namespace AskiiArt.Core.Transforms.Redrawing;
 /// taller than it's wide.
 /// <para>
 /// Line characters are read as the lines they draw, and those are turned and drawn again. Text stays upright and whole,
-/// about where its middle goes. Shading is drawn again as dark as it was, with the characters it had (ADR 0094), and
-/// everything else goes along character by character. It knows nothing of layers or selections.
+/// about where its middle goes, and keeps its size unless it's told to grow with the art (ADR 0096). Shading is drawn
+/// again as dark as it was, with the characters it had (ADR 0094), and everything else goes along character by
+/// character. It knows nothing of layers or selections.
 /// </para>
 /// </summary>
 public sealed class ArtRedrawer
@@ -48,30 +49,116 @@ public sealed class ArtRedrawer
 
     /// <summary>
     /// The cells that look like <paramref name="cells"/> as <paramref name="transform"/> leaves them, row by row. Each
-    /// takes its colours from the old cells nearest where it comes from.
+    /// takes its colours from the old cell it shows, or, in a line, from the one nearest where it comes from.
     /// </summary>
     public IReadOnlyList<PlacedCell> Redraw(IReadOnlyCollection<PlacedCell> cells, ArtTransform transform)
     {
         ArgumentNullException.ThrowIfNull(cells);
-        var old = cells.ToDictionary(cell => cell.Point, cell => cell.Cell);
-        var glyphs = cells.Where(cell => cell.Cell.HasGlyph && cell.Cell.Glyph != _space)
-            .ToDictionary(cell => cell.Point, cell => cell.Cell.Glyph);
-        var colors = new NearestCells(glyphs.Keys, transform, CellWidthToHeight);
+        var art = Read(cells);
+        return Draw(art, transform, new PaintRedraw(PaintedAreas(art, repeatsText: false), transform, IsScaled: false),
+            repeatsText: false);
+    }
 
-        var drawn = new Dictionary<CellPoint, Cell>();
-        foreach (var (point, glyph) in DrawGlyphs(ArtParts.Sort(glyphs), transform))
+    /// <summary>
+    /// The cells that look like <paramref name="cells"/> once the box they're in is <paramref name="width"/> ×
+    /// <paramref name="height"/> cells large about the same middle, and <paramref name="turn"/> has taken it from there.
+    /// A line stays one character thick, so one along the box's edge goes on running along it, where scaling its middle
+    /// would leave a gap (ADR 0096).
+    /// </summary>
+    /// <param name="cells">The art.</param>
+    /// <param name="box">The box it's in, which can be larger than the art.</param>
+    /// <param name="width">How wide the box gets, before the turn.</param>
+    /// <param name="height">How tall the box gets, before the turn.</param>
+    /// <param name="turn">Where the scaled art goes: a flip, a quarter turn or a move, but nothing that scales.</param>
+    /// <param name="repeatsText">
+    /// Whether text in art that's made larger grows too, by repeating each character, rather than keeping its size.
+    /// </param>
+    public IReadOnlyList<PlacedCell> Scale(IReadOnlyCollection<PlacedCell> cells, CellRect box, double width,
+        double height, ArtTransform turn, bool repeatsText)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        var art = Read(cells);
+        var scaling = new BoxScaling(box, width, height, turn);
+        foreach (var node in art.Lines.Lines.SelectMany(line => line.Nodes))
+            scaling.Reach(art.Lines.Nodes[node]);
+
+        scaling.ReachAll(art.Parts.Shading.Keys);
+        scaling.ReachSpots(art.Parts.Marks.Keys);
+        scaling.ReachSpots(art.Alone);
+        if (repeatsText)
+            scaling.ReachAll(art.Parts.Texts.SelectMany(text => text.Glyphs.Keys));
+
+        var glyphTransform = scaling.ToTransform();
+        var areas = PaintedAreas(art, repeatsText);
+        scaling.ReachAll(areas);
+        return Draw(art, glyphTransform, new PaintRedraw(areas, scaling.ToTransform(), IsScaled: true), repeatsText);
+    }
+
+    private static bool IsPainted(Cell cell) => cell.HasBackground || IsSpace(cell);
+
+    private static bool IsSpace(Cell cell) => cell.HasGlyph && cell.Glyph == _space;
+
+    // The painted cells that are redrawn on their own: those with no character, and what's painted beside them. What's
+    // only painted behind characters goes where they go, such as the background of a line, or of text that keeps its
+    // size.
+    private static HashSet<CellPoint> PaintedAreas(ReadArt art, bool repeatsText)
+    {
+        var rest = art.Cells.Where(cell => IsPainted(cell.Value)).Select(cell => cell.Key).ToHashSet();
+        var growingText = repeatsText ? art.Parts.Texts.SelectMany(text => text.Glyphs.Keys).ToHashSet() : [];
+        var areas = new HashSet<CellPoint>();
+        var toVisit = new Stack<CellPoint>(rest.Where(cell =>
+            !art.Cells[cell].HasGlyph || IsSpace(art.Cells[cell]) || growingText.Contains(cell)));
+        while (toVisit.TryPop(out var cell))
         {
-            var foreground = colors.Find(point) is { } near ? old[near].Foreground : CellColor.Unset;
-            drawn[point] = Cell.FromGlyph(glyph, foreground, CellColor.Unset);
+            if (!rest.Remove(cell))
+                continue;
+
+            areas.Add(cell);
+            toVisit.Push(new CellPoint(cell.X - 1, cell.Y));
+            toVisit.Push(new CellPoint(cell.X + 1, cell.Y));
+            toVisit.Push(new CellPoint(cell.X, cell.Y - 1));
+            toVisit.Push(new CellPoint(cell.X, cell.Y + 1));
         }
 
-        // Backgrounds, and spaces that cover what's under them, are redrawn on their own, spot by spot.
-        foreach (var (point, from) in SpotRedrawer.Redraw(old.Keys, transform))
+        return areas;
+    }
+
+    private ReadArt Read(IReadOnlyCollection<PlacedCell> cells)
+    {
+        var glyphs = cells.Where(cell => cell.Cell.HasGlyph && cell.Cell.Glyph != _space)
+            .ToDictionary(cell => cell.Point, cell => cell.Cell.Glyph);
+        var parts = ArtParts.Sort(glyphs);
+        List<CellPoint> alone = [];
+        var lines = LineArtReader.Read(parts.Lines, CellWidthToHeight, alone);
+        return new ReadArt(cells.ToDictionary(cell => cell.Point, cell => cell.Cell), glyphs.Keys, parts, lines, alone);
+    }
+
+    private PlacedCell[] Draw(ReadArt art, ArtTransform transform, PaintRedraw paint, bool repeatsText)
+    {
+        var old = art.Cells;
+        var colors = new NearestCells(art.GlyphCells, transform, CellWidthToHeight);
+        var drawn = new Dictionary<CellPoint, Cell>();
+        foreach (var (point, (glyph, from)) in DrawGlyphs(art, transform, repeatsText))
         {
+            var source = from ?? colors.Find(point);
+            var shown = source is { } cell ? old[cell] : default;
+            var isInArea = source is { } painted && paint.Areas.Contains(painted);
+            drawn[point] = Cell.FromGlyph(glyph, shown.Foreground, isInArea ? CellColor.Unset : shown.Background);
+        }
+
+        // Areas of backgrounds, and spaces that cover what's under them, are redrawn on their own, spot by spot.
+        var scaledAreas = paint.IsScaled ? paint.Areas : null;
+        foreach (var (point, from) in SpotRedrawer.Redraw(old.Keys, paint.Transform, scaledAreas))
+        {
+            if (!paint.Areas.Contains(from))
+                continue;
+
             var cell = old[from];
             if (drawn.TryGetValue(point, out var glyph))
-                drawn[point] = glyph.WithBackground(cell.Background);
-            else if (cell.HasGlyph && cell.Glyph == _space)
+                drawn[point] = glyph.HasBackground ? glyph : glyph.WithBackground(cell.Background);
+            else if (IsSpace(cell))
                 drawn[point] = cell;
             else if (cell.HasBackground)
                 drawn[point] = cell.WithoutGlyph();
@@ -85,47 +172,52 @@ public sealed class ArtRedrawer
     }
 
     // What's drawn later goes over what's drawn earlier: text over lines, and lines over shading.
-    private Dictionary<CellPoint, Rune> DrawGlyphs(ArtParts parts, ArtTransform transform)
+    private Dictionary<CellPoint, DrawnGlyph> DrawGlyphs(ReadArt art, ArtTransform transform, bool repeatsText)
     {
         var orientation = NearestOrientation(transform);
-        List<CellPoint> alone = [];
-        var lines = LineArtReader.Read(parts.Lines, CellWidthToHeight, alone);
-        var marks = parts.Marks.Concat(alone.Select(cell => KeyValuePair.Create(cell, TwinOf(parts.Lines[cell]))))
+        var parts = art.Parts;
+        var marks = parts.Marks.Concat(art.Alone.Select(cell => KeyValuePair.Create(cell, TwinOf(parts.Lines[cell]))))
             .ToDictionary();
 
-        var drawn = new Dictionary<CellPoint, Rune>();
+        var drawn = new Dictionary<CellPoint, DrawnGlyph>();
         if (parts.Shading.Count > 0)
-            drawn = new ShadingRedrawer(parts.Shading, _glyphs).Redraw(transform);
+        {
+            foreach (var (point, glyph) in new ShadingRedrawer(parts.Shading, _glyphs).Redraw(transform))
+                drawn[point] = new DrawnGlyph(glyph, From: null);
+        }
 
         foreach (var (point, from) in SpotRedrawer.Redraw(marks.Keys, transform))
-            drawn[point] = marks[from];
+            drawn[point] = new DrawnGlyph(marks[from], from);
 
         var taken = new HashSet<CellPoint>();
-        foreach (var (point, glyph) in _lineDrawer.Draw(lines, transform, TwinOf))
+        foreach (var (point, glyph) in _lineDrawer.Draw(art.Lines, transform, TwinOf))
         {
-            drawn[point] = glyph;
+            drawn[point] = new DrawnGlyph(glyph, From: null);
             taken.Add(point);
         }
 
+        var (across, down) = repeatsText ? ScaleOf(transform, orientation) : (1, 1);
         foreach (var text in parts.Texts)
-            PlaceText(text, transform, drawn, taken);
+            PlaceText(text, text.Repeated(across, down), transform, drawn, taken);
 
         return drawn;
 
         Rune TwinOf(Rune glyph) => _twins.Find(glyph, orientation, _characterSet);
     }
 
-    private static void PlaceText(ArtText text, ArtTransform transform, Dictionary<CellPoint, Rune> drawn,
-        HashSet<CellPoint> taken)
+    // Puts a text's cells, each with the old cell it shows, about where the text's middle goes.
+    private static void PlaceText(ArtText text, Dictionary<CellPoint, CellPoint> cells, ArtTransform transform,
+        Dictionary<CellPoint, DrawnGlyph> drawn, HashSet<CellPoint> taken)
     {
-        var box = CellRect.Around(text.Glyphs.Keys);
-        var middle = transform.Map(new CanvasPoint(box.X + box.Width / 2.0, box.Y + box.Height / 2.0));
-        var moved = FindRoom(text, box.Width, taken, new CellPoint(
+        var oldBox = CellRect.Around(text.Glyphs.Keys);
+        var box = CellRect.Around(cells.Keys);
+        var middle = transform.Map(new CanvasPoint(oldBox.X + oldBox.Width / 2.0, oldBox.Y + oldBox.Height / 2.0));
+        var moved = FindRoom(cells.Keys, box.Width, taken, new CellPoint(
             (int)Math.Round(middle.X - box.Width / 2.0, MidpointRounding.AwayFromZero) - box.X,
             (int)Math.Floor(middle.Y - (box.Height - 1) / 2.0) - box.Y));
-        foreach (var (cell, glyph) in text.Glyphs)
+        foreach (var (cell, from) in cells)
         {
-            drawn[cell.Offset(moved)] = glyph;
+            drawn[cell.Offset(moved)] = new DrawnGlyph(text.Glyphs[from], from);
             taken.Add(cell.Offset(moved));
         }
     }
@@ -133,20 +225,33 @@ public sealed class ArtRedrawer
     // The nearest way to the side in which text covers no line and no other text, such as inside the wall of a box that
     // got narrower. It goes no further than half its width, so it stays over its middle, and where there's no room it
     // covers what's there.
-    private static CellPoint FindRoom(ArtText text, int width, HashSet<CellPoint> taken, CellPoint wanted)
+    private static CellPoint FindRoom(IReadOnlyCollection<CellPoint> text, int width, HashSet<CellPoint> taken,
+        CellPoint wanted)
     {
         for (var shift = 0; shift <= width / 2; shift++)
         {
             foreach (var x in new[] { wanted.X - shift, wanted.X + shift })
             {
                 var moved = wanted with { X = x };
-                if (!text.Glyphs.Keys.Any(cell => taken.Contains(cell.Offset(moved))))
+                if (!text.Any(cell => taken.Contains(cell.Offset(moved))))
                     return moved;
             }
         }
 
         return wanted;
     }
+
+    // How much larger the transform makes art, across and down on screen, given the way it then stands.
+    private (double Across, double Down) ScaleOf(ArtTransform transform, CellOrientation orientation)
+    {
+        var alongRows = LengthOf(transform.XToX, transform.XToY) / CellWidthToHeight;
+        var alongColumns = LengthOf(transform.YToX, transform.YToY);
+        return orientation.SwapsSides ? (alongColumns, alongRows) : (alongRows, alongColumns);
+
+        double LengthOf(double across, double down) => Math.Sqrt(Square(across * CellWidthToHeight) + Square(down));
+    }
+
+    private static double Square(double value) => value * value;
 
     // The flips and quarter turns that come nearest to the transform.
     private CellOrientation NearestOrientation(ArtTransform transform)
@@ -160,8 +265,19 @@ public sealed class ArtRedrawer
         return new CellOrientation(isMirrored, (turns + 4) % 4);
     }
 
+    // Some art, sorted by how it's redrawn: all its cells, those with a character other than a space, and what's in them.
+    // The characters that are alone are among the line characters, but no line meets at them.
+    private sealed record ReadArt(Dictionary<CellPoint, Cell> Cells, IReadOnlyCollection<CellPoint> GlyphCells,
+        ArtParts Parts, LineArt Lines, List<CellPoint> Alone);
+
+    // Which old cells are painted areas and where they go. One that's a cell thick stays so unless it's scaled.
+    private sealed record PaintRedraw(HashSet<CellPoint> Areas, ArtTransform Transform, bool IsScaled);
+
+    // A character of the new art, with the old cell it shows if it's one in particular.
+    private readonly record struct DrawnGlyph(Rune Glyph, CellPoint? From);
+
     // Finds the old character nearest where a new cell comes from. Redrawn characters lie at most about a cell from
-    // where the old ones went, so it only looks at the cells around.
+    // where the old ones went, so it only looks at the cells around, which in art that got smaller are more old cells.
     private sealed class NearestCells(
         IReadOnlyCollection<CellPoint> cells,
         ArtTransform transform,
@@ -175,11 +291,13 @@ public sealed class ArtRedrawer
         public CellPoint? Find(CellPoint point)
         {
             var from = _back.Map(new CanvasPoint(point.X + 0.5, point.Y + 0.5));
+            var reachAcross = ReachFor(Math.Max(Math.Abs(_back.XToX), Math.Abs(_back.YToX)));
+            var reachDown = ReachFor(Math.Max(Math.Abs(_back.XToY), Math.Abs(_back.YToY)));
             CellPoint? nearest = null;
             var least = double.PositiveInfinity;
-            for (var y = from.Cell.Y - Reach; y <= from.Cell.Y + Reach; y++)
+            for (var y = from.Cell.Y - reachDown; y <= from.Cell.Y + reachDown; y++)
             {
-                for (var x = from.Cell.X - Reach; x <= from.Cell.X + Reach; x++)
+                for (var x = from.Cell.X - reachAcross; x <= from.Cell.X + reachAcross; x++)
                 {
                     var across = (x + 0.5 - from.X) * cellWidthToHeight;
                     var down = y + 0.5 - from.Y;
@@ -194,5 +312,7 @@ public sealed class ArtRedrawer
 
             return nearest;
         }
+
+        private static int ReachFor(double oldCells) => (int)Math.Ceiling(Reach * Math.Max(1, oldCells));
     }
 }

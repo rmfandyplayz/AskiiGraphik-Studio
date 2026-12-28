@@ -19,8 +19,8 @@ namespace AskiiArt.Core.Tools.Moving;
 /// its own steps, they pass over other art without harming it. The selection moves with them, so moving the whole layer
 /// selects it (ADR 0069), and it can go past the canvas's edges for as long as it still touches the zone around it
 /// (ADRs 0071, 0072). A paste floats the same way, with cells it brings, from a Paste step of its own (ADR 0067). A flip
-/// or a turn is a step as well, always worked out from the cells as they were when the move began (ADR 0092), also when
-/// it takes up a move that had ended (ADR 0095).
+/// or a turn is a step as well, and so is a drag that scales the cells (ADR 0096), always worked out from the cells as
+/// they were when the move began (ADR 0092), also when it takes up a move that had ended (ADR 0095).
 /// </summary>
 internal sealed class FloatingMove
 {
@@ -40,25 +40,25 @@ internal sealed class FloatingMove
     private readonly List<FloatState> _states = [];
     private int _stateIndex;
 
-    // The step of the gesture under way, once it has moved the cells, and what it leaves under them.
-    private IDocumentCommand? _gestureStep;
-    private Cell[] _gestureCovered = [];
+    // What the step of the gesture under way leaves, once it has changed the cells.
+    private FloatState? _gesture;
 
     /// <summary>
     /// Takes the selected cells of <paramref name="session"/>'s active layer, or all of its cells when nothing is
-    /// selected. A copy leaves the cells where they were as well. The selection can go anywhere that it still touches
-    /// <paramref name="zone"/>.
+    /// selected (<see cref="ShapeToMove"/>). A copy leaves the cells where they were as well. The document's cells are
+    /// <paramref name="cellWidthToHeight"/> as wide as tall, which says how large the zone is.
     /// </summary>
-    public FloatingMove(EditingSession session, bool isCopy, CellRect zone)
+    public FloatingMove(EditingSession session, bool isCopy, double cellWidthToHeight)
     {
         _session = session;
-        _zone = zone;
+        CellWidthToHeight = cellWidthToHeight;
+        _zone = SelectionZone.Around(session.Document.CanvasSize, cellWidthToHeight);
         LayerId = session.ActiveLayer.Id;
-        var shape = session.Selection.IsEmpty ? SelectionMask.All(session.Document.CanvasSize) : session.Selection.Mask;
+        var shape = ShapeToMove(session);
 
         // The selection's cells past the canvas's edges hold nothing.
         var cells = TakeCells(session.ActiveLayer, shape.CutToCanvas());
-        _original = new FloatingCells(CellOrientation.Original, KeepsLook: false, cells, shape);
+        _original = new FloatingCells(cells, shape);
 
         // A cell that moves leaves an empty one where it was; under a copied cell lies the cell itself.
         var under = new Cell[cells.Length];
@@ -68,33 +68,35 @@ internal sealed class FloatingMove
                 under[index] = cells[index].Cell;
         }
 
-        _states.Add(new FloatState(session.History.NewestStep, _original, default, under));
+        _states.Add(new FloatState(session.History.NewestStep, OriginalPose, _original, default, under));
     }
 
-    private FloatingMove(EditingSession session, CellClip clip, CellPoint topLeft, CellRect zone)
+    private FloatingMove(EditingSession session, CellClip clip, CellPoint topLeft, double cellWidthToHeight)
     {
         _session = session;
         _isPaste = true;
-        _zone = zone;
+        CellWidthToHeight = cellWidthToHeight;
+        _zone = SelectionZone.Around(session.Document.CanvasSize, cellWidthToHeight);
         LayerId = session.ActiveLayer.Id;
         var fitted = clip.FittedTo(session.Document.CharacterSet, session.Document.ColorMode);
         var shape = fitted.Shape.MovedWithin(session.Document.CanvasSize, topLeft, fitted.Shape.Bounds.Offset(topLeft));
-        _original = new FloatingCells(CellOrientation.Original, KeepsLook: false, BringCells(fitted, topLeft), shape);
+        _original = new FloatingCells(BringCells(fitted, topLeft), shape);
     }
 
     /// <summary>
     /// Pastes <paramref name="clip"/> with its top-left corner at <paramref name="topLeft"/>: its cells, fitted to
     /// the document, float on the active layer with its shape selected, as a Paste step. Cells off the canvas are kept
-    /// while the paste floats, as a move's are, and it can go anywhere that it still touches <paramref name="zone"/>.
+    /// while the paste floats, as a move's are. The document's cells are <paramref name="cellWidthToHeight"/> as wide as
+    /// tall.
     /// </summary>
-    public static FloatingMove Paste(EditingSession session, CellClip clip, CellPoint topLeft, CellRect zone)
+    public static FloatingMove Paste(EditingSession session, CellClip clip, CellPoint topLeft, double cellWidthToHeight)
     {
-        var paste = new FloatingMove(session, clip, topLeft, zone);
+        var paste = new FloatingMove(session, clip, topLeft, cellWidthToHeight);
         paste.Change(() =>
         {
-            var (step, covered) = paste.BuildStep(null, paste._original, default, UndoStepNames.Paste);
-            session.History.Execute(step);
-            paste._states.Add(new FloatState(step, paste._original, default, covered));
+            var state = paste.BuildStep(null, paste.OriginalPose, paste._original, default, UndoStepNames.Paste);
+            session.History.Execute(state.Step!);
+            paste._states.Add(state);
         });
         return paste;
     }
@@ -102,22 +104,53 @@ internal sealed class FloatingMove
     /// <summary>The layer whose cells move.</summary>
     public Guid LayerId { get; }
 
+    /// <summary>How wide the document's cells were for their height when the move began.</summary>
+    public double CellWidthToHeight { get; }
+
     /// <summary>How far the cells are from where they began, in cells.</summary>
-    public CellPoint Offset { get; private set; }
+    public CellPoint Offset => Shown.Offset;
+
+    /// <summary>
+    /// The box the cells are in, where they are now. The selection can stick out of it, as where a word in art that got
+    /// smaller has kept its size.
+    /// </summary>
+    public CellRect Box => Shown.Pose.BoxIn(CellWidthToHeight).Offset(Offset);
+
+    /// <summary>
+    /// How far a side of the box can be taken: anywhere in the zone around the canvas, or where the gesture found it.
+    /// </summary>
+    public CellRect Reach => _zone.Union(BoxOf(Current));
 
     /// <summary>
     /// True when the document shows a step of the move's own: the cells are somewhere other than where they began, or
     /// they're a paste.
     /// </summary>
-    public bool HasStep => _isPaste || _stateIndex > 0 || _gestureStep is not null;
+    public bool HasStep => _isPaste || _stateIndex > 0 || _gesture is not null;
 
-    /// <summary>True while a gesture is under way, whose step <see cref="MoveTo"/> changes.</summary>
+    /// <summary>
+    /// True while a gesture is under way, whose step <see cref="MoveTo"/> or <see cref="ScaleTo"/> changes.
+    /// </summary>
     public bool IsInGesture { get; private set; }
 
     /// <summary>True while the move is changing the history itself.</summary>
     public bool IsChanging { get; private set; }
 
+    // Where the cells are after the newest step, not counting a gesture under way, and counting it.
     private FloatState Current => _states[_stateIndex];
+
+    private FloatState Shown => _gesture ?? Current;
+
+    private FloatingPose OriginalPose => FloatingPose.Original(_original.Shape.Bounds);
+
+    /// <summary>
+    /// The cells a new move takes: the selected ones, or, when nothing is selected, the whole canvas. This is the one
+    /// place that decides that, for the Move tool's box too, so that a setting can offer the art's bounds instead.
+    /// </summary>
+    public static SelectionMask ShapeToMove(EditingSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Selection.IsEmpty ? SelectionMask.All(session.Document.CanvasSize) : session.Selection.Mask;
+    }
 
     /// <summary>
     /// <paramref name="offset"/>, kept to where the box round the cells' shape still touches the zone, sharing at least
@@ -134,6 +167,17 @@ internal sealed class FloatingMove
         return new CellPoint(
             LimitAlong(offset.X, start.X, _zone.Left - shape.Right, _zone.Right - shape.Left),
             LimitAlong(offset.Y, start.Y, _zone.Top - shape.Bottom, _zone.Bottom - shape.Top));
+    }
+
+    /// <summary>
+    /// The box the cells are in if the history is now at a step of the move's own, or null. Unlike
+    /// <see cref="FollowHistory"/> it carries nothing on.
+    /// </summary>
+    public CellRect? FindBox()
+    {
+        var newest = _session.History.NewestStep;
+        var index = _states.FindLastIndex(state => ReferenceEquals(state.Step, newest));
+        return index > 0 || (_isPaste && index == 0) ? BoxOf(_states[index]) : null;
     }
 
     /// <summary>Starts a gesture from where the cells are. Its moves make one step.</summary>
@@ -153,30 +197,51 @@ internal sealed class FloatingMove
         if (!IsInGesture || offset == Offset)
             return;
 
-        Change(() =>
-        {
-            TakeBackGestureStep();
-            Offset = offset;
-            if (offset == Current.Offset)
-                return;
+        ChangeGesture(() => offset == Current.Offset
+            ? null
+            : BuildStep(Current, Current.Pose, Current.Cells, offset, UndoStepNames.Move));
+    }
 
-            var (step, covered) = BuildStep(Current, Current.Cells, offset, UndoStepNames.Move);
-            _session.History.Execute(step);
-            _gestureStep = step;
-            _gestureCovered = covered;
-        });
+    /// <summary>
+    /// During a gesture, shows the cells as large as <paramref name="box"/> and in it, flipped as it says against how
+    /// the gesture found them, as the gesture's step. They're worked out from the cells as they were when the move
+    /// began, so at the size they had then they're exactly those. As the gesture found them, it has no step.
+    /// </summary>
+    /// <param name="box">The box the cells get, and whether a side went past the one across from it.</param>
+    /// <param name="repeatsText">Whether text in larger art grows with it by repeating its characters.</param>
+    /// <param name="createRedrawer">Creates what draws art again, when it's needed.</param>
+    public void ScaleTo(ScaledBox box, bool repeatsText, Func<ArtRedrawer> createRedrawer)
+    {
+        if (!IsInGesture)
+            return;
+
+        var pose = Current.Pose;
+        if (box.IsFlippedAcross)
+            pose = pose.Then(Reorientation.FlipHorizontally);
+
+        if (box.IsFlippedDown)
+            pose = pose.Then(Reorientation.FlipVertically);
+
+        pose = pose.ScaledTo(box.Box, repeatsText, _original.Shape.Bounds, CellWidthToHeight);
+        var corner = pose.BoxIn(CellWidthToHeight);
+        var offset = new CellPoint(box.Box.X - corner.X, box.Box.Y - corner.Y);
+        if (pose == Shown.Pose && offset == Offset)
+            return;
+
+        ChangeGesture(() => pose == Current.Pose && offset == Current.Offset
+            ? null
+            : BuildStep(Current, pose, CellsIn(pose, offset, createRedrawer), offset, UndoStepNames.Scale));
     }
 
     /// <summary>Ends the gesture under way, keeping its step.</summary>
     public void EndGesture()
     {
         IsInGesture = false;
-        if (_gestureStep is null)
+        if (_gesture is null)
             return;
 
-        Push(new FloatState(_gestureStep, Current.Cells, Offset, _gestureCovered));
-        _gestureStep = null;
-        _gestureCovered = [];
+        Push(_gesture);
+        _gesture = null;
     }
 
     /// <summary>Ends the gesture under way, putting the cells back where it found them, and leaving no step.</summary>
@@ -184,7 +249,6 @@ internal sealed class FloatingMove
     {
         IsInGesture = false;
         Change(TakeBackGestureStep);
-        Offset = Current.Offset;
     }
 
     /// <summary>
@@ -200,28 +264,22 @@ internal sealed class FloatingMove
     public void Reorient(Reorientation change, Func<ArtRedrawer> createRedrawer)
     {
         EndGesture();
-        var orientation = Current.Cells.Orientation.Then(change);
-        var keepsLook = change switch
-        {
-            Reorientation.RotateRightPerceptually or Reorientation.RotateLeftPerceptually => true,
-            Reorientation.RotateRightMathematically or Reorientation.RotateLeftMathematically => false,
-            _ => Current.Cells.KeepsLook
-        };
-        var cells = keepsLook && orientation.SwapsSides
-            ? CellRedrawer.Redraw(_original, orientation, createRedrawer())
-            : new CellReorienter(_original, _session.Document.CharacterSet, GlyphTwins.All)
-                .Reorient(orientation, FindFreeCells());
+        var pose = Current.Pose.Then(change);
+        var cells = CellsIn(pose, Offset, createRedrawer);
         var nothingIsSelected = _session.Selection.IsEmpty;
-        if (cells.Cells.Length == 0 && (nothingIsSelected || cells.Shape.Equals(Current.Cells.Shape)))
+        if (cells.Cells.Length == 0 && Current.Cells.Cells.Length == 0 &&
+            (nothingIsSelected || cells.Shape.Equals(Current.Cells.Shape)))
+        {
             return;
+        }
 
         var fillsCanvas = Offset == default && cells.Shape.Equals(SelectionMask.All(_session.Document.CanvasSize));
         Change(() =>
         {
-            var (step, covered) = BuildStep(Current, cells, Offset, NameOf(change),
+            var state = BuildStep(Current, pose, cells, Offset, NameOf(change),
                 selects: !nothingIsSelected || !fillsCanvas);
-            _session.History.Execute(step);
-            Push(new FloatState(step, cells, Offset, covered));
+            _session.History.Execute(state.Step!);
+            Push(state);
         });
     }
 
@@ -237,7 +295,7 @@ internal sealed class FloatingMove
     public bool FollowHistory()
     {
         var newest = _session.History.NewestStep;
-        if (ReferenceEquals(newest, _gestureStep ?? Current.Step))
+        if (ReferenceEquals(newest, Shown.Step))
             return true;
 
         EndGesture();
@@ -246,7 +304,6 @@ internal sealed class FloatingMove
             return false;
 
         _stateIndex = index;
-        Offset = Current.Offset;
         return true;
     }
 
@@ -263,14 +320,27 @@ internal sealed class FloatingMove
         }
     }
 
+    // Replaces the gesture's step by the one that's built once the document is back as the gesture found it.
+    private void ChangeGesture(Func<FloatState?> build)
+    {
+        Change(() =>
+        {
+            TakeBackGestureStep();
+            if (build() is not { } state)
+                return;
+
+            _session.History.Execute(state.Step!);
+            _gesture = state;
+        });
+    }
+
     private void TakeBackGestureStep()
     {
-        if (_gestureStep is null)
+        if (_gesture is null)
             return;
 
         _session.History.CancelNewestStep();
-        _gestureStep = null;
-        _gestureCovered = [];
+        _gesture = null;
     }
 
     // Steps undone and then replaced by this one can't come back.
@@ -281,14 +351,29 @@ internal sealed class FloatingMove
         _stateIndex = _states.Count - 1;
     }
 
-    // A step that takes the cells from how and where they are in from, or from off the layer, to cells at offset, with
-    // the selection unless told otherwise.
-    private (CompositeCommand Step, Cell[] Covered) BuildStep(FloatState? from, FloatingCells cells, CellPoint offset,
-        string name, bool selects = true)
+    private CellRect BoxOf(FloatState state) => state.Pose.BoxIn(CellWidthToHeight).Offset(state.Offset);
+
+    // The original cells in a pose, for where the move has then taken them. The document has to be as the newest step
+    // left it.
+    private FloatingCells CellsIn(FloatingPose pose, CellPoint offset, Func<ArtRedrawer> createRedrawer)
+    {
+        if (pose.TurnsTheLook)
+            return CellRedrawer.Redraw(_original, pose, createRedrawer());
+
+        var isScaled = pose.SetBox != _original.Shape.Bounds;
+        var upright = isScaled ? CellRedrawer.Redraw(_original, pose, createRedrawer()) : _original;
+        return new CellReorienter(upright, _session.Document.CharacterSet, GlyphTwins.All)
+            .Reorient(pose.Orientation, pose.UprightBoxIn(CellWidthToHeight), FindFreeCells(offset));
+    }
+
+    // What a step leaves that takes the cells from how and where they are in from, or from off the layer, to cells at
+    // offset, with the selection unless told otherwise.
+    private FloatState BuildStep(FloatState? from, FloatingPose pose, FloatingCells cells, CellPoint offset, string name,
+        bool selects = true)
     {
         List<IDocumentCommand> commands = [];
         Cell[] covered = [];
-        if (cells.Cells.Length > 0)
+        if (cells.Cells.Length > 0 || from?.Cells.Cells.Length > 0)
         {
             var lifted = from is null
                 ? null
@@ -305,7 +390,7 @@ internal sealed class FloatingMove
             commands.Add(new SetSelectionCommand(_session.Selection, selection, name));
         }
 
-        return (new CompositeCommand(commands, name), covered);
+        return new FloatState(new CompositeCommand(commands, name), pose, cells, offset, covered);
     }
 
     // Where each cell lands, as a cell index, or -1 off the canvas.
@@ -325,12 +410,11 @@ internal sealed class FloatingMove
     }
 
     // Tells whether a cell is on the canvas and holds nothing but, at most, one of the moving cells, given where it is
-    // before the move has taken anything anywhere, as a FloatingCells is.
-    private Func<CellPoint, bool> FindFreeCells()
+    // before the move has taken anything anywhere, as a FloatingCells is, and how far the move takes it.
+    private Func<CellPoint, bool> FindFreeCells(CellPoint offset)
     {
         var layer = _session.Document.GetLayer(LayerId);
         var current = Current;
-        var offset = Offset;
         Dictionary<int, Cell>? under = null;
         return point =>
         {
@@ -414,5 +498,6 @@ internal sealed class FloatingMove
 
     // How and where the cells are after a step, and what lies under each of them there. The step is the history's newest
     // applied one while the document is in this state: one of the move's own, or the one before the move began.
-    private sealed record FloatState(IDocumentCommand? Step, FloatingCells Cells, CellPoint Offset, Cell[] Under);
+    private sealed record FloatState(IDocumentCommand? Step, FloatingPose Pose, FloatingCells Cells, CellPoint Offset,
+        Cell[] Under);
 }

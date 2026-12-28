@@ -26,6 +26,7 @@ using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Brush;
 using AskiiArt.Core.Tools.Eraser;
+using AskiiArt.Core.Tools.Moving;
 using AskiiArt.Core.Tools.Selecting;
 using AskiiArt.Core.Tools.Text;
 using Avalonia;
@@ -647,6 +648,29 @@ public sealed class MainWindowTests : IDisposable
         Assert.Equal([Strings.ToolEraser, Strings.ToolSoftEraser, Strings.ToolBackgroundEraser],
             buttons.Select(button => button.Content));
         Assert.Equal([false, true, false], buttons.Select(button => button.IsChecked));
+    }
+
+    // The tools still to come have buttons that can't be used (ADR 0096).
+    [AvaloniaFact]
+    public void ChoosingMove_ShowsTheTransformGroupsSubToolbar_WithMoveAloneToUse()
+    {
+        var docking = new ShellDocking(_settings, NullLogger<ShellDocking>.Instance);
+        var window = ShowWindow(docking);
+
+        _canvas.ViewModel.SelectTool(MoveTool.Id);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(ShellDockingIds.ToolsToolbar, docking.SubToolbarParent);
+        var buttons = SubToolbarButtons(window, Strings.ToolPerspective);
+        Assert.Equal(
+            [
+                Strings.ToolMove, Strings.ToolRotate, Strings.ToolScale, Strings.ToolSkew, Strings.ToolDistort,
+                Strings.ToolPerspective
+            ],
+            buttons.Select(button => button.Content));
+        Assert.Equal([true, false, false, false, false, false], buttons.Select(button => button.IsChecked));
+        Assert.Equal([true, false, false, false, false, false],
+            buttons.Select(button => button.IsEffectivelyEnabled));
     }
 
     [AvaloniaFact]

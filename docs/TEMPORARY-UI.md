@@ -14,7 +14,7 @@ Everything the user sees is the owner's to design (CLAUDE.md). Until the owner's
 | Choice | Where | Step |
 |---|---|---|
 | Menus: File (New, Open, Save, Save As, Export as Text, Export as ANSI, Quit), Edit (Undo, Redo; Cut, Copy, Paste; Copy as Text, Copy as ANSI; Delete; the flips and turns), Select (Select All, Deselect, Invert; Grow by 1 Cell, Shrink by 1 Cell; Select Cells with Glyphs, Select Cells with Background Color), Document (Resize Canvas, Font, ASCII Only, then Monochrome, ANSI Colors and RGB Colors), Layer (see the Layers panel), View (Zoom In, Zoom Out, Actual Size, Show Grid), Help (Open Log Folder, About). On macOS: About and Quit in the app menu, so File has no Quit, and File has Close between Open and Save | `Shell/Menus/MenuLayout.cs` | 0.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2b.3a, 2b.4, 4.1, 4.3, 4.4, 4.6 |
-| Four toolbars of plain text buttons: File (New, Open, Save), Tools (one toggle per tool group: Hand, Move, Select, Text, Brush, Eraser), Edit (Undo, Redo; Resize Canvas, Font) and View (Zoom Out, Zoom In, Actual Size, Show Grid, a toggle). The owner asked for the first two, and Edit and View hold the rest until the toolbar customizer (M8). The buttons never take keyboard focus. Two more toolbars, Colors (called Brush Options until 3.2) and Tool Options, have their own rows below | `Shell/Toolbars/ToolbarLayout.cs`, `ShellToolbars.cs` | 1.6, 1.7, 2.1, 2.4, 2.5b, 2b.3a, 4.1, 4.5 |
+| Four toolbars of plain text buttons: File (New, Open, Save), Tools (one toggle per tool group: Hand, Transform, Select, Text, Brush, Eraser), Edit (Undo, Redo; Resize Canvas, Font) and View (Zoom Out, Zoom In, Actual Size, Show Grid, a toggle). The owner asked for the first two, and Edit and View hold the rest until the toolbar customizer (M8). The buttons never take keyboard focus. Two more toolbars, Colors (called Brush Options until 3.2) and Tool Options, have their own rows below | `Shell/Toolbars/ToolbarLayout.cs`, `ShellToolbars.cs` | 1.6, 1.7, 2.1, 2.4, 2.5b, 2b.3a, 4.1, 4.5 |
 | A Tools menu between Layer and View: Hand, Move, Rectangle Select, Ellipse Select, Lasso, Polygonal Lasso, Magic Wand, Text, Brush, FG Brush, BG Brush, Character Brush, Line Brush, Eraser, Soft Eraser, BG Eraser, Line, Curve, Rectangle, Ellipse, Table, Fill, Gradient and Eyedropper, every tool rather than every group, with a check mark on the active one | `MenuLayout.cs`, `Canvas/ToolActions.cs` | 2.4, 2b.3a, 2b.3b, 3.3, 3.4, 4.1, 4.2, 4.3, 4.5, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8a, 5.9 |
 | A Window menu between View and Help: Layers, History, Color, Swatches, Ramps, Characters, then the five toolbars (all check-marked), then Reset Layout. It shows on a Mac too | `MenuLayout.cs`, `Shell/Docking/WindowMenuActions.cs` | 2.1, 2.5b, 2b.3a, 3.5, 3.6 |
 | Default layout (`docs/architecture/docking.md` §9): the menu bar as a strip along the top (Windows and Linux) and the status bar along the bottom. Layers above History as widgets on the right, 240 wide. File toolbar top left and Tools in the bottom middle, as the owner asked. Edit top right and View bottom right, as placeholders | `Shell/Docking/ShellDefaultLayout.cs`, `Theme/Tokens.axaml` | 2.1, 2.5b |
@@ -339,7 +339,7 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 
 | Choice | Where | Step |
 |---|---|---|
-| The Move tool is on V, after Hand in the Tools menu and on the Tools toolbar. The button's label is "Move" | `Core/Tools/BuiltInToolGroups.cs`, `Strings.resx` (`ToolMove`) | 4.5 |
+| The Move tool is on V, after Hand in the Tools menu and on the Tools toolbar. The button's label was "Move" until 5b.3a, and is now its group's, "Transform" | `Core/Tools/BuiltInToolGroups.cs`, `Strings.resx` (`ToolMove`) | 4.5 |
 | Over the cells a drag would move (the selected ones, or anywhere on the canvas when nothing is selected) the pointer is the pan cursor's shape: the four-way arrows on Windows and Linux, the open hand on macOS. Elsewhere, and on a locked or hidden layer, it's the normal arrow | `MoveTool.CursorAt`, `Canvas/CanvasControl.cs` (`UpdateCursor`), `PlatformTraits.PanCursor` | 4.6 |
 | Shift+arrow nudges by 10 cells. During a drag the arrow keys do nothing | `Core/Tools/Moving/MoveTool.cs` (`FarStep`), `Canvas/ToolKeymap.cs` | 4.5 |
 | The step is called Move, for a copy too. A drag that ends where it began, or a click on a selected cell, makes no step. A click on an unselected cell is a Deselect step | `Strings.resx` (`UndoStepMove`), `Core/Tools/Moving/FloatingMove.cs`, `MoveTool.cs` | 4.5, 4.8 |
@@ -608,10 +608,27 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | What counts as text, as lines and as shading in such a turn | `Core/Transforms/Redrawing/TextFinder.cs`, `ShadingFinder.cs`, `ArtParts.cs` | 5b.2, 5b.2b |
 | Turned shading keeps to the characters it had, and picks them by how dark they are and which way they lean | `Core/Transforms/Redrawing/ShadingRedrawer.cs` | 5b.2b |
 
+### Scaling with the Move tool (step 5b.3a, ADR 0096)
+
+| Choice | Where | Step |
+|---|---|---|
+| The handles are small white squares with a black outline, filled in under the pointer. They always show with the Move tool, except on a locked or hidden layer. An edge too short on screen has none in its middle | `Canvas/Rendering/CanvasScenePainter.cs`, `Core/Tools/Moving/ScaleHandle.cs` | 5b.3a |
+| A handle can be grabbed from a little way off, but inside the box only up to a quarter of the way in, so small art can still be dragged | `ScaleHandle.cs` | 5b.3a |
+| With nothing selected the handles are on the canvas's edges, with a faint line round it. The same line shows round a selection that isn't a rectangle | `Core/Tools/Moving/MoveTool.cs` (`Overlay`) | 5b.3a |
+| The pointer over a handle is the one for resizing a window by that edge or corner | `ScaleHandle.Cursor` | 5b.3a |
+| Dragging a handle past the opposite side flips the art, as in Illustrator | `Core/Tools/Moving/ScaleDrag.cs` | 5b.3a |
+| Option on a handle scales from the middle. It copies only on a drag of the art itself | `MoveTool.cs` | 5b.3a |
+| A drag of a handle goes on from the original art in the same way as a flip or a turn, also after using another tool, until something else changes the art or the selection. A drag that moves the art doesn't | `Core/Tools/Moving/CellMover.cs` | 5b.3a |
+| The option is a dropdown called Scaled Text, with Keep Size (the default) and Repeat Characters. It counts from the next drag that changes the size, and does nothing in art made smaller | `Core/Tools/Moving/MoveOptions.cs`, `Strings.resx` | 5b.3a |
+| The step is called Scale | `Strings.resx` | 5b.3a |
+| Rotate, Scale, Skew, Distort and Perspective are disabled buttons on the Transform sub-toolbar. They aren't in the Tools menu, and keys 2 to 6 do nothing | `Core/Tools/BuiltInToolGroups.cs`, `Canvas/ToolActions.cs` | 5b.3a |
+| Art scaled past the canvas's edges is lost once the move ends, as with moves | `Core/Tools/Moving/FloatingMove.cs` | 5b.3a |
+
 ## Ideas to revisit
 
 The owner's ideas, parked until the stage they belong to.
 
+- **What the Move tool's box is round with nothing selected** (raised in 5b.3a's planning; **for M8's settings window**): a setting to switch between the entire layer, as now, and only the art's bounds. `FloatingMove.ShapeToMove` is the one place that decides it.
 - **Choosing what flips and turns swap** (raised in M5b planning): the user could leave out kinds of characters, such as brackets, or the dots and quotes. `TwinKinds` already splits them.
 - **A fuller tool options screen, and an edge-shaping switch** (raised after 4.10a's testing; **for M8**, decided 2026-11-24): the Tool Options toolbar keeps only the options that need quick access, and the rest, such as the ramp, move to a fuller tool options screen. Once it's in, and after testing, the Brush could get an option there to turn edge shaping (PATS) off, for cases where whole-cell tones look better.
 

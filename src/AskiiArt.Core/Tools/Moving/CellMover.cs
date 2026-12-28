@@ -16,8 +16,8 @@ namespace AskiiArt.Core.Tools.Moving;
 /// until it ends (ADRs 0066, 0070). The Move tool's drags carry it on, and the arrows do, in the Move tool and in the
 /// selection tools alike (ADR 0073): one cell per arrow and ten with Shift, a run of presses making one step and each
 /// Shift and arrow its own. The selection can go as far as it still touches the zone around the canvas (ADR 0072).
-/// Flips and turns carry it on too, each a step (ADRs 0092, 0093), and take up again the last move that ended when
-/// nothing has changed since (ADR 0095).
+/// Flips and turns carry it on too, each a step (ADRs 0092, 0093), and so do the Move tool's drags of a handle, which
+/// scale the cells (ADR 0096). These take up again the last move that ended when nothing has changed since (ADR 0095).
 /// An undo or redo of the move's own steps carries it on from where they put its cells; any other change, or another
 /// active layer, ends it where its cells are.
 /// </summary>
@@ -53,6 +53,12 @@ internal sealed class CellMover
     /// <summary>True while a move is under way and has made a step: its cells float, or a paste's do.</summary>
     public bool IsMoving => Move is { HasStep: true };
 
+    /// <summary>
+    /// The box that a scaling gesture would start from: the one the move's cells are in, or, when none is under way, the
+    /// last one's when it would be taken up again, and otherwise the box round what a new move would take.
+    /// </summary>
+    public CellRect Box => Move?.Box ?? FindLastMove()?.FindBox() ?? FloatingMove.ShapeToMove(_session).Bounds;
+
     /// <summary>True for the keys that nudge the cells: the arrows, and the arrows with Shift.</summary>
     public static bool IsArrow(ToolKey key) => NudgeOf(key) is not null;
 
@@ -66,12 +72,29 @@ internal sealed class CellMover
         if (copies || Move is null)
         {
             End();
-            Move = new FloatingMove(_session, copies, Zone());
+            Move = new FloatingMove(_session, copies, _cellWidthToHeight());
         }
 
         Move.BeginGesture();
         return Move;
     }
+
+    /// <summary>
+    /// Starts a gesture that scales the cells with <see cref="ScaleTo"/>. If no move is under way, it takes up the last
+    /// one again, as <see cref="Reorient"/> does, or starts one.
+    /// </summary>
+    public FloatingMove BeginScaling()
+    {
+        _nudges.Stop();
+        Move ??= TakeUpLastMove() ?? StartMove();
+        Move.BeginGesture();
+        return Move;
+    }
+
+    /// <summary>During a gesture, shows the cells scaled to <paramref name="box"/>.</summary>
+    /// <param name="box">The box the cells get.</param>
+    /// <param name="repeatsText">Whether text in larger art grows with it by repeating its characters.</param>
+    public void ScaleTo(ScaledBox box, bool repeatsText) => Move?.ScaleTo(box, repeatsText, CreateRedrawer);
 
     /// <summary>
     /// Nudges the cells as <paramref name="key"/> says, starting a move if none is under way.
@@ -82,7 +105,7 @@ internal sealed class CellMover
         if (NudgeOf(key) is not { } nudge || !_session.CanEditActiveLayer)
             return false;
 
-        var move = Move ??= new FloatingMove(_session, isCopy: false, Zone());
+        var move = Move ??= StartMove();
         var target = move.Limit(new CellPoint(move.Offset.X + nudge.X, move.Offset.Y + nudge.Y));
         if (IsFar(key))
         {
@@ -111,12 +134,9 @@ internal sealed class CellMover
             return false;
 
         _nudges.Stop();
-        Move ??= TakeUpLastMove() ?? new FloatingMove(_session, isCopy: false, Zone());
+        Move ??= TakeUpLastMove() ?? StartMove();
         Move.Reorient(change, CreateRedrawer);
         return true;
-
-        ArtRedrawer CreateRedrawer() =>
-            new(_cellWidthToHeight(), _glyphs(), _session.Document.CharacterSet, GlyphTwins.All);
     }
 
     /// <summary>Notes when an arrow is let go, which decides whether the next press starts a new step.</summary>
@@ -129,7 +149,7 @@ internal sealed class CellMover
     public void Paste(CellClip clip, CellPoint topLeft)
     {
         End();
-        Move = FloatingMove.Paste(_session, clip, topLeft, Zone());
+        Move = FloatingMove.Paste(_session, clip, topLeft, _cellWidthToHeight());
     }
 
     /// <summary>Ends the move: its cells stay where they are, and stop floating.</summary>
@@ -163,18 +183,23 @@ internal sealed class CellMover
         _session.ActiveLayerChanged -= OnActiveLayerChanged;
     }
 
+    private FloatingMove StartMove() => new(_session, isCopy: false, _cellWidthToHeight());
+
+    // With the proportions the move goes by, so its box and its cells agree.
+    private ArtRedrawer CreateRedrawer() =>
+        new(Move?.CellWidthToHeight ?? _cellWidthToHeight(), _glyphs(), _session.Document.CharacterSet, GlyphTwins.All);
+
     // The last move that ended, when its cells are still where it left them, on the active layer, and the selection is
     // too. A move whose steps are all undone has nothing to go on from.
-    private FloatingMove? TakeUpLastMove()
-    {
-        if (_session.LastMove is not { } move || move.LayerId != _session.ActiveLayer.Id)
-            return null;
+    private FloatingMove? TakeUpLastMove() =>
+        FindLastMove() is { } move && move.FollowHistory() && move.HasStep ? move : null;
 
-        return move.FollowHistory() && move.HasStep ? move : null;
-    }
-
-    // The canvas and the zone around it as the cells look now, which the selection must still touch (ADR 0072).
-    private CellRect Zone() => SelectionZone.Around(_session.Document.CanvasSize, _cellWidthToHeight());
+    // The last move that ended, if it could be taken up on this layer and in this font.
+    private FloatingMove? FindLastMove() =>
+        _session.LastMove is { } move && move.LayerId == _session.ActiveLayer.Id &&
+        move.CellWidthToHeight.Equals(_cellWidthToHeight())
+            ? move
+            : null;
 
     // An undo or redo of the move's own steps carries it on from where they put its cells, ending a drag or run of
     // nudges under way. Any other change ends the move where its cells are, since they no longer stand on what the move

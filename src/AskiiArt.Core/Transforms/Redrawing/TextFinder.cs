@@ -163,4 +163,32 @@ internal sealed class TextFinder(Dictionary<CellPoint, Rune> glyphs)
 
 /// <summary>A word, or a few on one row or on rows that touch.</summary>
 /// <param name="Glyphs">Its characters, by the cells they were in.</param>
-internal sealed record ArtText(IReadOnlyDictionary<CellPoint, Rune> Glyphs);
+internal sealed record ArtText(IReadOnlyDictionary<CellPoint, Rune> Glyphs)
+{
+    /// <summary>
+    /// The text's cells with each repeated to make it <paramref name="across"/> times as wide and
+    /// <paramref name="down"/> times as tall, from the same top left, each with the cell it repeats. It's never made
+    /// smaller, which would leave characters out.
+    /// </summary>
+    public Dictionary<CellPoint, CellPoint> Repeated(double across, double down)
+    {
+        var box = CellRect.Around(Glyphs.Keys);
+        var width = SizeOf(box.Width, across);
+        var height = SizeOf(box.Height, down);
+        var cells = new Dictionary<CellPoint, CellPoint>();
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var from = new CellPoint(box.X + x * box.Width / width, box.Y + y * box.Height / height);
+                if (Glyphs.ContainsKey(from))
+                    cells.Add(new CellPoint(box.X + x, box.Y + y), from);
+            }
+        }
+
+        return cells;
+    }
+
+    private static int SizeOf(int size, double scale) =>
+        Math.Max(size, (int)Math.Round(size * scale, MidpointRounding.AwayFromZero));
+}

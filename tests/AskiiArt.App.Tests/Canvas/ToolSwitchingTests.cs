@@ -101,7 +101,7 @@ public sealed class ToolSwitchingTests : IDisposable
         Assert.Equal(ColorBrushTool.BackgroundId, Canvas.ActiveTool.Descriptor.Id);
         Assert.Equal(
             [
-                ToolGroupActionIds.Hand, ToolGroupActionIds.Move, ToolGroupActionIds.Select, ToolGroupActionIds.Text,
+                ToolGroupActionIds.Hand, ToolGroupActionIds.Transform, ToolGroupActionIds.Select, ToolGroupActionIds.Text,
                 ToolGroupActionIds.Brush, ToolGroupActionIds.Eraser, ToolGroupActionIds.Shapes,
                 ToolGroupActionIds.Fill, ToolGroupActionIds.Eyedropper
             ],
@@ -121,9 +121,12 @@ public sealed class ToolSwitchingTests : IDisposable
     [AvaloniaFact]
     public void TheToolsMenu_HasAnItemForEachTool_InOrder()
     {
+        var planned = BuiltInToolGroups.All.SelectMany(group => group.PlannedTools)
+            .Select(tool => ToolActionIds.For(tool.Id));
         var toolActions = new ToolActions(Canvas).CreateActions()
             .Select(action => action.Id)
-            .Where(id => id.StartsWith("tool.", StringComparison.Ordinal));
+            .Where(id => id.StartsWith("tool.", StringComparison.Ordinal))
+            .Except(planned);
         var toolsMenu = MenuLayout.CreateDefault(PlatformTraits.Windows, includeDebugMenu: false).WindowMenus
             .Single(menu => menu.LabelKey == nameof(Strings.MenuTools));
 

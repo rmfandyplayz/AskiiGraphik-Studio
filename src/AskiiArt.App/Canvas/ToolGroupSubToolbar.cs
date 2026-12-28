@@ -12,7 +12,8 @@ namespace AskiiArt.App.Canvas;
 
 /// <summary>
 /// Shows the chosen tool's group as a sub-toolbar beside the Tools toolbar, while that group has more than one tool,
-/// and takes it away when a tool of another group is chosen (ADR 0049). One lives as long as its main window does.
+/// counting those still to come, and takes it away when a tool of another group is chosen (ADR 0049). One lives as long
+/// as its main window does.
 /// </summary>
 internal sealed class ToolGroupSubToolbar : IDisposable
 {
@@ -45,7 +46,7 @@ internal sealed class ToolGroupSubToolbar : IDisposable
     private void Update()
     {
         var group = _canvas.SelectedGroup;
-        var wantedId = group.ToolIds.Count > 1 ? group.Id : null;
+        var wantedId = group.ToolIds.Count + group.PlannedTools.Count > 1 ? group.Id : null;
         if (wantedId == _shownGroupId)
             return;
 

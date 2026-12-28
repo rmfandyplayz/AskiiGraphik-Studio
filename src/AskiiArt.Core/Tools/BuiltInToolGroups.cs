@@ -25,8 +25,23 @@ public static class BuiltInToolGroups
     /// </summary>
     public static ToolGroup Hand { get; } = new("askiiart.group.hand", "ToolHand", "tool.hand", null, [HandTool.Id]);
 
-    /// <summary>The Move tool, on V (ADR 0066).</summary>
-    public static ToolGroup Move { get; } = new("askiiart.group.move", "ToolMove", "tool.move", 'V', [MoveTool.Id]);
+    /// <summary>
+    /// The Transform tools, on V (ADR 0066, ADR 0096): Move, which scales too, and the ones still to come. The group's
+    /// id is from when Move was its only tool, and stays so that settings still know it.
+    /// </summary>
+    public static ToolGroup Transform { get; } = new("askiiart.group.move", "ToolGroupTransform", "tool.move", 'V',
+        [MoveTool.Id])
+    {
+        PlannedTools =
+        [
+            new ToolDescriptor("askiiart.transform.rotate", "ToolRotate", "tool.transform.rotate", "transform"),
+            new ToolDescriptor("askiiart.transform.scale", "ToolScale", "tool.transform.scale", "transform"),
+            new ToolDescriptor("askiiart.transform.skew", "ToolSkew", "tool.transform.skew", "transform"),
+            new ToolDescriptor("askiiart.transform.distort", "ToolDistort", "tool.transform.distort", "transform"),
+            new ToolDescriptor("askiiart.transform.perspective", "ToolPerspective", "tool.transform.perspective",
+                "transform")
+        ]
+    };
 
     /// <summary>The Text tool, on T.</summary>
     public static ToolGroup Text { get; } = new("askiiart.group.text", "ToolText", "tool.text", 'T', [TextTool.Id]);
@@ -71,5 +86,5 @@ public static class BuiltInToolGroups
 
     /// <summary>Every built-in group, in the order the Tools toolbar shows them.</summary>
     public static IReadOnlyList<ToolGroup> All { get; } =
-        [Hand, Move, Select, Text, Brush, Eraser, Shapes, Fill, Eyedropper];
+        [Hand, Transform, Select, Text, Brush, Eraser, Shapes, Fill, Eyedropper];
 }

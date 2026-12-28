@@ -857,6 +857,10 @@
     <value>Flip Upside Down</value>
     <comment>History: flipping the selected cells, or the whole layer, from top to bottom.</comment>
   </data>
+  <data name="UndoStepScale" xml:space="preserve">
+    <value>Scale</value>
+    <comment>History: scaling the selected cells, or the whole layer, by a handle of the Move tool's box.</comment>
+  </data>
   <data name="UndoStepRotateRightPerceptually" xml:space="preserve">
     <value>Rotate Right Perceptually</value>
     <comment>History: turning the selected cells, or the whole layer, by 90° clockwise, keeping its look.</comment>
@@ -879,9 +883,45 @@
   <data name="ToolHand" xml:space="preserve">
     <value>Hand</value>
   </data>
+  <data name="ToolGroupTransform" xml:space="preserve">
+    <value>Transform</value>
+    <comment>Tools toolbar: the Transform group's button, which chooses the transform tool used last. V chooses it too.</comment>
+  </data>
   <data name="ToolMove" xml:space="preserve">
     <value>Move</value>
-    <comment>The Move tool, which moves the selected cells, and its button on the Tools toolbar.</comment>
+    <comment>The Move tool, which moves and scales the selected cells.</comment>
+  </data>
+  <data name="ToolRotate" xml:space="preserve">
+    <value>Rotate</value>
+    <comment>A Transform tool that's still to come. Its button can't be used yet.</comment>
+  </data>
+  <data name="ToolScale" xml:space="preserve">
+    <value>Scale</value>
+    <comment>A Transform tool that's still to come. Its button can't be used yet.</comment>
+  </data>
+  <data name="ToolSkew" xml:space="preserve">
+    <value>Skew</value>
+    <comment>A Transform tool that's still to come. Its button can't be used yet.</comment>
+  </data>
+  <data name="ToolDistort" xml:space="preserve">
+    <value>Distort</value>
+    <comment>A Transform tool that's still to come. Its button can't be used yet.</comment>
+  </data>
+  <data name="ToolPerspective" xml:space="preserve">
+    <value>Perspective</value>
+    <comment>A Transform tool that's still to come. Its button can't be used yet.</comment>
+  </data>
+  <data name="ToolOptionScaledText" xml:space="preserve">
+    <value>Scaled Text</value>
+    <comment>Tool Options toolbar: what the Move tool does with words in art it makes larger.</comment>
+  </data>
+  <data name="ToolOptionScaledTextKeep" xml:space="preserve">
+    <value>Keep Size</value>
+    <comment>Tool Options toolbar: words stay as they are and go along with the art.</comment>
+  </data>
+  <data name="ToolOptionScaledTextRepeat" xml:space="preserve">
+    <value>Repeat Characters</value>
+    <comment>Tool Options toolbar: words grow with the art by repeating each character, so hi becomes hhii on two rows.</comment>
   </data>
   <data name="UndoStepCut" xml:space="preserve">
     <value>Cut</value>

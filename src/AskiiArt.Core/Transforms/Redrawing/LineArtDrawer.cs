@@ -65,7 +65,26 @@ internal sealed class LineArtDrawer(double cellWidthToHeight, IGlyphDensityProvi
         foreach (var (node, glyph) in art.Marks)
             drawn[points[node].Cell] = findTwin(glyph);
 
+        foreach (var line in art.Lines)
+            KeepShortLine(line, points, drawn);
+
         return drawn;
+    }
+
+    // A flat or upright line that begins and ends in one cell goes from none to another, so nothing has drawn it yet.
+    private void KeepShortLine(ArtLine line, CanvasPoint[] points, Dictionary<CellPoint, Rune> drawn)
+    {
+        var cell = points[line.Nodes[0]].Cell;
+        if (drawn.ContainsKey(cell) || line.Nodes.Any(node => points[node].Cell != cell))
+            return;
+
+        var (from, to) = (points[line.Nodes[0]], points[line.Nodes[^1]]);
+        var isFlat = Math.Abs(to.X - from.X) * cellWidthToHeight >= Math.Abs(to.Y - from.Y);
+        var arms = isFlat
+            ? new LineArms { Left = LineWeight.Light, Right = LineWeight.Light }
+            : new LineArms { Up = LineWeight.Light, Down = LineWeight.Light };
+        if (CharacterFor(arms, line.IsLow && isFlat) is { } glyph)
+            drawn[cell] = glyph;
     }
 
     // Everything joined by flat pieces goes to the middle of one row, and by upright ones to the middle of one column.

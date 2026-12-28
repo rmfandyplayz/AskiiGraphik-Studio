@@ -54,3 +54,5 @@ Updated 2026-11-22: since 4.9 (ADR 0071), the moved selection can reach into a z
 Updated 2026-11-22: since 4.9b (ADR 0072), the move stops only where the selection would no longer touch the zone, so it can go wholly off the canvas. The floating move and the arrows now live in `CellMover`, which the selection tools' arrows use too (ADR 0073).
 
 Updated 2026-12-24: a flip or a turn is a step of a floating move too, which keeps the cells as they were when it began (ADR 0092).
+
+Updated 2026-12-27: the Move tool's box has handles that scale the cells, and its group, still on V, is called Transform (ADR 0096).
