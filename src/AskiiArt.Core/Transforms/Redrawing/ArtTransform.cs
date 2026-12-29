@@ -13,6 +13,9 @@ namespace AskiiArt.Core.Transforms.Redrawing;
 public readonly record struct ArtTransform(double XToX, double YToX, double XToY, double YToY, double MoveX,
     double MoveY)
 {
+    /// <summary>Whether rows go along rows or columns, as they do after flips and quarter turns, and aren't slanted.</summary>
+    public bool IsAlongCells => (XToY == 0 && YToX == 0) || (XToX == 0 && YToY == 0);
+
     /// <summary>
     /// Turns art clockwise by <paramref name="degrees"/>, as it looks on screen, and scales it, taking
     /// <paramref name="from"/>, its middle, to <paramref name="to"/>.
@@ -21,7 +24,9 @@ public readonly record struct ArtTransform(double XToX, double YToX, double XToY
     /// <param name="to">Where that middle goes.</param>
     /// <param name="degrees">How far to turn, clockwise.</param>
     /// <param name="scale">How much larger the art gets, 1 being its own size.</param>
-    /// <param name="cellWidthToHeight">How wide a cell looks next to its height.</param>
+    /// <param name="cellWidthToHeight">
+    /// How wide a cell looks next to its height, or 1 to turn it as though cells were square, which on screen slants it too.
+    /// </param>
     public static ArtTransform Turned(CanvasPoint from, CanvasPoint to, double degrees, double scale,
         double cellWidthToHeight)
     {
@@ -43,13 +48,13 @@ public readonly record struct ArtTransform(double XToX, double YToX, double XToY
     }
 
     /// <summary>
-    /// Flips and turns art to stand as <paramref name="orientation"/> says, taking <paramref name="from"/>, its middle,
-    /// to <paramref name="to"/>.
+    /// Flips and turns art to stand as <paramref name="orientation"/> says, and then <paramref name="tilt"/> degrees
+    /// further, taking <paramref name="from"/>, its middle, to <paramref name="to"/>. See <see cref="Turned"/>.
     /// </summary>
-    public static ArtTransform Of(CellOrientation orientation, CanvasPoint from, CanvasPoint to,
+    public static ArtTransform Of(CellOrientation orientation, double tilt, CanvasPoint from, CanvasPoint to,
         double cellWidthToHeight)
     {
-        var turned = Turned(from, to, 90 * orientation.QuarterTurns, 1, cellWidthToHeight);
+        var turned = Turned(from, to, 90 * orientation.QuarterTurns + tilt, 1, cellWidthToHeight);
         if (!orientation.IsMirrored)
             return turned;
 

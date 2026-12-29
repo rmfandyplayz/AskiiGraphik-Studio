@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Written with Claude Code (Anthropic).
 
+using AskiiArt.Core.Tools;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -57,6 +58,7 @@ namespace AskiiArt.App.Canvas.Rendering;
 /// <param name="MidpointMarkerRadius">
 /// Half the side of the marker on each midpoint of a gradient (ADR 0085), a square standing on a corner.
 /// </param>
+/// <param name="KnobRadius">The radius of the knob that turns the Move tool's box (ADR 0097).</param>
 internal readonly record struct SelectionLook(
     SKColor HatchLine,
     SKColor HatchBackdrop,
@@ -89,7 +91,8 @@ internal readonly record struct SelectionLook(
     double FaintHandleOpacity = 0,
     double FadedPathOpacity = 0,
     double NodeMarkerRadius = 0,
-    double MidpointMarkerRadius = 0)
+    double MidpointMarkerRadius = 0,
+    double KnobRadius = 0)
 {
     /// <summary>The look with its lengths in device pixels, <paramref name="scaling"/> to a logical pixel.</summary>
     public SelectionLook ScaledBy(double scaling) => this with
@@ -99,8 +102,16 @@ internal readonly record struct SelectionLook(
         FinishMarkerRadius = FinishMarkerRadius * scaling,
         HandleEndRadius = HandleEndRadius * scaling,
         NodeMarkerRadius = NodeMarkerRadius * scaling,
-        MidpointMarkerRadius = MidpointMarkerRadius * scaling
+        MidpointMarkerRadius = MidpointMarkerRadius * scaling,
+        KnobRadius = KnobRadius * scaling
     };
+
+    /// <summary>
+    /// How far the pointer can be from any marker and still be on it, in cells of <paramref name="viewport"/>. The look's
+    /// lengths have to be in device pixels.
+    /// </summary>
+    public ToolMarkerReach ReachIn(CanvasViewport viewport) =>
+        new(FinishMarkerRadius / viewport.CellSize.Width, FinishMarkerRadius / viewport.CellSize.Height);
 
     /// <summary>
     /// The hatching tile's width and height, in whole pixels: along a row, a dark and a light stripe at 45° take √2
@@ -183,7 +194,8 @@ internal readonly record struct SelectionLook(
         Token(resources, "AppCanvasFaintHandleOpacity", theme),
         Token(resources, "AppCanvasFadedPathOpacity", theme),
         Token(resources, "AppCanvasNodeMarkerRadius", theme),
-        Token(resources, "AppCanvasMidpointMarkerRadius", theme));
+        Token(resources, "AppCanvasMidpointMarkerRadius", theme),
+        Token(resources, "AppCanvasKnobRadius", theme));
 
     private static SKColor Colour(IResourceNode resources, string key, ThemeVariant? theme)
     {

@@ -519,6 +519,31 @@ public sealed class SelectionOverlayRenderingTests : IDisposable
         Assert.Equal(SKColors.White, withoutALook.GetPixel((int)middle.X, (int)middle.Y));
     }
 
+    // The knob of the Move tool's box (ADR 0097): a disc at the end of a line that's three and a half times as long as
+    // the finishing marker's radius.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKnob_IsADiscOnALine_FilledInUnderThePointer(bool isUnderPointer)
+    {
+        var viewport = CreateViewport();
+        var look = _look with { KnobRadius = 6, FinishMarkerRadius = 8 };
+        var knob = new ToolKnob(new CanvasPoint(2, 2), new CanvasPoint(2, 3), isUnderPointer);
+
+        using var drawn = Paint(viewport, new CanvasOverlays(false, null, SelectionThickness: 2, ToolKnob: knob,
+            Look: look));
+        using var withoutALook = Paint(viewport, new CanvasOverlays(false, null, SelectionThickness: 2,
+            ToolKnob: knob));
+
+        var anchor = DevicePoint(viewport, knob.Anchor);
+        var (x, y) = ((int)anchor.X, (int)anchor.Y);
+        Assert.InRange(drawn.GetPixel(x, y - 14).Red, 0, 20);
+        Assert.Equal(isUnderPointer ? SKColors.Black : SKColors.Yellow, drawn.GetPixel(x + 1, y - 28));
+        Assert.InRange(drawn.GetPixel(x + 5, y - 28).Red, 0, 20);
+        Assert.Equal(SKColors.White, drawn.GetPixel(x + 11, y - 28));
+        Assert.Equal(SKColors.White, withoutALook.GetPixel(x, y - 14));
+    }
+
     // A curve's handle (ADR 0083): a line from its anchor to a square, strongly or faintly.
     [Fact]
     public void ACurvesHandle_IsALineToASquare_ShownStronglyOrFaintly()

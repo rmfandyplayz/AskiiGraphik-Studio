@@ -28,3 +28,5 @@ A flip or a turn is worked out from the cells as they were when the floating mov
 - After an edit, or a drag that follows a tool switch, a turn starts from what's on the canvas, so an already turned drawing is redrawn from its redrawn self. Free Transform should keep its original while it's open for the same reason.
 
 Updated 2026-12-27: scaling takes up the last move again too (ADR 0096), so not only flips and turns do. Free Transform became part of the Move tool, whose floating move keeps the original.
+
+Updated 2026-12-28: rotating by the Move tool's knob takes up the last move again as well (ADR 0097), and its box is as tilted as that move left it.

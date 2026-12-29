@@ -6,6 +6,7 @@ using AskiiArt.Core.Documents;
 using AskiiArt.Core.Selection;
 using AskiiArt.Core.Tools.Lines;
 using AskiiArt.Core.Transforms;
+using AskiiArt.Core.Transforms.Redrawing;
 
 namespace AskiiArt.Core.Tools.Moving;
 
@@ -17,6 +18,10 @@ namespace AskiiArt.Core.Tools.Moving;
 /// <c>^</c> points up. The rounded corners <c>.</c> and <c>'</c> belong above and below a line, so after a quarter turn
 /// each goes by where its line is. And ASCII has no high <c>_</c>, but the bottom of the cell above looks the same as
 /// the top of its own, so upside down a run of them goes up a row if there's room for all of it.
+/// </para>
+/// <para>
+/// Words can also stay upright and in one piece, about where their middle goes, rather than being read from the end
+/// (ADR 0097).
 /// </para>
 /// </summary>
 /// <param name="original">The cells as they were when the move began, or scaled since, row by row.</param>
@@ -36,23 +41,27 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
     /// The box that keeps its middle. It's usually the one round the cells' shape, which can stick out of it where a
     /// word in art that got smaller has kept its size.
     /// </param>
+    /// <param name="isTextUpright">Whether words stay upright and in one piece.</param>
     /// <param name="isFree">
     /// Whether a cell that isn't one of the moving ones is on the canvas and empty, so an underscore can go up into it.
     /// </param>
-    public FloatingCells Reorient(CellOrientation orientation, CellRect box, Func<CellPoint, bool> isFree)
+    public FloatingCells Reorient(CellOrientation orientation, CellRect box, bool isTextUpright,
+        Func<CellPoint, bool> isFree)
     {
         ArgumentNullException.ThrowIfNull(isFree);
         if (orientation == CellOrientation.Original)
             return original;
 
-        var newCorner = orientation.Place(box).Position;
+        var newBox = orientation.Place(box);
         var bounds = original.Shape.Bounds;
         var block = new Block(CellRect.Around(
             [Place(bounds.Position), Place(new CellPoint(bounds.Right - 1, bounds.Bottom - 1))]));
-        var isLetter = FindLetters(original.Cells);
-        for (var index = 0; index < original.Cells.Length; index++)
+        var texts = isTextUpright ? UprightTexts.TakeOutOf(original.Cells) : null;
+        var cells = texts?.Rest ?? original.Cells;
+        var isLetter = FindLetters(cells);
+        for (var index = 0; index < cells.Count; index++)
         {
-            var (point, cell) = original.Cells[index];
+            var (point, cell) = cells[index];
             if (cell.HasGlyph)
             {
                 var twin = twins.Find(cell.Glyph, orientation, characterSet, isLetter[index]);
@@ -69,23 +78,42 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
         if (orientation.IsUpsideDown && twins.Kinds.HasFlag(TwinKinds.Underscores) && !characterSet.Allows(_highLine))
             shape = LiftUnderscores(block, shape, isFree);
 
-        return new FloatingCells(block.ToCells(), shape);
+        var reoriented = new FloatingCells(block.ToCells(), shape);
+        if (texts is null)
+            return reoriented;
+
+        var turn = ArtTransform.Of(orientation, tilt: 0, FloatingPose.MiddleOf(box), FloatingPose.MiddleOf(newBox),
+            cellWidthToHeight: 1);
+        return WithTexts(reoriented, texts.PutInto(reoriented.Cells, turn));
 
         CellPoint Place(CellPoint point) =>
-            Offset(orientation.Place(new CellPoint(point.X - box.X, point.Y - box.Y), box.Width, box.Height), newCorner);
+            Offset(orientation.Place(new CellPoint(point.X - box.X, point.Y - box.Y), box.Width, box.Height),
+                newBox.Position);
     }
 
     private static CellPoint Offset(CellPoint point, CellPoint by) => new(point.X + by.X, point.Y + by.Y);
 
-    // Whether each cell's character is part of a run of letters and digits along its row that isn't only v's.
-    private static bool[] FindLetters(PlacedCell[] cells)
+    // The cells with words over them. The shape takes in words that stick out.
+    private static FloatingCells WithTexts(FloatingCells cells, IReadOnlyList<PlacedCell> texts)
     {
-        var isLetter = new bool[cells.Length];
+        var all = cells.Cells.ToDictionary(cell => cell.Point);
+        foreach (var cell in texts)
+            all[cell.Point] = cell;
+
+        List<CellPoint> outside = [.. texts.Select(cell => cell.Point).Where(point => !cells.Shape.Contains(point))];
+        return new FloatingCells([.. all.Values.OrderBy(cell => cell.Point.Y).ThenBy(cell => cell.Point.X)],
+            outside.Count == 0 ? cells.Shape : WithAdded(cells.Shape, outside));
+    }
+
+    // Whether each cell's character is part of a run of letters and digits along its row that isn't only v's.
+    private static bool[] FindLetters(IReadOnlyList<PlacedCell> cells)
+    {
+        var isLetter = new bool[cells.Count];
         var start = 0;
         var hasOthers = false;
-        for (var index = 0; index <= cells.Length; index++)
+        for (var index = 0; index <= cells.Count; index++)
         {
-            var isInWord = index < cells.Length && cells[index].Cell.HasGlyph &&
+            var isInWord = index < cells.Count && cells[index].Cell.HasGlyph &&
                            Rune.IsLetterOrDigit(cells[index].Cell.Glyph);
             var carriesOn = isInWord && index > start &&
                             cells[index].Point == Offset(cells[index - 1].Point, new CellPoint(1, 0));
@@ -207,10 +235,10 @@ internal sealed class CellReorienter(FloatingCells original, CharacterSet charac
         }
     }
 
-    // A rectangle grows by a whole row, so that it stays one. Any other shape takes in just the cells.
+    // A rectangle grows by whole rows and columns, so that it stays one. Any other shape takes in just the cells.
     private static SelectionMask WithAdded(SelectionMask shape, List<CellPoint> added)
     {
-        var box = CellRect.FromEdges(shape.Bounds.Left, shape.Bounds.Top - 1, shape.Bounds.Right, shape.Bounds.Bottom);
+        var box = shape.Bounds.Union(CellRect.Around(added));
         var builder = SelectionMaskBuilder.Within(shape.CanvasSize, box);
         if (shape.IsRectangle)
         {

@@ -171,7 +171,7 @@ public sealed class ArtRedrawerTests
         var transform = ArtTransform.Turned(new CanvasPoint(0.5, 0.5), new CanvasPoint(0.5, 0.5), 90, 1,
             RedrawnArt.CellWidthToHeight);
 
-        var turned = RedrawnArt.CreateRedrawer(CharacterSet.Ascii).Redraw(cells, transform);
+        var turned = RedrawnArt.CreateRedrawer(CharacterSet.Ascii).Redraw(cells, transform, isTextUpright: true);
 
         // Two cells across are as far as one down, and the lone | is a mark that lies down.
         Assert.Contains(new PlacedCell(new CellPoint(0, 0), TestCells.Glyph('#', red, blue)), turned);
@@ -187,5 +187,5 @@ public sealed class ArtRedrawerTests
     [Fact]
     public void WithNoCells_ThereAreNone() =>
         Assert.Empty(RedrawnArt.CreateRedrawer(CharacterSet.Ascii).Redraw([],
-            ArtTransform.Turned(default, default, 30, 2, RedrawnArt.CellWidthToHeight)));
+            ArtTransform.Turned(default, default, 30, 2, RedrawnArt.CellWidthToHeight), isTextUpright: true));
 }

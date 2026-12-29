@@ -166,6 +166,16 @@ internal sealed class TextFinder(Dictionary<CellPoint, Rune> glyphs)
 /// <param name="Glyphs">Its characters, by the cells they were in.</param>
 internal sealed record ArtText(IReadOnlyDictionary<CellPoint, Rune> Glyphs)
 {
+    /// <summary>The middle of the box round it.</summary>
+    public CanvasPoint Middle
+    {
+        get
+        {
+            var box = CellRect.Around(Glyphs.Keys);
+            return new CanvasPoint(box.X + box.Width / 2.0, box.Y + box.Height / 2.0);
+        }
+    }
+
     /// <summary>
     /// The text's cells with each repeated to make it <paramref name="across"/> times as wide and
     /// <paramref name="down"/> times as tall, from the same top left, each with the cell it repeats. It's never made

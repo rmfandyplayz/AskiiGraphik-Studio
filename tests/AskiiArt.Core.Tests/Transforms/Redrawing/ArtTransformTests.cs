@@ -20,7 +20,7 @@ public sealed class ArtTransformTests
     {
         var orientation = new CellOrientation(isMirrored, quarterTurns);
         var (width, height) = orientation.SwapsSides ? (2, 5) : (5, 2);
-        var transform = ArtTransform.Of(orientation, new CanvasPoint(2.5, 1),
+        var transform = ArtTransform.Of(orientation, 0, new CanvasPoint(2.5, 1),
             new CanvasPoint(width / 2.0, height / 2.0), cellWidthToHeight: 1);
 
         for (var y = 0; y < 2; y++)

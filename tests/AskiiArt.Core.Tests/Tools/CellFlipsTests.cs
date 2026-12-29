@@ -353,7 +353,7 @@ public sealed class CellFlipsTests
         History.Execute(new SetLayerPropertiesCommand(Layer.Id, Layer.Properties with { IsLocked = true }));
 
         Assert.False(CellFlips.CanApply(_session));
-        Assert.False(CellFlips.Apply(_session, _tool, Reorientation.FlipHorizontally, 0.5, () => TestTools.NoInk));
+        Assert.False(CellFlips.Apply(TestTools.Context(_session, 0.5), _tool, Reorientation.FlipHorizontally));
         Assert.Equal(["ab"], Read());
     }
 
@@ -544,7 +544,8 @@ public sealed class CellFlipsTests
 
     private void Select(params string[] rows) => TestTools.Select(_session, rows);
 
-    private void Apply(Reorientation change) => CellFlips.Apply(_session, _tool, change, 0.5, () => TestTools.NoInk);
+    private void Apply(Reorientation change) =>
+        CellFlips.Apply(TestTools.Context(_session, 0.5), _tool, change);
 
     private string[] Read() => TestCells.Read(Layer);
 

@@ -62,8 +62,10 @@ internal sealed class BoxScaling(CellRect box, double width, double height, ArtT
         bool Holds(int x, int y) => all.Contains(new CellPoint(x, y));
     }
 
-    /// <summary>Where the points noted so far go, and everything between them.</summary>
-    public ArtTransform ToTransform()
+    /// <summary>
+    /// Where the points noted so far go, and everything between them, before the turn. It only scales and moves.
+    /// </summary>
+    public ArtTransform ToScaling()
     {
         // How much of the box, before the turn, one of the new cells takes up along its width and its height.
         var cellAcross = 1 / Math.Max(Math.Abs(turn.XToX), Math.Abs(turn.XToY));
@@ -72,7 +74,7 @@ internal sealed class BoxScaling(CellRect box, double width, double height, ArtT
         var newTop = box.Y + (box.Height - height) / 2;
         var (xToX, moveX) = Scale(box.X, box.Width, newLeft, width, _left, _right, cellAcross);
         var (yToY, moveY) = Scale(box.Y, box.Height, newTop, height, _top, _bottom, cellDown);
-        return turn.After(new ArtTransform(xToX, 0, 0, yToY, moveX, moveY));
+        return new ArtTransform(xToX, 0, 0, yToY, moveX, moveY);
     }
 
     // Takes what's between the two margins to what's between them in the new box, where they're as many cells wide.

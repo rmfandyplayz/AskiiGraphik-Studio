@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Written with Claude Code (Anthropic). -->
-<!-- Placeholder status bar: the zoom, canvas size, character set, font and hovered cell, and at the right the Debug
-     frame-rate readout when it's on. -->
+<!-- Placeholder status bar: the zoom, canvas size, character set, font, hovered cell and, while something is
+     rotated, its angle, and at the right the Debug frame-rate readout when it's on. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:canvas="using:AskiiArt.App.Canvas"
@@ -19,6 +19,7 @@
       <TextBlock Text="{Binding CharacterSetText}" />
       <TextBlock Text="{Binding FontText}" />
       <TextBlock Text="{Binding HoveredCellText}" />
+      <TextBlock Text="{Binding TurnText}" IsVisible="{Binding IsTurning}" />
     </StackPanel>
   </DockPanel>
 </UserControl>

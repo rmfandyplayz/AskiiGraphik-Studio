@@ -112,6 +112,10 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
         AvaloniaProperty.RegisterDirect<CanvasControl, CellPoint?>(nameof(HoveredCell),
             control => control.HoveredCell, (control, value) => control.HoveredCell = value);
 
+    public static readonly DirectProperty<CanvasControl, double?> TurnDegreesProperty =
+        AvaloniaProperty.RegisterDirect<CanvasControl, double?>(nameof(TurnDegrees),
+            control => control.TurnDegrees, (control, value) => control.TurnDegrees = value);
+
     public static readonly DirectProperty<CanvasControl, CanvasPoint?> PointerCanvasPositionProperty =
         AvaloniaProperty.RegisterDirect<CanvasControl, CanvasPoint?>(nameof(PointerCanvasPosition),
             control => control.PointerCanvasPosition, (control, value) => control.PointerCanvasPosition = value);
@@ -376,6 +380,13 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
         set => SetAndRaise(HoveredCellProperty, ref field, value);
     }
 
+    /// <summary>How far the tool has turned what it's turning, in degrees clockwise, or null while it isn't.</summary>
+    public double? TurnDegrees
+    {
+        get;
+        set => SetAndRaise(TurnDegreesProperty, ref field, value);
+    }
+
     /// <summary>
     /// Where the pointer is over the control, in cells from the canvas's top-left corner, or null when it's elsewhere: in
     /// a menu, over a window or part window, or outside the app. Paste centres on it (ADR 0067).
@@ -456,7 +467,8 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
         var overlays = new CanvasOverlays(IsGridVisible, HoveredCell, overlay?.Caret, caretThickness,
             BrushOutlineOf(overlay), display, ToDeviceLength(SelectionThickness),
             ToDeviceLength(SelectionDashLength), _paintedMotion, overlay?.Path, overlay?.IsPathFaded ?? false,
-            overlay?.ShowsPathClosing ?? false, overlay?.Markers, overlay?.Handles, Look.ScaledBy(_renderScaling));
+            overlay?.ShowsPathClosing ?? false, overlay?.Markers, overlay?.Handles, overlay?.Knob,
+            Look.ScaledBy(_renderScaling));
         var buildStarted = Stopwatch.GetTimestamp();
         var (drawnViewport, transform) = DrawnView(_viewport);
         var scene = _sceneBuilder.Build(Composite, atlas, drawnViewport, GetColors(), overlays, transform);
@@ -1019,11 +1031,13 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
 
         UpdateCursor();
         UpdateHoveredCell();
+        TurnDegrees = newTool?.Overlay.TurnDegrees;
         InvalidateVisual();
     }
 
     private void OnToolOverlayChanged(object? sender, EventArgs e)
     {
+        TurnDegrees = Tool?.Overlay.TurnDegrees;
         ScrollCaretIntoView();
         UpdateHoveredCell();
 
@@ -1078,14 +1092,8 @@ internal sealed partial class CanvasControl : Control, ICustomHitTest
     }
 
     // A tool's marker keeps its size on screen, so how many cells it reaches across and down depends on the zoom.
-    private ToolMarkerReach MarkerReach()
-    {
-        if (_viewport is null)
-            return default;
-
-        var radius = Look.FinishMarkerRadius * _renderScaling;
-        return new ToolMarkerReach(radius / _viewport.CellSize.Width, radius / _viewport.CellSize.Height);
-    }
+    private ToolMarkerReach MarkerReach() =>
+        _viewport is null ? default : Look.ScaledBy(_renderScaling).ReachIn(_viewport);
 
     // The modifier a key is, for the ones tools follow during a gesture, or null for any other key. A key's own
     // event may or may not count it among the modifiers held, depending on the platform, so it's added or taken away.

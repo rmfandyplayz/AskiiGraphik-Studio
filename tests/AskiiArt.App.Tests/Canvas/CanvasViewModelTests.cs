@@ -136,6 +136,25 @@ public sealed class CanvasViewModelTests : IDisposable
     }
 
     [Fact]
+    public void TurnText_ShowsTheAngle_OnlyWhileSomethingTurns()
+    {
+        var changed = new List<string?>();
+        ViewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.False(ViewModel.IsTurning);
+        Assert.Equal(string.Empty, ViewModel.TurnText);
+
+        ViewModel.TurnDegrees = -45;
+
+        Assert.True(ViewModel.IsTurning);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.StatusTurnFormat, -45), ViewModel.TurnText);
+        Assert.Contains(nameof(CanvasViewModel.IsTurning), changed);
+        Assert.Contains(nameof(CanvasViewModel.TurnText), changed);
+
+        ViewModel.TurnDegrees = null;
+        Assert.False(ViewModel.IsTurning);
+    }
+
+    [Fact]
     public void HoveredCellText_IsEmptyWhenNoCellIsHovered()
     {
         ViewModel.HoveredCell = null;

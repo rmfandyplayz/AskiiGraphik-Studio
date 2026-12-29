@@ -128,6 +128,10 @@
     <value>Cell {0}, {1}</value>
     <comment>The cell under the pointer. {0} is the column and {1} the row, both counted from 0.</comment>
   </data>
+  <data name="StatusTurnFormat" xml:space="preserve">
+    <value>Angle {0}°</value>
+    <comment>Shown while something is rotated. {0} is how far it's turned from upright, clockwise, from -179 to 180.</comment>
+  </data>
   <data name="StatusCharacterSetUnicode" xml:space="preserve">
     <value>Unicode</value>
     <comment>Status bar: the document can hold any character.</comment>
@@ -861,6 +865,10 @@
     <value>Scale</value>
     <comment>History: scaling the selected cells, or the whole layer, by a handle of the Move tool's box.</comment>
   </data>
+  <data name="UndoStepRotate" xml:space="preserve">
+    <value>Rotate</value>
+    <comment>History: turning the selected cells, or the whole layer, by the round knob of the Move tool's box.</comment>
+  </data>
   <data name="UndoStepRotateRightPerceptually" xml:space="preserve">
     <value>Rotate Right Perceptually</value>
     <comment>History: turning the selected cells, or the whole layer, by 90° clockwise, keeping its look.</comment>
@@ -922,6 +930,18 @@
   <data name="ToolOptionScaledTextRepeat" xml:space="preserve">
     <value>Repeat Characters</value>
     <comment>Tool Options toolbar: words grow with the art by repeating each character, so hi becomes hhii on two rows.</comment>
+  </data>
+  <data name="ToolOptionRotatedText" xml:space="preserve">
+    <value>Rotated Text</value>
+    <comment>Tool Options toolbar: what happens to words in art that's rotated perceptually, or by the Move tool's knob.</comment>
+  </data>
+  <data name="ToolOptionRotatedTextUpright" xml:space="preserve">
+    <value>Keep Upright</value>
+    <comment>Tool Options toolbar: words stay readable from left to right and in one piece.</comment>
+  </data>
+  <data name="ToolOptionRotatedTextFollow" xml:space="preserve">
+    <value>Follow Angle</value>
+    <comment>Tool Options toolbar: the letters stay upright but run along the angle, so downwards after a quarter turn.</comment>
   </data>
   <data name="UndoStepCut" xml:space="preserve">
     <value>Cut</value>

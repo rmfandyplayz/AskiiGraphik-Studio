@@ -3,9 +3,11 @@
 
 using System.Text;
 using AskiiArt.App.Canvas;
+using AskiiArt.App.Canvas.Rendering;
 using AskiiArt.App.Tests.Fakes;
 using AskiiArt.Core.Commands;
 using AskiiArt.Core.Documents;
+using AskiiArt.Core.Tools;
 using AskiiArt.Core.Tools.Moving;
 using Avalonia;
 using Avalonia.Controls;
@@ -16,7 +18,7 @@ using Avalonia.Threading;
 
 namespace AskiiArt.App.Tests.Canvas;
 
-/// <summary>The Move tool's handles through the real canvas view (ADR 0096).</summary>
+/// <summary>The Move tool's handles and knob through the real canvas view (ADRs 0096, 0097).</summary>
 public sealed class MoveCanvasTests : IDisposable
 {
     private static readonly CanvasPoint _corner = new(20, 10);
@@ -100,6 +102,52 @@ public sealed class MoveCanvasTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void DraggingTheKnob_TurnsTheArt_AndReportsTheAngleMeanwhile()
+    {
+        var knob = Knob;
+        Assert.True(knob.Y < 0);
+        Press(knob);
+        Assert.True(_canvas.ViewModel.IsTurning);
+
+        // Straight to the right of the middle, so a quarter turn whatever the font.
+        MoveTo(new CanvasPoint(18, 5));
+        Assert.Equal(90, _canvas.ViewModel.TurnDegrees);
+
+        Release(new CanvasPoint(18, 5));
+        Assert.False(_canvas.ViewModel.IsTurning);
+        Assert.Equal(UndoStepNames.Rotate, History.GetStepNameKey(1));
+        Assert.Equal(1, StepCount);
+        Assert.True(Knob.X > 10);
+    }
+
+    // The line is as long on screen whatever the zoom, so it's half as long in cells at twice the size.
+    [AvaloniaFact]
+    public void TheKnob_IsAsFarFromTheBoxOnScreen_AtAnyZoom()
+    {
+        var before = KnobDistance();
+
+        _canvas.ViewModel.ZoomFactor = 0.5;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(before, KnobDistance(), 0.5);
+    }
+
+    [AvaloniaFact]
+    public void CommandAndOption_TurnBy45DegreesInSquareCells()
+    {
+        var usesCmd = Application.Current!.PlatformSettings!.HotkeyConfiguration.CommandModifiers
+            .HasFlag(KeyModifiers.Meta);
+        var modifiers = RawInputModifiers.Alt | (usesCmd ? RawInputModifiers.Meta : RawInputModifiers.Control);
+        Press(Knob);
+
+        MoveTo(new CanvasPoint(14, 1.5), modifiers);
+
+        Assert.Equal(45, _canvas.ViewModel.TurnDegrees);
+        var corners = _canvas.ViewModel.ActiveTool.Overlay.Path!;
+        Assert.Equal(corners[1].X - corners[0].X, corners[1].Y - corners[0].Y, 0.001);
+    }
+
+    [AvaloniaFact]
     public void TheNumberKeysOfToolsToCome_DoNothing()
     {
         _window.KeyPress(Key.D2, RawInputModifiers.None, PhysicalKey.Digit2, "2");
@@ -109,6 +157,20 @@ public sealed class MoveCanvasTests : IDisposable
         Assert.IsType<MoveTool>(_canvas.ViewModel.ActiveTool);
         Assert.Equal(0, StepCount);
     }
+
+    private CanvasPoint Knob => _canvas.ViewModel.ActiveTool.Overlay.Knob!.Value.PlaceFor(Reach);
+
+    private ToolMarkerReach Reach
+    {
+        get
+        {
+            var look = SelectionLook.FromResources(Application.Current!, _control.ActualThemeVariant);
+            return look.ReachIn(_control.Viewport!);
+        }
+    }
+
+    private double KnobDistance() =>
+        PlaceOf(_canvas.ViewModel.ActiveTool.Overlay.Knob!.Value.Anchor).Y - PlaceOf(Knob).Y;
 
     private void FillTheCanvas()
     {
@@ -126,7 +188,12 @@ public sealed class MoveCanvasTests : IDisposable
     {
         Press(from, modifiers);
         MoveTo(to, modifiers);
-        _window.MouseUp(PlaceOf(to), MouseButton.Left, modifiers);
+        Release(to, modifiers);
+    }
+
+    private void Release(CanvasPoint point, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        _window.MouseUp(PlaceOf(point), MouseButton.Left, modifiers);
         Dispatcher.UIThread.RunJobs();
     }
 

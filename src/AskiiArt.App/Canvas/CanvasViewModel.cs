@@ -170,6 +170,26 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// How far the tool has turned what it's turning, in degrees clockwise from more than -180 to 180, or null while it
+    /// isn't turning anything, reported by the canvas control.
+    /// </summary>
+    public double? TurnDegrees
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value))
+                return;
+
+            OnPropertyChanged(nameof(TurnText));
+            OnPropertyChanged(nameof(IsTurning));
+        }
+    }
+
+    /// <summary>True while the status bar shows <see cref="TurnText"/>.</summary>
+    public bool IsTurning => TurnDegrees is not null;
+
+    /// <summary>
     /// Where the pointer is over the canvas view, in cells, or null when it's elsewhere, reported by the canvas control.
     /// Paste centres on it (ADR 0067). Nothing watches it, so it raises no change.
     /// </summary>
@@ -206,6 +226,10 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
             return string.Format(CultureInfo.CurrentCulture, Strings.StatusCellFormat, cell.X, cell.Y);
         }
     }
+
+    public string TurnText => TurnDegrees is { } degrees
+        ? string.Format(CultureInfo.CurrentCulture, Strings.StatusTurnFormat, Math.Round(degrees))
+        : string.Empty;
 
     public string CanvasSizeText => string.Format(CultureInfo.CurrentCulture, Strings.StatusCanvasSizeFormat,
         Composite.Size.Width, Composite.Size.Height);
@@ -381,7 +405,7 @@ internal sealed class CanvasViewModel : ObservableObject, IDisposable
     /// Returns false, changing nothing, when <see cref="CanReorientCells"/> is false.
     /// </summary>
     public bool TryReorientCells(Reorientation change) =>
-        CellFlips.Apply(Session, ActiveTool, change, CellWidthToHeight, () => _densities.GetMeter(Font));
+        CellFlips.Apply(CreateToolContext(Session), ActiveTool, change);
 
     /// <summary>
     /// Uses a number key typed on the canvas (ADR 0049): 1 chooses the first tool of the chosen tool's group, 2 the

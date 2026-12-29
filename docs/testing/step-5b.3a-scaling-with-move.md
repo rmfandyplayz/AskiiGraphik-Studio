@@ -5,7 +5,7 @@
 
 **Build:** the newest commit
 **Test on:** macOS. The test marked "Also on Windows: Later" is worth a look there after 2027-01-10 (Linux is covered by CI only)
-**Time needed:** about 15 min, or 3 min for what's left (see T8)
+**Time needed:** about 15 min. Everything passed on macOS on 2026-12-28
 
 ## What changed
 
@@ -144,9 +144,3 @@ This checks the three fixes, which count for rotations too.
 | 2 | Undo, and press **Shift+R** | The same: the word's background stays behind the word |
 | 3 | Type `-`, `--` and `---` a few cells apart. Select each on its own and press **Shift+R** | Each is still there, as an upright line |
 | 4 | Make a dab with the Brush, and type a word right above it so that only its last letter or two touch the dab. Select both, scale them smaller and larger, then press **Shift+R** | The word is whole each time |
-
-### T8: Tests to revisit
-
-| Step | Test | Where | Why |
-|---|---|---|---|
-| 5b.3a, this doc | T2 rows 3 and 7 to 9 | macOS | Row 3 failed: text stuck out of a narrow box. Fixed since. Everything else here passed, and so did [step 5b.2b](step-5b.2b-turned-shading-and-any-tool.md) |

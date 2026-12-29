@@ -625,6 +625,26 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Rotate, Scale, Skew, Distort and Perspective are disabled buttons on the Transform sub-toolbar. They aren't in the Tools menu, and keys 2 to 6 do nothing | `Core/Tools/BuiltInToolGroups.cs`, `Canvas/ToolActions.cs` | 5b.3a |
 | Art scaled past the canvas's edges is lost once the move ends, as with moves | `Core/Tools/Moving/FloatingMove.cs` | 5b.3a |
 
+### Rotating with the Move tool (step 5b.3b, ADR 0097)
+
+The owner set the knob's place, the keys, the tilted box, the two ways for text and the angle in the status bar.
+
+| Choice | Where | Step |
+|---|---|---|
+| The knob is a small white disc with a black outline, on a short line, filled in under the pointer. It's as far from the box on screen at any zoom | `Canvas/Rendering/CanvasScenePainter.cs`, `Theme/Tokens.axaml` (`AppCanvasKnobRadius`), `Core/Tools/ToolInput.cs` (`ToolKnob`) | 5b.3b |
+| The knob is on the art's own top side, so it's at the right after a turn to the right, and at the bottom after a flip upside down | `Core/Tools/Moving/TurnKnob.cs` | 5b.3b |
+| The pointer over the knob is a hand, since no platform has one for rotating | `Canvas/ToolCursors.cs` | 5b.3b |
+| The art turns about the box's middle, a whole degree at a time. Steps count from upright, not from where the drag began, and Cmd wins over Shift | `Core/Tools/Moving/TurnDrag.cs` | 5b.3b |
+| Mathematically means as if cells were square, so 45° is one row for each column and the box looks slanted | `Core/Tools/Moving/BoxTurn.cs` | 5b.3b |
+| Option on the knob makes the turn mathematical. With Shift or Cmd the angle stays the same, so the knob can be a little off the pointer. On its own, the knob stays under the pointer and the angle changes. It copies only on a drag of the art itself | `Core/Tools/Moving/MoveTool.cs` | 5b.3b |
+| A tilted box shows as a faint line, and the selection's outline goes round it in steps of whole cells | `MoveTool.cs` (`Overlay`) | 5b.3b |
+| The box is still tilted after using another tool and coming back, until something else changes the art or the selection | `Core/Tools/Moving/CellMover.cs` | 5b.3b |
+| The status bar shows "Angle 30°" during the drag, clockwise from upright, from -179 to 180 | `Shell/StatusBarView.axaml`, `Strings.resx` (`StatusTurnFormat`) | 5b.3b |
+| The option is a dropdown called Rotated Text, with Keep Upright (the default) and Follow Angle. It counts from the knob's next drag, and for Rotate 90° Perceptually with any tool in use, though only the Move tool shows it | `Core/Tools/Moving/MoveOptions.cs`, `Strings.resx` | 5b.3b |
+| Text that follows the angle has one letter per column, or one per row where it's steep. It gets longer that way and can run over a box's sides | `Core/Transforms/Redrawing/SlantedText.cs` | 5b.3b |
+| Words written downwards aren't recognised as text, so rotating them, or steep text from an earlier move, can double letters | `Core/Transforms/Redrawing/TextFinder.cs` | 5b.3b |
+| The step is called Rotate | `Strings.resx` (`UndoStepRotate`) | 5b.3b |
+
 ## Ideas to revisit
 
 The owner's ideas, parked until the stage they belong to.

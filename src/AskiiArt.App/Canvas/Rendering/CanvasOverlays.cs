@@ -28,6 +28,7 @@ namespace AskiiArt.App.Canvas.Rendering;
 /// <param name="ShowsToolPathClosing">True to show faintly how the tool's line would close.</param>
 /// <param name="ToolMarkers">The tool's markers, such as the Polygonal Lasso's corners, or null for none.</param>
 /// <param name="ToolHandles">The handles of a curve being drawn, or null for none.</param>
+/// <param name="ToolKnob">The knob that turns a box, or null for none.</param>
 /// <param name="Look">How the hatching, the mode colours and the markers look, in device pixels.</param>
 internal readonly record struct CanvasOverlays(
     bool IsGridVisible,
@@ -44,6 +45,7 @@ internal readonly record struct CanvasOverlays(
     bool ShowsToolPathClosing = false,
     IReadOnlyList<ToolMarker>? ToolMarkers = null,
     IReadOnlyList<ToolHandle>? ToolHandles = null,
+    ToolKnob? ToolKnob = null,
     SelectionLook Look = default);
 
 /// <summary>

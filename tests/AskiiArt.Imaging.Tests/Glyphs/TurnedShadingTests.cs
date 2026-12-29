@@ -40,10 +40,10 @@ public sealed class TurnedShadingTests
                 .Select(entry => new PlacedCell(new CellPoint(entry.x, entry.y), Cell.FromGlyph(new Rune(entry.glyph))))
         ];
         var middle = new CanvasPoint(5.5, 3);
-        var transform = ArtTransform.Of(new CellOrientation(false, 1), middle, middle, cellWidthToHeight);
+        var transform = ArtTransform.Of(new CellOrientation(false, 1), 0, middle, middle, cellWidthToHeight);
 
         var turned = new ArtRedrawer(cellWidthToHeight, meter, CharacterSet.Ascii, GlyphTwins.All)
-            .Redraw(cells, transform);
+            .Redraw(cells, transform, isTextUpright: true);
 
         var (oldAcross, oldDown) = SpreadOf(cells, meter, cellWidthToHeight);
         var (across, down) = SpreadOf(turned, meter, cellWidthToHeight);

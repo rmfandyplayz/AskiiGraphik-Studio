@@ -83,6 +83,9 @@ internal sealed class CanvasScene : IDisposable
     /// <summary>The handles of a curve being drawn, drawn under the markers.</summary>
     public IReadOnlyList<SceneHandle> ToolHandles { get; init; } = [];
 
+    /// <summary>The knob that turns a box, or null.</summary>
+    public SceneKnob? ToolKnob { get; init; }
+
     /// <summary>How the hatching, the closing line and the markers look, in device pixels.</summary>
     public SelectionLook Look { get; init; }
 

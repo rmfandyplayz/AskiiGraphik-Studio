@@ -37,5 +37,8 @@ public enum ToolCursor
     BottomLeftCorner,
 
     /// <summary>Resizes something by its bottom-right corner.</summary>
-    BottomRightCorner
+    BottomRightCorner,
+
+    /// <summary>Turns something about its middle.</summary>
+    Rotate
 }

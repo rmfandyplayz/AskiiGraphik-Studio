@@ -30,6 +30,9 @@ internal sealed class ToolCursors(IResourceHost theme, PlatformTraits platform)
         ToolCursor.TopRightCorner => _resizing.For(ResizeEdge.TopRightCorner),
         ToolCursor.BottomLeftCorner => _resizing.For(ResizeEdge.BottomLeftCorner),
         ToolCursor.BottomRightCorner => _resizing.For(ResizeEdge.BottomRightCorner),
+
+        // No platform has one that turns, so a hand stands in for it (docs/TEMPORARY-UI.md).
+        ToolCursor.Rotate => Standard(cursor, StandardCursorType.Hand),
         _ => throw new ArgumentOutOfRangeException(nameof(cursor), cursor, "It has no cursor.")
     };
 

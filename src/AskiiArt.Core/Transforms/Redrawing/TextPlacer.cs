@@ -7,6 +7,17 @@ using AskiiArt.Core.Documents;
 namespace AskiiArt.Core.Transforms.Redrawing;
 
 /// <summary>
+/// The corner a text reads from, which is the part of it that's kept when it has no room: the top left, unless it follows
+/// art that's flipped or on its side.
+/// </summary>
+internal readonly record struct TextStart(bool IsAtRight, bool IsAtBottom)
+{
+    /// <summary>The one of a text that runs along with art that <paramref name="transform"/> takes along the cells.</summary>
+    public static TextStart Along(ArtTransform transform) =>
+        new(transform.XToX + transform.YToX < 0, transform.XToY + transform.YToY < 0);
+}
+
+/// <summary>
 /// Puts the texts of redrawn art, one after another, where their middles go. A text steps aside for lines and for other
 /// texts, such as inside the wall of a box that got narrower.
 /// </summary>
@@ -35,7 +46,7 @@ internal sealed class TextPlacer(IReadOnlyDictionary<CellPoint, Rune> lines)
     /// </summary>
     /// <returns>What's left of the text, as cells of <paramref name="text"/>, and how far to move them.</returns>
     public (IReadOnlyCollection<CellPoint> Text, CellPoint Moved) Fit(IReadOnlyCollection<CellPoint> text,
-        CanvasPoint middle, CellRect box, TextRoom room)
+        CanvasPoint middle, CellRect box, TextRoom room, TextStart start)
     {
         var size = CellRect.Around(text);
         var down = Gap.Between(box.Top, box.Bottom, room.Top, room.Bottom);
@@ -44,9 +55,9 @@ internal sealed class TextPlacer(IReadOnlyDictionary<CellPoint, Rune> lines)
         var (left, width) = across.Fit(LeftOf(size.Width, middle), size.Width);
         if (width == size.Width)
         {
-            CellPoint[] rows = [.. text.Where(cell => cell.Y < size.Y + height)];
+            var (rows, toPlace) = Cut(text, size, new CellRect(left, top, width, height), start);
             var within = new CellRect(across.Start, top, across.Length, height);
-            if (FindClear(rows, new CellPoint(left - size.X, top - size.Y), within) is { } clear)
+            if (FindClear(rows, toPlace, within) is { } clear)
             {
                 Take(rows, clear);
                 return (rows, clear);
@@ -60,8 +71,7 @@ internal sealed class TextPlacer(IReadOnlyDictionary<CellPoint, Rune> lines)
         across = AcrossAt(top, height).Around(middle.X,
             x => Enumerable.Range(top, height).Any(y => _texts.Contains(new CellPoint(x, y))));
         (left, width) = across.Fit(LeftOf(size.Width, middle), size.Width);
-        CellPoint[] kept = [.. text.Where(cell => cell.X < size.X + width && cell.Y < size.Y + height)];
-        var moved = new CellPoint(left - size.X, top - size.Y);
+        var (kept, moved) = Cut(text, size, new CellRect(left, top, width, height), start);
         Take(kept, moved);
         return (kept, moved);
 
@@ -70,6 +80,17 @@ internal sealed class TextPlacer(IReadOnlyDictionary<CellPoint, Rune> lines)
             var rows = Enumerable.Range(firstRow, count).ToList();
             return Gap.Between(box.Left, box.Right, FindWall(room.Left, rows), FindWall(room.Right, rows));
         }
+    }
+
+    // The part of a text in some box that there's room for, from where it reads, and how far to move it there.
+    private static (CellPoint[] Kept, CellPoint Moved) Cut(IReadOnlyCollection<CellPoint> text, CellRect box,
+        CellRect room, TextStart start)
+    {
+        var kept = new CellRect(
+            start.IsAtRight ? box.Right - room.Width : box.Left,
+            start.IsAtBottom ? box.Bottom - room.Height : box.Top,
+            room.Width, room.Height);
+        return ([.. text.Where(kept.Contains)], new CellPoint(room.X - kept.X, room.Y - kept.Y));
     }
 
     private void Take(IReadOnlyCollection<CellPoint> text, CellPoint moved) =>

@@ -4,8 +4,8 @@
 using AskiiArt.Core.Clipboard;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
-using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Selection;
+using AskiiArt.Core.Tools.Options;
 using AskiiArt.Core.Transforms;
 using AskiiArt.Core.Transforms.Redrawing;
 
@@ -17,7 +17,8 @@ namespace AskiiArt.Core.Tools.Moving;
 /// selection tools alike (ADR 0073): one cell per arrow and ten with Shift, a run of presses making one step and each
 /// Shift and arrow its own. The selection can go as far as it still touches the zone around the canvas (ADR 0072).
 /// Flips and turns carry it on too, each a step (ADRs 0092, 0093), and so do the Move tool's drags of a handle, which
-/// scale the cells (ADR 0096). These take up again the last move that ended when nothing has changed since (ADR 0095).
+/// scale the cells (ADR 0096) or turn them to any angle (ADR 0097). These take up again the last move that ended when
+/// nothing has changed since (ADR 0095).
 /// An undo or redo of the move's own steps carries it on from where they put its cells; any other change, or another
 /// active layer, ends it where its cells are.
 /// </summary>
@@ -27,16 +28,16 @@ internal sealed class CellMover
     private const int FarStep = 10;
 
     private readonly EditingSession _session;
-    private readonly Func<double> _cellWidthToHeight;
-    private readonly Func<IGlyphDensityProvider> _glyphs;
+    private readonly ToolContext _context;
+    private readonly ToolOptionValues _options;
     private readonly NudgeRun _nudges;
 
-    public CellMover(EditingSession session, Func<double> cellWidthToHeight, Func<IGlyphDensityProvider> glyphs)
+    public CellMover(ToolContext context)
     {
-        _session = session;
-        _cellWidthToHeight = cellWidthToHeight;
-        _glyphs = glyphs;
-        _nudges = new NudgeRun(session.Clock);
+        _context = context;
+        _session = context.Session;
+        _options = context.Settings.For(MoveOptions.Group);
+        _nudges = new NudgeRun(_session.Clock);
         _session.History.StateChanged += OnHistoryChanged;
         _session.ActiveLayerChanged += OnActiveLayerChanged;
     }
@@ -54,10 +55,11 @@ internal sealed class CellMover
     public bool IsMoving => Move is { HasStep: true };
 
     /// <summary>
-    /// The box that a scaling gesture would start from: the one the move's cells are in, or, when none is under way, the
-    /// last one's when it would be taken up again, and otherwise the box round what a new move would take.
+    /// The box that a gesture which scales or turns would start from: the one the move's cells are in, or, when none is
+    /// under way, the last one's when it would be taken up again, and otherwise the box round what a new move would take.
     /// </summary>
-    public CellRect Box => Move?.Box ?? FindLastMove()?.FindBox() ?? FloatingMove.ShapeToMove(_session).Bounds;
+    public MoveBox Box => Move?.Box ?? FindLastMove()?.FindBox() ??
+        MoveBox.Upright(FloatingMove.ShapeToMove(_session).Bounds);
 
     /// <summary>True for the keys that nudge the cells: the arrows, and the arrows with Shift.</summary>
     public static bool IsArrow(ToolKey key) => NudgeOf(key) is not null;
@@ -72,7 +74,7 @@ internal sealed class CellMover
         if (copies || Move is null)
         {
             End();
-            Move = new FloatingMove(_session, copies, _cellWidthToHeight());
+            Move = new FloatingMove(_session, copies, _context.CellWidthToHeight());
         }
 
         Move.BeginGesture();
@@ -80,10 +82,10 @@ internal sealed class CellMover
     }
 
     /// <summary>
-    /// Starts a gesture that scales the cells with <see cref="ScaleTo"/>. If no move is under way, it takes up the last
-    /// one again, as <see cref="Reorient"/> does, or starts one.
+    /// Starts a gesture that scales the cells with <see cref="ScaleTo"/> or turns them with <see cref="TurnTo"/>. If no
+    /// move is under way, it takes up the last one again, as <see cref="Reorient"/> does, or starts one.
     /// </summary>
-    public FloatingMove BeginScaling()
+    public FloatingMove BeginTransform()
     {
         _nudges.Stop();
         Move ??= TakeUpLastMove() ?? StartMove();
@@ -92,9 +94,12 @@ internal sealed class CellMover
     }
 
     /// <summary>During a gesture, shows the cells scaled to <paramref name="box"/>.</summary>
-    /// <param name="box">The box the cells get.</param>
-    /// <param name="repeatsText">Whether text in larger art grows with it by repeating its characters.</param>
-    public void ScaleTo(ScaledBox box, bool repeatsText) => Move?.ScaleTo(box, repeatsText, CreateRedrawer);
+    public void ScaleTo(ScaledBox box) => Move?.ScaleTo(box, MoveOptions.RepeatText(_options), CreateRedrawer);
+
+    /// <summary>
+    /// During a gesture, shows the cells turned to <paramref name="turn"/>, or as it found them with null.
+    /// </summary>
+    public void TurnTo(BoxTurn? turn) => Move?.TurnTo(turn, MoveOptions.KeepTextUpright(_options), CreateRedrawer);
 
     /// <summary>
     /// Nudges the cells as <paramref name="key"/> says, starting a move if none is under way.
@@ -135,7 +140,7 @@ internal sealed class CellMover
 
         _nudges.Stop();
         Move ??= TakeUpLastMove() ?? StartMove();
-        Move.Reorient(change, CreateRedrawer);
+        Move.Reorient(change, MoveOptions.KeepTextUpright(_options), CreateRedrawer);
         return true;
     }
 
@@ -149,7 +154,7 @@ internal sealed class CellMover
     public void Paste(CellClip clip, CellPoint topLeft)
     {
         End();
-        Move = FloatingMove.Paste(_session, clip, topLeft, _cellWidthToHeight());
+        Move = FloatingMove.Paste(_session, clip, topLeft, _context.CellWidthToHeight());
     }
 
     /// <summary>Ends the move: its cells stay where they are, and stop floating.</summary>
@@ -183,11 +188,12 @@ internal sealed class CellMover
         _session.ActiveLayerChanged -= OnActiveLayerChanged;
     }
 
-    private FloatingMove StartMove() => new(_session, isCopy: false, _cellWidthToHeight());
+    private FloatingMove StartMove() => new(_session, isCopy: false, _context.CellWidthToHeight());
 
     // With the proportions the move goes by, so its box and its cells agree.
     private ArtRedrawer CreateRedrawer() =>
-        new(Move?.CellWidthToHeight ?? _cellWidthToHeight(), _glyphs(), _session.Document.CharacterSet, GlyphTwins.All);
+        new(Move?.CellWidthToHeight ?? _context.CellWidthToHeight(), _context.Densities(),
+            _session.Document.CharacterSet, GlyphTwins.All);
 
     // The last move that ended, when its cells are still where it left them, on the active layer, and the selection is
     // too. A move whose steps are all undone has nothing to go on from.
@@ -197,7 +203,7 @@ internal sealed class CellMover
     // The last move that ended, if it could be taken up on this layer and in this font.
     private FloatingMove? FindLastMove() =>
         _session.LastMove is { } move && move.LayerId == _session.ActiveLayer.Id &&
-        move.CellWidthToHeight.Equals(_cellWidthToHeight())
+        move.CellWidthToHeight.Equals(_context.CellWidthToHeight())
             ? move
             : null;
 

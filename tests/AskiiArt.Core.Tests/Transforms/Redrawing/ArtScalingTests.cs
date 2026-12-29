@@ -112,14 +112,14 @@ public sealed class ArtScalingTests
     {
         string[] art = ["+----------+", "| some way |", "| of words |", "|          |", "+----------+"];
         var newBox = new CellRect(2, 1, 6, 4);
-        var turn = ArtTransform.Of(new CellOrientation(false, quarterTurns), new CanvasPoint(6, 2.5),
+        var turn = ArtTransform.Of(new CellOrientation(false, quarterTurns), 0, new CanvasPoint(6, 2.5),
             new CanvasPoint(5, 3), RedrawnArt.CellWidthToHeight);
 
         // As large as the new box before the turn, in cells twice as tall as they're wide.
         var (width, height) = quarterTurns == 2 ? (6, 4) : (8, 3);
 
         var scaled = RedrawnArt.CreateRedrawer(CharacterSet.Ascii)
-            .Scale(RedrawnArt.Cells(art), new CellRect(0, 0, 12, 5), width, height, turn, repeatsText: false);
+            .Scale(RedrawnArt.Cells(art), new CellRect(0, 0, 12, 5), width, height, turn, RedrawnText.Unchanged);
 
         Assert.All(scaled, cell => Assert.True(newBox.Contains(cell.Point)));
         Assert.Contains(RedrawnArt.Rows(scaled), row => row.StartsWith("|some|", StringComparison.Ordinal));
@@ -217,10 +217,11 @@ public sealed class ArtScalingTests
     private static IReadOnlyList<PlacedCell> Scale(PlacedCell[] cells, CellRect box, int width, int height,
         bool repeatsText = false)
     {
-        var turn = ArtTransform.Of(CellOrientation.Original,
+        var turn = ArtTransform.Of(CellOrientation.Original, 0,
             new CanvasPoint(box.Width / 2.0, box.Height / 2.0), new CanvasPoint(width / 2.0, height / 2.0),
             RedrawnArt.CellWidthToHeight);
         var redrawer = RedrawnArt.CreateRedrawer(CharacterSet.Ascii);
-        return redrawer.Scale(cells, box, width, height, turn, repeatsText);
+        return redrawer.Scale(cells, box, width, height, turn,
+            RedrawnText.Unchanged with { IsRepeated = repeatsText });
     }
 }

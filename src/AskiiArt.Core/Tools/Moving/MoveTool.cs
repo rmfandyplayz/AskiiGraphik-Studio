@@ -5,7 +5,6 @@ using AskiiArt.Core.Clipboard;
 using AskiiArt.Core.Documents;
 using AskiiArt.Core.Editing;
 using AskiiArt.Core.Selection;
-using AskiiArt.Core.Tools.Options;
 using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Moving;
@@ -28,7 +27,10 @@ namespace AskiiArt.Core.Tools.Moving;
 /// </para>
 /// <para>
 /// The box round what would move has handles at its corners and edges, which scale the cells (ADR 0096). Shift keeps the
-/// proportions, and Alt scales about the middle. Each drag of one is an undo step of the move, too.
+/// proportions, and Alt scales about the middle. The round knob on a line out of the box's top turns the cells about the
+/// box's middle to any whole degree (ADR 0097), and the box stands tilted with them until the move ends. Shift takes it
+/// to every 15° and Ctrl to every 45°, and Alt turns as though cells were square. Each drag of either is an undo step of
+/// the move, too.
 /// </para>
 /// </summary>
 public sealed class MoveTool : ITool
@@ -39,15 +41,18 @@ public sealed class MoveTool : ITool
     private readonly EditingSession _session;
     private readonly Func<double> _cellWidthToHeight;
     private readonly CellMover _mover;
-    private readonly ToolOptionValues _options;
 
     // Where the drag started, and how far the cells had moved then; no cell while no drag is under way.
     private CellPoint? _pressCell;
     private CellPoint _offsetAtPress;
 
-    // The drag of a handle under way, or null, and what it has made of the box.
+    // The drag of a handle under way, or null, the box as it found it, and what it has made of that.
     private ScaleDrag? _scaling;
+    private MoveBox _boxAtPress;
     private ScaledBox _scaled;
+
+    // The drag of the knob under way, or null.
+    private TurnDrag? _turning;
 
     // Where the pointer was last, and the modifiers held during a drag, which keep it to a few directions.
     private CellPoint _pointerCell;
@@ -55,8 +60,10 @@ public sealed class MoveTool : ITool
     private ToolMarkerReach _reach;
     private ToolModifiers _modifiers;
 
-    // The handle the canvas last showed the pointer on.
+    // The handle the canvas last showed the pointer on, whether it was the knob, and the angle it last showed.
     private ScaleHandle? _shownHandle;
+    private bool _showsKnobInUse;
+    private double? _shownDegrees;
 
     // Whether the drag has left its first cell, which makes it a drag rather than a click, and whether that cell was
     // outside the selection, where a click deselects.
@@ -70,8 +77,7 @@ public sealed class MoveTool : ITool
 
         _session = context.Session;
         _cellWidthToHeight = context.CellWidthToHeight;
-        _options = context.Settings.For(MoveOptions.Group);
-        _mover = new CellMover(_session, _cellWidthToHeight, context.Densities);
+        _mover = new CellMover(context);
 
         // An undo or redo, or the move ending, ends a drag under way.
         _mover.GestureInterrupted += (_, _) => EndDrag();
@@ -112,8 +118,8 @@ public sealed class MoveTool : ITool
     public bool IsTakingText => false;
 
     /// <summary>
-    /// The box's handles, and a faint line round it unless the selection's outline is already there. None while the
-    /// active layer is locked or hidden. The document itself shows the move.
+    /// The box's handles and its knob, and a faint line round it unless the selection's outline is already there. None
+    /// while the active layer is locked or hidden. The document itself shows the move.
     /// </summary>
     public ToolOverlay Overlay
     {
@@ -123,6 +129,7 @@ public sealed class MoveTool : ITool
                 return ToolOverlay.None;
 
             var box = _mover.Box;
+            var isKnobInUse = IsKnobInUse();
             var used = HandleInUse();
             ToolMarker[] handles =
             [
@@ -130,29 +137,37 @@ public sealed class MoveTool : ITool
                     handle == used ? ToolMarkerKind.ScaleHandleUnderPointer : ToolMarkerKind.ScaleHandle))
             ];
             var selection = _session.Selection.Mask;
-            var isOutlined = selection.IsRectangle && selection.Bounds == box;
-            return new ToolOverlay(Caret: null, Path: isOutlined ? null : OutlineOf(box), IsPathFaded: true,
-                Markers: handles);
+            var isOutlined = !box.IsTilted && selection.IsRectangle && selection.Bounds == box.Cells;
+            return new ToolOverlay(Caret: null, Path: isOutlined ? null : [.. box.Corners, box.Corners[0]],
+                IsPathFaded: true, Markers: handles, Knob: TurnKnob.Of(box, isKnobInUse),
+                TurnDegrees: TurnDegrees);
         }
     }
 
-    private bool IsDragging => _pressCell is not null || _scaling is not null;
+    // How far the box is turned, while the knob is dragged.
+    private double? TurnDegrees => _turning is null ? null : _mover.Box.Turn.Degrees;
+
+    private bool IsDragging => _pressCell is not null || _scaling is not null || _turning is not null;
 
     /// <summary>True while a move is under way and has made a step: its cells float, or a paste's do.</summary>
     public bool IsMoving => _mover.IsMoving;
 
     /// <summary>
     /// The move cursor over the selected cells, which a drag moves, or anywhere on the canvas while nothing is selected,
-    /// as a drag then moves the whole layer. On a handle of the box, the cursor that resizes by it. Never while the
-    /// active layer is locked or hidden (ADR 0067).
+    /// as a drag then moves the whole layer. On a handle of the box, the cursor that resizes by it, and on the knob, the
+    /// one that turns. Never while the active layer is locked or hidden (ADR 0067).
     /// </summary>
     public ToolCursor CursorAt(CellPoint cell)
     {
         if (!_session.CanEditActiveLayer)
             return ToolCursor.Normal;
 
-        if ((_scaling is not null || cell == _pointerCell) && HandleInUse() is { } handle)
-            return handle.Cursor;
+        var isPointerThere = IsDragging || cell == _pointerCell;
+        if (isPointerThere && IsKnobInUse())
+            return ToolCursor.Rotate;
+
+        if (isPointerThere && HandleInUse() is { } handle)
+            return handle.CursorOn(_mover.Box);
 
         var selection = _session.Selection;
         var moves = selection.IsEmpty ? _session.Document.CanvasSize.Contains(cell) : selection.Mask.Contains(cell);
@@ -161,7 +176,8 @@ public sealed class MoveTool : ITool
 
     /// <summary>
     /// Starts a drag that carries on the move under way, or starts one. With Alt it always starts one that moves a
-    /// copy, which ends the move before it where its cells are. On a handle, it starts one that scales the cells.
+    /// copy, which ends the move before it where its cells are. On a handle, it starts one that scales the cells, and on
+    /// the knob, one that turns them.
     /// </summary>
     public void PointerPressed(ToolPointerInput input)
     {
@@ -171,11 +187,20 @@ public sealed class MoveTool : ITool
         if (!_session.CanEditActiveLayer)
             return;
 
-        if (ScaleHandle.At(_mover.Box, _pointer, _reach) is { } handle)
+        if (IsKnobInUse())
         {
-            var scaled = _mover.BeginScaling();
-            _scaling = new ScaleDrag(handle, scaled.Box, scaled.Reach, _pointer);
-            _scaled = new ScaledBox(scaled.Box, IsFlippedAcross: false, IsFlippedDown: false);
+            var turned = _mover.BeginTransform();
+            _turning = new TurnDrag(turned.Box.Middle, _pointer, turned.Box.Turn, turned.CellWidthToHeight);
+            RefreshOverlay();
+            return;
+        }
+
+        if (HandleInUse() is { } handle)
+        {
+            var scaled = _mover.BeginTransform();
+            _boxAtPress = scaled.Box;
+            _scaling = new ScaleDrag(handle, _boxAtPress.Cells, scaled.Reach, _boxAtPress.ToCells(_pointer));
+            _scaled = new ScaledBox(_boxAtPress.Cells, IsFlippedAcross: false, IsFlippedDown: false);
             RefreshOverlay();
             return;
         }
@@ -189,7 +214,7 @@ public sealed class MoveTool : ITool
 
     /// <summary>
     /// During a drag, moves the cells as far as the pointer has come from where the drag started, kept to a few
-    /// directions while Shift or Ctrl is held, or scales them.
+    /// directions while Shift or Ctrl is held, or scales or turns them.
     /// </summary>
     public void PointerMoved(ToolPointerInput input)
     {
@@ -198,8 +223,7 @@ public sealed class MoveTool : ITool
             _hasLeftPressCell |= input.Cell != press;
 
         FollowDrag();
-        if (HandleInUse() != _shownHandle)
-            RefreshOverlay();
+        RefreshChangedOverlay();
     }
 
     /// <summary>
@@ -224,12 +248,14 @@ public sealed class MoveTool : ITool
     }
 
     /// <summary>
-    /// Shift, Ctrl or Alt going down or up during a drag changes where the cells are, or how large, at once.
+    /// Shift, Ctrl or Alt going down or up during a drag changes where the cells are, or how large or how far turned, at
+    /// once.
     /// </summary>
     public void ModifiersChanged(ToolModifiers modifiers)
     {
         _modifiers = modifiers;
         FollowDrag();
+        RefreshChangedOverlay();
     }
 
     /// <summary>
@@ -295,12 +321,6 @@ public sealed class MoveTool : ITool
         _mover.Detach();
     }
 
-    private static CanvasPoint[] OutlineOf(CellRect box) =>
-    [
-        new(box.Left, box.Top), new(box.Right, box.Top), new(box.Right, box.Bottom), new(box.Left, box.Bottom),
-        new(box.Left, box.Top)
-    ];
-
     private void Follow(ToolPointerInput input)
     {
         _pointerCell = input.Cell;
@@ -316,17 +336,35 @@ public sealed class MoveTool : ITool
         if (_scaling is { } scaling)
             return scaling.Handle.On(_scaled);
 
-        if (_pressCell is not null || !_session.CanEditActiveLayer)
+        if (IsDragging || !_session.CanEditActiveLayer)
             return null;
 
         return ScaleHandle.At(_mover.Box, _pointer, _reach);
     }
 
+    // Whether the knob is dragged, or under the pointer with no drag under way.
+    private bool IsKnobInUse()
+    {
+        if (IsDragging)
+            return _turning is not null;
+
+        return _session.CanEditActiveLayer && TurnKnob.IsAt(_mover.Box, _pointer, _reach);
+    }
+
     private void OnSessionChanged(object? sender, EventArgs e) => RefreshOverlay();
+
+    // The canvas follows the cells and the selection by itself, so it's only told of what the box shows besides.
+    private void RefreshChangedOverlay()
+    {
+        if (HandleInUse() != _shownHandle || IsKnobInUse() != _showsKnobInUse || TurnDegrees != _shownDegrees)
+            RefreshOverlay();
+    }
 
     private void RefreshOverlay()
     {
         _shownHandle = HandleInUse();
+        _showsKnobInUse = IsKnobInUse();
+        _shownDegrees = TurnDegrees;
         OverlayChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -334,14 +372,21 @@ public sealed class MoveTool : ITool
     {
         _pressCell = null;
         _scaling = null;
+        _turning = null;
     }
 
     private void FollowDrag()
     {
         if (_scaling is { } scaling)
         {
-            _scaled = scaling.BoxAt(_pointer, _modifiers);
-            _mover.ScaleTo(_scaled, MoveOptions.RepeatText(_options));
+            _scaled = scaling.BoxAt(_boxAtPress.ToCells(_pointer), _modifiers);
+            _mover.ScaleTo(_scaled);
+            return;
+        }
+
+        if (_turning is { } turning)
+        {
+            _mover.TurnTo(turning.TurnAt(_pointer, _modifiers));
             return;
         }
 

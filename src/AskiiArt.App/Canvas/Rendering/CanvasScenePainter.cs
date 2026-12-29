@@ -85,6 +85,7 @@ internal static class CanvasScenePainter
         DrawClosingLine(canvas, paint, scene);
         DrawToolPath(canvas, paint, scene);
         DrawHandles(canvas, paint, scene);
+        DrawKnob(canvas, paint, scene);
         DrawMarkers(canvas, paint, scene);
 
         canvas.Restore();
@@ -288,13 +289,7 @@ internal static class CanvasScenePainter
             var end = new SKPoint((float)handle.End.X, (float)handle.End.Y);
             var line = SelectionLook.Faded(scene.Colors.SelectionLine, opacity);
             var backdrop = SelectionLook.Faded(scene.Colors.SelectionBackdrop, opacity);
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = thickness * 3;
-            paint.Color = backdrop;
-            canvas.DrawLine(anchor, end, paint);
-            paint.StrokeWidth = thickness;
-            paint.Color = line;
-            canvas.DrawLine(anchor, end, paint);
+            DrawBackedLine(canvas, paint, anchor, end, thickness, line, backdrop);
             if (halfSide <= 0)
                 continue;
 
@@ -306,6 +301,43 @@ internal static class CanvasScenePainter
             paint.Color = line;
             canvas.DrawRect(square, paint);
         }
+
+        UseFill(paint);
+    }
+
+    private static void DrawBackedLine(SKCanvas canvas, SKPaint paint, SKPoint from, SKPoint to, int thickness,
+        SKColor line, SKColor backdrop)
+    {
+        paint.Style = SKPaintStyle.Stroke;
+        paint.StrokeWidth = thickness * 3;
+        paint.Color = backdrop;
+        canvas.DrawLine(from, to, paint);
+        paint.StrokeWidth = thickness;
+        paint.Color = line;
+        canvas.DrawLine(from, to, paint);
+    }
+
+    // A round knob on a line, in the handles' colours and like them filled with the pointer on it. A placeholder look
+    // (docs/TEMPORARY-UI.md).
+    private static void DrawKnob(SKCanvas canvas, SKPaint paint, CanvasScene scene)
+    {
+        var radius = (float)scene.Look.KnobRadius;
+        if (scene.ToolKnob is not { } knob || radius <= 0)
+            return;
+
+        var thickness = scene.ToolPathThickness;
+        var line = scene.Colors.SelectionLine;
+        var backdrop = scene.Colors.SelectionBackdrop;
+        var centre = new SKPoint((float)knob.Centre.X, (float)knob.Centre.Y);
+        paint.IsAntialias = true;
+        paint.StrokeCap = SKStrokeCap.Butt;
+        DrawBackedLine(canvas, paint, new SKPoint((float)knob.Anchor.X, (float)knob.Anchor.Y), centre, thickness,
+            line, backdrop);
+        paint.Style = SKPaintStyle.Fill;
+        canvas.DrawCircle(centre, radius + thickness, Ink(paint, backdrop));
+        canvas.DrawCircle(centre, radius, Ink(paint, line));
+        if (!knob.IsUnderPointer)
+            canvas.DrawCircle(centre, Math.Max(radius - thickness, 0), Ink(paint, backdrop));
 
         UseFill(paint);
     }

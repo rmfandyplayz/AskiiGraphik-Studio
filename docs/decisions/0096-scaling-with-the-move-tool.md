@@ -35,6 +35,8 @@ Step 5b.3 was planned as one Free Transform tool. The owner decided otherwise (2
 - Scaling costs about as much as a perceptual rotation, and grows with the size of the result.
 - With nothing selected, zooming in can take the handles out of view.
 - Small drawings where each character is a detail of its own come out rough, as in ADR 0093.
-- Rotating to any angle (5b.3b) adds an angle to `FloatingPose`, and skew (5b.3c) a slant.
+- Rotating to any angle adds a tilt to `FloatingPose` (ADR 0097), and skew (5b.3c) will add a slant.
 
 Updated 2026-12-28: text is cut off where it has no room, from the owner's testing. It kept all its characters before.
+
+Updated 2026-12-28: the box can be tilted (ADR 0097). Its handles then scale along its own sides, and text may stick out of it, since cutting it off is for upright boxes only.

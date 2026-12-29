@@ -18,6 +18,7 @@
                           IsGridVisible="{Binding IsGridVisible}"
                           IsMouseActingAsPen="{Binding IsMouseActingAsPen}"
                           HoveredCell="{Binding HoveredCell, Mode=OneWayToSource}"
+                          TurnDegrees="{Binding TurnDegrees, Mode=OneWayToSource}"
                           PointerCanvasPosition="{Binding PointerCanvasPosition, Mode=OneWayToSource}"
                           ViewCentre="{Binding ViewCentre, Mode=OneWayToSource}"
                           IsZoomLocked="{Binding IsZoomLocked, Mode=OneWayToSource}"

@@ -39,3 +39,5 @@ Updated 2026-12-27: shading is redrawn by its tone (ADR 0094), and the two kinds
 Updated 2026-12-27: with scaling in the Move tool (ADR 0096), which is what became of Free Transform, a background behind a character goes where the character goes, and one without characters is redrawn as an area of its own, rather than both going spot by spot. A line shorter than a cell, such as a lone `-`, keeps its character instead of vanishing. A word that touches shading above or below with fewer than half of its letters is still text.
 
 Updated 2026-12-28: a line between two words of a text is in its way too, so the text no longer moves aside just to have it there. In art that's scaled, text without room is cut off (ADR 0096). In a turn it still stays whole.
+
+Updated 2026-12-28: art can be turned to any angle, and an option lets words follow it, letter by letter (ADR 0097). Art turned upside down by perceptual turns is still the original with its twins swapped, except that its words stay upright and readable.

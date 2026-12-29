@@ -111,6 +111,7 @@ internal sealed class CanvasSceneBuilder
             ToolPathClosingLine = ClosingLineOf(toolPath, overlays.ShowsToolPathClosing),
             ToolMarkers = MarkersOf(viewport, overlays.ToolMarkers),
             ToolHandles = HandlesOf(viewport, overlays.ToolHandles),
+            ToolKnob = KnobOf(viewport, overlays),
             Look = overlays.Look
         };
     }
@@ -165,6 +166,16 @@ internal sealed class CanvasSceneBuilder
         }
 
         return sceneHandles;
+    }
+
+    private static SceneKnob? KnobOf(CanvasViewport viewport, CanvasOverlays overlays)
+    {
+        if (overlays.ToolKnob is not { } knob)
+            return null;
+
+        var place = knob.PlaceFor(overlays.Look.ReachIn(viewport));
+        return new SceneKnob(ToDevicePixels(viewport, knob.Anchor), ToDevicePixels(viewport, place),
+            knob.IsUnderPointer);
     }
 
     private static Point ToDevicePixels(CanvasViewport viewport, CanvasPoint point)

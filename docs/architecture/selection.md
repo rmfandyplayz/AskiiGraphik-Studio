@@ -41,14 +41,21 @@ Part of the architecture docs. Section numbers are shared by all of them; [ARCHI
 - **The art is drawn again** by `ArtRedrawer` (§7), always from the cells as they were when the move began (`FloatingPose`), so scaling back to the old size gives the art back exactly.
 - **Text keeps its size** and goes along, unless the Scaled Text option says to repeat its characters. Where it has no room between the box's edges and the lines around it, its end is cut off, so nothing sticks out of the box.
 
+**Rotating** (ADR 0097): a knob on a line off the middle of the box's top edge (`TurnKnob`) turns the art about the box's middle, to any whole degree.
+
+- **Keys during a drag** (`TurnDrag`): Shift for steps of 15°, Ctrl (Cmd on macOS) for 45°, and Alt for a mathematical turn, which reckons with square cells. Otherwise the turn is perceptual and looks right on screen. Each drag is a Rotate step of the floating move, and the status bar shows the angle meanwhile.
+- **The box stays tilted** (`MoveBox`) until the move ends, and its handles scale along the art's own sides. The selection is the cells inside the box, and those of any text that sticks out.
+- **The angle is part of the `FloatingPose`,** as quarter turns and a tilt, so 0° gives the art back exactly and 90° is the same as Shift+R.
+- **The Rotated Text option** keeps words upright and whole, or has their letters follow the angle. It counts for Rotate 90° Perceptually too, in any tool.
+
 **The arrows** move the selected cells in every selection tool too, as the Move tool's do, through the same `CellMover`, while nothing is being drawn. With nothing selected they do nothing, and Enter ends a move they made and deselects (ADR 0073).
 
 **Flips and turns** (Edit menu, and Shift with H, V, R and L on the canvas) change the active layer's selected cells, or the whole layer when nothing is selected (ADRs 0092, 0093, 0095):
 
 - They're steps of a floating move, so the cells float on in the Move tool and the selection tools (`ITool.Reorient`). In any other tool they land at once (`CellFlips`).
-- A flip or a turn takes up the last move again (`EditingSession.LastMove`) if nothing has changed since it ended, whichever tool made it and whichever is in use. Scaling does too, but other drags don't.
+- A flip or a turn takes up the last move again (`EditingSession.LastMove`) if nothing has changed since it ended, whichever tool made it and whichever is in use. Scaling and rotating with the Move tool do too, but other drags don't.
 - Each is worked out from the cells as they were when the move began and how they stand now (`CellOrientation`, in the move's `FloatingPose`), so flipping twice or turning four times gives the art back exactly.
-- **Rotate 90° Perceptually** (Shift+R and L) draws the art again so that it keeps its look: `ArtRedrawer` (§7) fills a box of the size that looks like the old one turned, about the same middle. **Rotate 90° Mathematically** (menu only) takes each cell to a cell of its own, which makes the art look wider or narrower. A flip of cells on their side keeps the kind of turn made last.
+- **Rotate 90° Perceptually** (Shift+R and L) draws the art again so that it keeps its look: `ArtRedrawer` (§7) fills a box of the size that looks like the old one turned, about the same middle. Its words stay readable however often it's used. **Rotate 90° Mathematically** (menu only) takes each cell to a cell of its own, which makes the art look wider or narrower. A flip of cells on their side keeps the kind of turn made last.
 - In flips and in mathematical rotations, characters are swapped for the ones that look like them flipped or turned (`GlyphTwins`). Letters and digits never are. Upside down in an ASCII-only document, a run of `_` goes up a row instead, if there's room.
 
 ### 10.5 Past the canvas

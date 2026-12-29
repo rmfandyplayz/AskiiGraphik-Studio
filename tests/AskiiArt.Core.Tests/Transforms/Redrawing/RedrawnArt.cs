@@ -23,6 +23,10 @@ internal static class RedrawnArt
     /// <summary>The art turned by <paramref name="degrees"/>.</summary>
     public static string[] Turned(double degrees, params string[] art) => Redraw(art, degrees, 1);
 
+    /// <summary>The same with its words following the angle.</summary>
+    public static string[] TurnedWithText(double degrees, params string[] art) =>
+        Redraw(art, degrees, 1, isTextUpright: false);
+
     public static ArtRedrawer CreateRedrawer(CharacterSet characterSet) =>
         new(CellWidthToHeight, PlainLineInk.Font, characterSet, GlyphTwins.All);
 
@@ -56,7 +60,7 @@ internal static class RedrawnArt
         return rows;
     }
 
-    private static string[] Redraw(string[] art, double degrees, double scale)
+    private static string[] Redraw(string[] art, double degrees, double scale, bool isTextUpright = true)
     {
         var characterSet = art.All(row => row.All(char.IsAscii)) ? CharacterSet.Ascii : CharacterSet.Unicode;
         var width = art.Max(row => row.Length);
@@ -65,6 +69,6 @@ internal static class RedrawnArt
             ? new CanvasPoint(art.Length, width * CellWidthToHeight / 2)
             : from;
         var transform = ArtTransform.Turned(from, to, degrees, scale, CellWidthToHeight);
-        return Rows(CreateRedrawer(characterSet).Redraw(Cells(art), transform));
+        return Rows(CreateRedrawer(characterSet).Redraw(Cells(art), transform, isTextUpright));
     }
 }

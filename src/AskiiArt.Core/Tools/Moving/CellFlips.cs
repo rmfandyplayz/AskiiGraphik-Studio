@@ -2,7 +2,6 @@
 // Written with Claude Code (Anthropic).
 
 using AskiiArt.Core.Editing;
-using AskiiArt.Core.Ramps;
 using AskiiArt.Core.Transforms;
 
 namespace AskiiArt.Core.Tools.Moving;
@@ -23,23 +22,21 @@ public static class CellFlips
     }
 
     /// <summary>Makes <paramref name="change"/>, as one undo step.</summary>
-    /// <param name="session">What's being edited.</param>
+    /// <param name="context">What's being edited, and the tools' options, of which the Move tool's count here.</param>
     /// <param name="activeTool">The tool in use, which may keep the cells floating.</param>
     /// <param name="change">The flip or turn.</param>
-    /// <param name="cellWidthToHeight">How wide the document's cells are for their height.</param>
-    /// <param name="glyphs">Measures the document's font, for a turn that keeps the look.</param>
     /// <returns>False, changing nothing, when <see cref="CanApply"/> is false.</returns>
-    public static bool Apply(EditingSession session, ITool activeTool, Reorientation change,
-        double cellWidthToHeight, Func<IGlyphDensityProvider> glyphs)
+    public static bool Apply(ToolContext context, ITool activeTool, Reorientation change)
     {
+        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(activeTool);
-        if (!CanApply(session))
+        if (!CanApply(context.Session))
             return false;
 
         if (activeTool.Reorient(change))
             return true;
 
-        var mover = new CellMover(session, () => cellWidthToHeight, glyphs);
+        var mover = new CellMover(context);
         mover.Reorient(change);
         mover.Detach();
         return true;

@@ -164,6 +164,11 @@ public readonly record struct ToolPointerInput(
 /// </param>
 /// <param name="Markers">Dots to draw, such as the Polygonal Lasso's corners, or null for none.</param>
 /// <param name="Handles">The handles of a curve being drawn, under its markers, or null for none.</param>
+/// <param name="Knob">The knob that turns the Move tool's box, or null for none.</param>
+/// <param name="TurnDegrees">
+/// How far what's being turned is turned, in degrees clockwise from more than -180 to 180, which the status bar shows.
+/// Null while nothing is.
+/// </param>
 public sealed record ToolOverlay(
     CellPoint? Caret,
     BrushFootprint? Footprint = null,
@@ -172,7 +177,9 @@ public sealed record ToolOverlay(
     bool IsPathFaded = false,
     bool ShowsPathClosing = false,
     IReadOnlyList<ToolMarker>? Markers = null,
-    IReadOnlyList<ToolHandle>? Handles = null)
+    IReadOnlyList<ToolHandle>? Handles = null,
+    ToolKnob? Knob = null,
+    double? TurnDegrees = null)
 {
     /// <summary>Nothing to draw.</summary>
     public static ToolOverlay None { get; } = new(Caret: null);
@@ -230,6 +237,30 @@ public readonly record struct ToolMarker(CanvasPoint Position, ToolMarkerKind Ki
 /// True for the handles of the anchor last placed, clicked or dragged, and of the one under the pointer.
 /// </param>
 public readonly record struct ToolHandle(CanvasPoint Anchor, CanvasPoint End, bool IsStrong);
+
+/// <summary>
+/// A round knob that turns a box when it's dragged (ADR 0097), at the end of a line out of the middle of one of the box's
+/// sides. The line is as long on screen whatever the zoom, so where the knob is depends on that.
+/// </summary>
+/// <param name="Anchor">Where the line starts, on the box's side, in cells with fractions.</param>
+/// <param name="Middle">The middle of the box, which the line points away from.</param>
+/// <param name="IsUnderPointer">Whether the pointer is on the knob, or it's being dragged.</param>
+public readonly record struct ToolKnob(CanvasPoint Anchor, CanvasPoint Middle, bool IsUnderPointer)
+{
+    // How long the line is, against how far a marker reaches: enough to be clear of the handle where it starts.
+    private const double LengthInReaches = 3.5;
+
+    /// <summary>Where the knob is while markers have <paramref name="reach"/>. With no reach, it's at the anchor.</summary>
+    public CanvasPoint PlaceFor(ToolMarkerReach reach)
+    {
+        var distance = Math.Sqrt(reach.DistanceSquared(Middle, Anchor));
+        if (distance == 0 || !double.IsFinite(distance))
+            return Anchor;
+
+        var part = LengthInReaches / distance;
+        return new CanvasPoint(Anchor.X + (Anchor.X - Middle.X) * part, Anchor.Y + (Anchor.Y - Middle.Y) * part);
+    }
+}
 
 /// <summary>
 /// How far the pointer can be from a tool's marker and still be on it, in cells across and down: the marker's radius

@@ -75,7 +75,7 @@ public sealed class PerceptualRotationTests
     [InlineData(Reorientation.RotateLeftPerceptually)]
     public void FourTurns_GiveTheArtBackExactly_AndTwoAreTheSameAsTurningTheCells(Reorientation change)
     {
-        string[] art = ["··········", "···/\\·ab··", "··/__\\····", "··|··|·#%·", "··········", "··········"];
+        string[] art = ["··········", "···/\\·····", "··/__\\····", "··|··|·#%·", "··········", "··········"];
         Start(art);
         TestTools.Select(_session, _boxSelected);
 
@@ -89,6 +89,25 @@ public sealed class PerceptualRotationTests
         Apply(Reorientation.RotateRightMathematically);
         Apply(Reorientation.RotateRightMathematically);
         Assert.Equal(halfway, Read());
+    }
+
+    [Fact]
+    public void TwoTurns_KeepAWordReadable_WhereTurningTheCellsTwiceReversesIt()
+    {
+        Start("··········", "···hello··", "··········", "··········", "··········", "··········");
+        TestTools.Select(_session, _boxSelected);
+
+        Apply(Reorientation.RotateRightPerceptually);
+        Apply(Reorientation.RotateRightPerceptually);
+        Assert.Contains(Read(), row => row.Contains("hello", StringComparison.Ordinal));
+
+        Apply(Reorientation.RotateRightPerceptually);
+        Apply(Reorientation.RotateRightPerceptually);
+        Assert.Equal("···hello··", Read()[1]);
+
+        Apply(Reorientation.RotateRightMathematically);
+        Apply(Reorientation.RotateRightMathematically);
+        Assert.Contains(Read(), row => row.Contains("olleh", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -220,7 +239,8 @@ public sealed class PerceptualRotationTests
     }
 
     private void Apply(Reorientation change) =>
-        Assert.True(CellFlips.Apply(_session, _tool, change, _cellWidthToHeight, () => PlainLineInk.Font));
+        Assert.True(CellFlips.Apply(TestTools.Context(_session, _cellWidthToHeight, PlainLineInk.Font), _tool,
+            change));
 
     private string[] Read() => TestCells.Read(Layer);
 }

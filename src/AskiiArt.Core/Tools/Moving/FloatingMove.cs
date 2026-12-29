@@ -19,8 +19,9 @@ namespace AskiiArt.Core.Tools.Moving;
 /// its own steps, they pass over other art without harming it. The selection moves with them, so moving the whole layer
 /// selects it (ADR 0069), and it can go past the canvas's edges for as long as it still touches the zone around it
 /// (ADRs 0071, 0072). A paste floats the same way, with cells it brings, from a Paste step of its own (ADR 0067). A flip
-/// or a turn is a step as well, and so is a drag that scales the cells (ADR 0096), always worked out from the cells as
-/// they were when the move began (ADR 0092), also when it takes up a move that had ended (ADR 0095).
+/// or a turn is a step as well, and so is a drag that scales the cells (ADR 0096) or turns them to any angle (ADR 0097),
+/// always worked out from the cells as they were when the move began (ADR 0092), also when it takes up a move that had
+/// ended (ADR 0095).
 /// </summary>
 internal sealed class FloatingMove
 {
@@ -111,15 +112,16 @@ internal sealed class FloatingMove
     public CellPoint Offset => Shown.Offset;
 
     /// <summary>
-    /// The box the cells are in, where they are now. The selection can stick out of it, as where a word in art that got
-    /// smaller has kept its size.
+    /// The box the cells are in, where they are now, tilted if they are. The selection can stick out of it, as where a
+    /// word in art that got smaller has kept its size.
     /// </summary>
-    public CellRect Box => Shown.Pose.BoxIn(CellWidthToHeight).Offset(Offset);
+    public MoveBox Box => BoxOf(Shown);
 
     /// <summary>
-    /// How far a side of the box can be taken: anywhere in the zone around the canvas, or where the gesture found it.
+    /// How far a side of the box can be taken, on the box as it'd be without its tilt: anywhere in the zone around the
+    /// canvas, or where the gesture found it.
     /// </summary>
-    public CellRect Reach => _zone.Union(BoxOf(Current));
+    public CellRect Reach => BoxOf(Current).ToCells(_zone).Union(BoxOf(Current).Cells);
 
     /// <summary>
     /// True when the document shows a step of the move's own: the cells are somewhere other than where they began, or
@@ -128,7 +130,8 @@ internal sealed class FloatingMove
     public bool HasStep => _isPaste || _stateIndex > 0 || _gesture is not null;
 
     /// <summary>
-    /// True while a gesture is under way, whose step <see cref="MoveTo"/> or <see cref="ScaleTo"/> changes.
+    /// True while a gesture is under way, whose step <see cref="MoveTo"/>, <see cref="ScaleTo"/> or
+    /// <see cref="TurnTo"/> changes.
     /// </summary>
     public bool IsInGesture { get; private set; }
 
@@ -173,7 +176,7 @@ internal sealed class FloatingMove
     /// The box the cells are in if the history is now at a step of the move's own, or null. Unlike
     /// <see cref="FollowHistory"/> it carries nothing on.
     /// </summary>
-    public CellRect? FindBox()
+    public MoveBox? FindBox()
     {
         var newest = _session.History.NewestStep;
         var index = _states.FindLastIndex(state => ReferenceEquals(state.Step, newest));
@@ -204,8 +207,9 @@ internal sealed class FloatingMove
 
     /// <summary>
     /// During a gesture, shows the cells as large as <paramref name="box"/> and in it, flipped as it says against how
-    /// the gesture found them, as the gesture's step. They're worked out from the cells as they were when the move
-    /// began, so at the size they had then they're exactly those. As the gesture found them, it has no step.
+    /// the gesture found them, as the gesture's step. If they're tilted, that's on their box without its tilt. They're
+    /// worked out from the cells as they were when the move began, so at the size they had then they're exactly those.
+    /// As the gesture found them, it has no step.
     /// </summary>
     /// <param name="box">The box the cells get, and whether a side went past the one across from it.</param>
     /// <param name="repeatsText">Whether text in larger art grows with it by repeating its characters.</param>
@@ -217,20 +221,41 @@ internal sealed class FloatingMove
 
         var pose = Current.Pose;
         if (box.IsFlippedAcross)
-            pose = pose.Then(Reorientation.FlipHorizontally);
+            pose = pose.FlippedInItsBox(Reorientation.FlipHorizontally);
 
         if (box.IsFlippedDown)
-            pose = pose.Then(Reorientation.FlipVertically);
+            pose = pose.FlippedInItsBox(Reorientation.FlipVertically);
 
         pose = pose.ScaledTo(box.Box, repeatsText, _original.Shape.Bounds, CellWidthToHeight);
-        var corner = pose.BoxIn(CellWidthToHeight);
-        var offset = new CellPoint(box.Box.X - corner.X, box.Box.Y - corner.Y);
+        (pose, var offset) = InBox(pose, box.Box);
         if (pose == Shown.Pose && offset == Offset)
             return;
 
         ChangeGesture(() => pose == Current.Pose && offset == Current.Offset
             ? null
             : BuildStep(Current, pose, CellsIn(pose, offset, createRedrawer), offset, UndoStepNames.Scale));
+    }
+
+    /// <summary>
+    /// During a gesture, shows the cells turned about the middle of their box to <paramref name="turn"/>, counted from how
+    /// they stood when the move began, as the gesture's step. With null, or as the gesture found them, it has no step.
+    /// </summary>
+    /// <param name="turn">The angle, or null to go back to how the gesture found them.</param>
+    /// <param name="isTextUpright">Whether words stay upright and in one piece, or follow the angle.</param>
+    /// <param name="createRedrawer">Creates what draws art again, when it's needed.</param>
+    public void TurnTo(BoxTurn? turn, bool isTextUpright, Func<ArtRedrawer> createRedrawer)
+    {
+        if (!IsInGesture)
+            return;
+
+        var pose = turn is { } wanted ? Current.Pose.TurnedTo(wanted, isTextUpright) : Current.Pose;
+        if (pose == Shown.Pose)
+            return;
+
+        ChangeGesture(() => pose == Current.Pose
+            ? null
+            : BuildStep(Current, pose, CellsIn(pose, Current.Offset, createRedrawer), Current.Offset,
+                UndoStepNames.Rotate));
     }
 
     /// <summary>Ends the gesture under way, keeping its step.</summary>
@@ -261,10 +286,13 @@ internal sealed class FloatingMove
     /// <paramref name="createRedrawer"/>'s redrawer so that they keep their look, or just turned.
     /// </para>
     /// </summary>
-    public void Reorient(Reorientation change, Func<ArtRedrawer> createRedrawer)
+    /// <param name="change">The flip or turn.</param>
+    /// <param name="isTextUpright">Whether a turn that keeps the look keeps words upright and in one piece.</param>
+    /// <param name="createRedrawer">Creates what draws art again, when it's needed.</param>
+    public void Reorient(Reorientation change, bool isTextUpright, Func<ArtRedrawer> createRedrawer)
     {
         EndGesture();
-        var pose = Current.Pose.Then(change);
+        var pose = Current.Pose.Then(change, isTextUpright);
         var cells = CellsIn(pose, Offset, createRedrawer);
         var nothingIsSelected = _session.Selection.IsEmpty;
         if (cells.Cells.Length == 0 && Current.Cells.Cells.Length == 0 &&
@@ -351,19 +379,31 @@ internal sealed class FloatingMove
         _stateIndex = _states.Count - 1;
     }
 
-    private CellRect BoxOf(FloatState state) => state.Pose.BoxIn(CellWidthToHeight).Offset(state.Offset);
+    private MoveBox BoxOf(FloatState state) => state.Pose.PlacedIn(CellWidthToHeight).Offset(state.Offset);
+
+    // The pose, and how far the move takes it, for its box to be in a rectangle on the box the gesture found, without the
+    // tilt of either.
+    private (FloatingPose Pose, CellPoint Offset) InBox(FloatingPose pose, CellRect cells)
+    {
+        if (pose.IsTilted)
+            return pose.WithTiltedMiddleAt(BoxOf(Current).Placing.Map(FloatingPose.MiddleOf(cells)));
+
+        var box = pose.BoxIn(CellWidthToHeight);
+        return (pose with { Nudge = default }, new CellPoint(cells.X - box.X, cells.Y - box.Y));
+    }
 
     // The original cells in a pose, for where the move has then taken them. The document has to be as the newest step
     // left it.
     private FloatingCells CellsIn(FloatingPose pose, CellPoint offset, Func<ArtRedrawer> createRedrawer)
     {
-        if (pose.TurnsTheLook)
+        if (pose.IsDrawnTurned)
             return CellRedrawer.Redraw(_original, pose, createRedrawer());
 
-        var isScaled = pose.SetBox != _original.Shape.Bounds;
-        var upright = isScaled ? CellRedrawer.Redraw(_original, pose, createRedrawer()) : _original;
+        var upright = pose.IsScaled(_original.Shape.Bounds)
+            ? CellRedrawer.Redraw(_original, pose, createRedrawer())
+            : _original;
         return new CellReorienter(upright, _session.Document.CharacterSet, GlyphTwins.All)
-            .Reorient(pose.Orientation, pose.UprightBoxIn(CellWidthToHeight), FindFreeCells(offset));
+            .Reorient(pose.Orientation, pose.UprightBox, pose.Text.IsUpright, FindFreeCells(offset));
     }
 
     // What a step leaves that takes the cells from how and where they are in from, or from off the layer, to cells at

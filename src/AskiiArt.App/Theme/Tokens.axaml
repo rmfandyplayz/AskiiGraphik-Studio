@@ -150,6 +150,8 @@
        placeholder, ADR 0085). -->
   <x:Double x:Key="AppCanvasNodeMarkerRadius">6</x:Double>
   <x:Double x:Key="AppCanvasMidpointMarkerRadius">3.5</x:Double>
+  <!-- The knob that turns the Move tool's box (step 5b.3b, placeholder, ADR 0097). -->
+  <x:Double x:Key="AppCanvasKnobRadius">4.5</x:Double>
 
   <!-- Status bar -->
   <Thickness x:Key="AppStatusBarPadding">8,2</Thickness>

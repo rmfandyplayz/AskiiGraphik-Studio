@@ -107,7 +107,7 @@ public sealed class ScaleDragTests
     [InlineData(Shift | Alt)]
     public void WithThePointerWhereItWas_TheBoxIsAsItWas(ToolModifiers modifiers)
     {
-        foreach (var handle in ScaleHandle.Of(_start, default))
+        foreach (var handle in ScaleHandle.Of(MoveBox.Upright(_start), default))
             Assert.Equal(Unflipped(10, 10, 8, 4), Drag(handle.Across, handle.Down, 0, 0, modifiers));
     }
 
@@ -119,7 +119,7 @@ public sealed class ScaleDragTests
     [InlineData(Shift | Alt)]
     public void WhereverThePointerGoes_TheBoxHasCells_WithinReach(ToolModifiers modifiers)
     {
-        foreach (var handle in ScaleHandle.Of(_start, default))
+        foreach (var handle in ScaleHandle.Of(MoveBox.Upright(_start), default))
         {
             for (var x = -60; x <= 60; x += 3)
             {
@@ -136,10 +136,10 @@ public sealed class ScaleDragTests
     [Fact]
     public void ABox_HasEightHandles_AndLeavesOutThoseOfShortEdges()
     {
-        Assert.Equal(8, ScaleHandle.Of(_start, new ToolMarkerReach(1, 0.5)).Count());
+        Assert.Equal(8, ScaleHandle.Of(MoveBox.Upright(_start), new ToolMarkerReach(1, 0.5)).Count());
 
         // Handles this wide leave no room for one between the corners of the top and the bottom.
-        var few = ScaleHandle.Of(_start, new ToolMarkerReach(2.1, 0.5)).ToList();
+        var few = ScaleHandle.Of(MoveBox.Upright(_start), new ToolMarkerReach(2.1, 0.5)).ToList();
         Assert.Equal(6, few.Count);
         Assert.DoesNotContain(few, handle => handle.Across == 0);
     }
@@ -152,7 +152,7 @@ public sealed class ScaleDragTests
     public void ThePointer_IsOnTheNearestHandle(double x, double y, int across, int down)
     {
         Assert.Equal(new ScaleHandle(across, down),
-            ScaleHandle.At(_start, new CanvasPoint(x, y), new ToolMarkerReach(1, 0.5)));
+            ScaleHandle.At(MoveBox.Upright(_start), new CanvasPoint(x, y), new ToolMarkerReach(1, 0.5)));
     }
 
     [Theory]
@@ -161,7 +161,7 @@ public sealed class ScaleDragTests
     [InlineData(12, 10)]
     public void AwayFromThem_ItIsOnNone(double x, double y)
     {
-        Assert.Null(ScaleHandle.At(_start, new CanvasPoint(x, y), new ToolMarkerReach(1, 0.5)));
+        Assert.Null(ScaleHandle.At(MoveBox.Upright(_start), new CanvasPoint(x, y), new ToolMarkerReach(1, 0.5)));
     }
 
     [Fact]
@@ -170,8 +170,8 @@ public sealed class ScaleDragTests
         var cell = new CellRect(3, 3, 1, 1);
         var reach = new ToolMarkerReach(3, 3);
 
-        Assert.Null(ScaleHandle.At(cell, new CanvasPoint(3.5, 3.5), reach));
-        Assert.Equal(new ScaleHandle(1, 1), ScaleHandle.At(cell, new CanvasPoint(4.5, 4.5), reach));
+        Assert.Null(ScaleHandle.At(MoveBox.Upright(cell), new CanvasPoint(3.5, 3.5), reach));
+        Assert.Equal(new ScaleHandle(1, 1), ScaleHandle.At(MoveBox.Upright(cell), new CanvasPoint(4.5, 4.5), reach));
     }
 
     private static ScaledBox Unflipped(int left, int top, int width, int height) =>
@@ -181,7 +181,7 @@ public sealed class ScaleDragTests
         ToolModifiers modifiers = ToolModifiers.None)
     {
         var handle = new ScaleHandle(across, down);
-        var press = handle.PlaceOn(_start);
+        var press = handle.PlaceOn(MoveBox.Upright(_start));
         return new ScaleDrag(handle, _start, _reach, press)
             .BoxAt(new CanvasPoint(press.X + x, press.Y + y), modifiers);
     }

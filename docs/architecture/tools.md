@@ -34,7 +34,7 @@ Every tool belongs to one `ToolGroup`, which has the shortcut letter and its too
 | Group | Key | Tools, in the order of their number keys | ADRs |
 |---|---|---|---|
 | Hand | none; Esc picks it, and it's the tool at launch | Hand | 0041, 0066 |
-| Transform | V | Move, which scales too; Rotate, Scale, Skew, Distort and Perspective are still to come | 0066, 0096 |
+| Transform | V | Move, which scales and rotates too; Rotate, Scale, Skew, Distort and Perspective are still to come | 0066, 0096, 0097 |
 | Select | M | Rectangle Select, Ellipse Select, Lasso, Polygonal Lasso, Magic Wand (also W) | 0055, 0060, 0063 |
 | Text | T | Text | 0017 |
 | Brush | B | Brush, FG Brush, BG Brush, Character Brush, Line Brush | 0049, 0053, 0091 |

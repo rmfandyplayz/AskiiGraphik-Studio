@@ -24,6 +24,7 @@ public sealed class ToolCursorsTests
     [InlineData(ToolCursor.TopRightCorner, "TopRightCorner")]
     [InlineData(ToolCursor.BottomLeftCorner, "BottomLeftCorner")]
     [InlineData(ToolCursor.BottomRightCorner, "BottomRightCorner")]
+    [InlineData(ToolCursor.Rotate, "Hand")]
     public void OnWindows_TheyreAllTheSystems(ToolCursor cursor, string expected)
     {
         var cursors = new ToolCursors(Application.Current!, PlatformTraits.Windows);
@@ -42,6 +43,7 @@ public sealed class ToolCursorsTests
     [InlineData(ToolCursor.TopRightCorner, Drawn)]
     [InlineData(ToolCursor.BottomLeftCorner, Drawn)]
     [InlineData(ToolCursor.BottomRightCorner, Drawn)]
+    [InlineData(ToolCursor.Rotate, "Hand")]
     public void OnAMac_ThoseThatResizeAreDrawn(ToolCursor cursor, string expected)
     {
         var cursors = new ToolCursors(Application.Current!, PlatformTraits.MacOS);
