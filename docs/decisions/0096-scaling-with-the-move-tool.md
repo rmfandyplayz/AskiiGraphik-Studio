@@ -17,6 +17,7 @@ Step 5b.3 was planned as one Free Transform tool. The owner decided otherwise (2
 - **Always from the original.** A move keeps a `FloatingPose` (orientation and box size) and works its cells out from the ones it began with. Back at the old size, the art is exactly the original. Scaling takes up the last ended move again, as flips and turns do (ADR 0095).
 - **`ArtRedrawer` draws the scaled art** (ADR 0093). Lines stay one character thin, and `BoxScaling` keeps what runs along the box's edges on them. Shading and areas of background are scaled as areas.
 - **Text keeps its size** and goes along. The **Scaled Text** option can repeat each character instead, so `hi` at twice the size is `hhii` on two rows. It counts from the next drag that changes the size.
+- **Text never sticks out of the box,** nor through the lines that were around it, such as the sides of a box it's in (`TextWalls`, `TextPlacer`). Where it has no room, its end is cut off: characters from each row, and the last rows. In a box with no room left inside, it's gone. The original still has it, so it comes back as the box grows.
 - **A background behind characters goes with its characters,** and one without them is an area of its own, in perceptual rotations too.
 
 ## Alternatives
@@ -25,6 +26,8 @@ Step 5b.3 was planned as one Free Transform tool. The owner decided otherwise (2
 - **One step for the whole transform:** Undo would take back several drags at once.
 - **Registering the planned tools with a flag:** every list of tools would have to leave them out.
 - **Repeating whole words:** it reads as several words rather than a larger one.
+- **Text that keeps all its characters whatever the box's size:** it stuck out of the box, over its sides, and the selection got wider than the handles (the owner's testing).
+- **Leaving out characters evenly,** as happens to letters written below each other, which are redrawn one by one: `text text` becomes `tx et`, which can't be read.
 - **A box in fractions of cells:** art can only land on whole ones, so the box and the art would disagree.
 
 ## Consequences
@@ -33,3 +36,5 @@ Step 5b.3 was planned as one Free Transform tool. The owner decided otherwise (2
 - With nothing selected, zooming in can take the handles out of view.
 - Small drawings where each character is a detail of its own come out rough, as in ADR 0093.
 - Rotating to any angle (5b.3b) adds an angle to `FloatingPose`, and skew (5b.3c) a slant.
+
+Updated 2026-12-28: text is cut off where it has no room, from the owner's testing. It kept all its characters before.

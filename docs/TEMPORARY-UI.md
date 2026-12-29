@@ -620,6 +620,7 @@ eel | `Canvas/AnsiTestSampleDocument.cs` | 2b.4 |
 | Option on a handle scales from the middle. It copies only on a drag of the art itself | `MoveTool.cs` | 5b.3a |
 | A drag of a handle goes on from the original art in the same way as a flip or a turn, also after using another tool, until something else changes the art or the selection. A drag that moves the art doesn't | `Core/Tools/Moving/CellMover.cs` | 5b.3a |
 | The option is a dropdown called Scaled Text, with Keep Size (the default) and Repeat Characters. It counts from the next drag that changes the size, and does nothing in art made smaller | `Core/Tools/Moving/MoveOptions.cs`, `Strings.resx` | 5b.3a |
+| Text with no room in art made smaller is cut off at the end, a character at a time, and its last rows go first. The letters of a word written downwards are left out here and there instead, since each is redrawn on its own | `Core/Transforms/Redrawing/TextPlacer.cs` | 5b.3a |
 | The step is called Scale | `Strings.resx` | 5b.3a |
 | Rotate, Scale, Skew, Distort and Perspective are disabled buttons on the Transform sub-toolbar. They aren't in the Tools menu, and keys 2 to 6 do nothing | `Core/Tools/BuiltInToolGroups.cs`, `Canvas/ToolActions.cs` | 5b.3a |
 | Art scaled past the canvas's edges is lost once the move ends, as with moves | `Core/Tools/Moving/FloatingMove.cs` | 5b.3a |

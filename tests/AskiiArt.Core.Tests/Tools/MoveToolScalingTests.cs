@@ -215,6 +215,22 @@ public sealed class MoveToolScalingTests
         Assert.Equal(["········", "·aabb···", "·aabb···", "········"], Read());
     }
 
+    [Theory]
+    [InlineData(4, "·|a|········")]
+    [InlineData(3, "·||·········")]
+    public void TextWithNoRoom_IsCutOff_SoTheSelectionIsTheBox_AndComesBackWithIt(int right, string row)
+    {
+        StartWithTheBox();
+
+        Drag((6, 3), (right, 3));
+        Assert.Equal(row, Read()[2]);
+        Assert.Equal(new CellRect(1, 1, right - 1, 4), Bounds());
+
+        Drag((right, 3), (6, 3));
+        Assert.Equal(_box, Read());
+        Assert.Equal(_boxSelected, Selected());
+    }
+
     [Fact]
     public void AnotherTextOption_CountsFromTheNextDragThatChangesTheSize()
     {

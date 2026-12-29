@@ -39,7 +39,7 @@ Part of the architecture docs. Section numbers are shared by all of them; [ARCHI
 
 - **A drag of a handle** (`ScaleHandle`, `ScaleDrag`) moves its sides in whole cells. Shift keeps the proportions, Alt scales about the middle, and going past the opposite side flips the art. Each drag is a Scale step of the floating move.
 - **The art is drawn again** by `ArtRedrawer` (§7), always from the cells as they were when the move began (`FloatingPose`), so scaling back to the old size gives the art back exactly.
-- **Text keeps its size** and goes along, unless the Scaled Text option says to repeat its characters.
+- **Text keeps its size** and goes along, unless the Scaled Text option says to repeat its characters. Where it has no room between the box's edges and the lines around it, its end is cut off, so nothing sticks out of the box.
 
 **The arrows** move the selected cells in every selection tool too, as the Move tool's do, through the same `CellMover`, while nothing is being drawn. With nothing selected they do nothing, and Enter ends a move they made and deselects (ADR 0073).
 

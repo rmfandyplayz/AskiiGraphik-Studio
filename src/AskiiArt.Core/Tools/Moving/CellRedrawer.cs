@@ -53,7 +53,7 @@ internal static class CellRedrawer
     private static CanvasPoint MiddleOf(CellRect box) => new(box.X + box.Width / 2.0, box.Y + box.Height / 2.0);
 
     // A rectangle stays one. Any other shape is redrawn spot by spot, and scaled as an area. Either takes in every
-    // redrawn cell, since a word that stays upright, or keeps its size, can be wider than what it was in.
+    // redrawn cell, since a word that stays upright in a turn can be wider than what it was in.
     private static SelectionMask ShapeFor(SelectionMask shape, CellRect newBox, ArtTransform transform,
         PlacedCell[] cells, bool isScaled)
     {

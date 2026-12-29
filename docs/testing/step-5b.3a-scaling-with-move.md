@@ -3,14 +3,15 @@
 
 # Step 5b.3a: Scaling with the Move tool, manual test
 
-**Build:** the commit that adds this file
+**Build:** the newest commit
 **Test on:** macOS. The test marked "Also on Windows: Later" is worth a look there after 2027-01-10 (Linux is covered by CI only)
-**Time needed:** about 15 min
+**Time needed:** about 15 min, or 3 min for what's left (see T8)
 
 ## What changed
 
 - **The Move tool scales.** Its box has square handles at the corners and edges. Drag one to make the art larger or smaller.
 - **Art is drawn again at its new size:** lines stay one character thin, shading keeps its tones, and text keeps its size unless you choose otherwise.
+- **Fixed after your testing:** text no longer sticks out of a box that's too narrow for it. It's cut off at the end instead, and comes back when the box gets wider.
 - **The group is called Transform.** Rotate, Scale, Skew, Distort and Perspective have buttons there already, but they're disabled.
 - **Three fixes that also change the perceptual rotations** from step 5b.2: short lines such as a lone `-` no longer vanish, a background colour stays with the text on it, and a word that touches some shading keeps its letters.
 
@@ -53,10 +54,27 @@ This checks that the art follows the box and keeps its look.
 |---|---|---|
 | 1 | Select the box you drew, right along its edges (**M**, then **1**), and press **V** | Eight small squares, at the corners and in the middle of the edges |
 | 2 | Move the pointer over them | The square under the pointer changes, and the pointer shows which way it resizes |
-| 3 | Drag the bottom right corner out and in, slowly | The size changes a whole cell at a time. The box stays closed and along the selection's edges, with lines one character thin. The words keep their size and stay in place inside it |
+| 3 | Drag the bottom right corner out and in, slowly | The size changes a whole cell at a time. The box stays closed and along the selection's edges, with lines one character thin. The words keep their size and stay in place inside it, as long as they have room |
 | 4 | Drag the middle of an edge | Only that side moves |
 | 5 | Do the same with the dab and with your own drawing | The dab keeps its shape and tones. Note anything that comes out badly |
 | 6 | Drag from inside the selection, away from the handles | The art moves, as before |
+| 7 | Paste the text box from under this table, select it along its edges, and drag its right edge inwards, slowly | The text moves along inside the box. Once it doesn't fit, it loses a character at a time from its end. It never covers the box's sides or goes past them, and the selection stays as large as the box with the handles |
+| 8 | Drag the right edge back out to its old place | The whole text is back, exactly as before |
+| 9 | Drag the bottom edge up until the box has no rows left inside | The text goes away with the last row, and the box's top and bottom stay whole. It comes back when you drag down again |
+
+The text box for rows 7 to 9:
+
+```
+.----------------------------------.
+|                                  |
+|                                  |
+|                                  |
+|     text text text text text     |
+|                                  |
+|                                  |
+|                                  |
+'----------------------------------'
+```
 
 ### T3: Shift, Option and flipping
 
@@ -131,4 +149,4 @@ This checks the three fixes, which count for rotations too.
 
 | Step | Test | Where | Why |
 |---|---|---|---|
-| [5b.2b](step-5b.2b-turned-shading-and-any-tool.md) | T1 to T4 | macOS | Not tested yet. This build includes that step, so both can be tested together |
+| 5b.3a, this doc | T2 rows 3 and 7 to 9 | macOS | Row 3 failed: text stuck out of a narrow box. Fixed since. Everything else here passed, and so did [step 5b.2b](step-5b.2b-turned-shading-and-any-tool.md) |

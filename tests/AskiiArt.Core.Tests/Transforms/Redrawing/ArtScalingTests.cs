@@ -50,10 +50,80 @@ public sealed class ArtScalingTests
             Scale(["hi you"], 12, 2, repeatsText: true));
 
     [Theory]
-    [InlineData(6, 1)]
-    [InlineData(4, 1)]
-    public void Text_NeverShrinks(int width, int height) =>
-        Assert.Equal(["hi you"], Scale(["hi you"], width, height, repeatsText: true));
+    [InlineData(6, "hi you")]
+    [InlineData(5, "hi yo")]
+    [InlineData(4, "hi y")]
+    [InlineData(1, "h")]
+    public void Text_WithNoRoomForAllOfIt_KeepsItsStart(int width, string expected)
+    {
+        Assert.Equal([expected], Scale(["hi you"], width, 1));
+        Assert.Equal([expected], Scale(["hi you"], width, 1, repeatsText: true));
+    }
+
+    [Theory]
+    [InlineData(11, "|   hi you|")]
+    [InlineData(8, "|hi you|")]
+    [InlineData(7, "|hi yo|")]
+    [InlineData(5, "|hi |")]
+    [InlineData(3, "|h|")]
+    [InlineData(2, "||")]
+    public void Text_InABox_StaysBetweenItsSides(int width, string expected) =>
+        Assert.Equal([BoxOf(width, 3)[0], expected, BoxOf(width, 3)[0]],
+            Scale(["+-------------+", "|      hi you |", "+-------------+"], width, 3));
+
+    // The side of a box is a line even when only the row with the text is scaled.
+    [Fact]
+    public void Text_BetweenTwoSingleStrokes_StaysBetweenThem() =>
+        Assert.Equal(["|hel|"], Scale(["|  hello  |"], 5, 1));
+
+    [Fact]
+    public void Text_InABoxWithNoRowsLeft_IsGone() =>
+        Assert.Equal(["+----+", "+----+"], Scale(["+----+", "| hi |", "+----+"], 6, 2));
+
+    [Fact]
+    public void Rows_WithNoRoom_GoFromTheEnd() =>
+        Assert.Equal(["+-----+", "| one |", "+-----+"],
+            Scale(["+-----+", "| one |", "| two |", "+-----+"], 7, 3));
+
+    [Fact]
+    public void ATitle_InALine_CoversItsDashes_ButNotTheBoxesCorners() =>
+        Assert.Equal(["+title+", "|     |", "+-----+"],
+            Scale(["+-- title --+", "|           |", "+-----------+"], 7, 3));
+
+    [Fact]
+    public void ATitle_LeftWithOneRow_CoversTheLineUnderIt() =>
+        Assert.Equal(["title"], Scale(["title", "-----"], 5, 1));
+
+    [Fact]
+    public void Texts_WithRoomForOne_DontMix() =>
+        Assert.Equal(["one"], Scale(["one", "", "three"], 5, 1));
+
+    // A line that's drawn where text was is covered, as long as it wasn't beside the text.
+    [Fact]
+    public void Text_InArtThatGrows_IsAllThere() =>
+        Assert.Contains(Scale(["  /\\_/\\", " ( o.o )", "  > ^ <"], 18, 3),
+            row => row.Contains("o.o", StringComparison.Ordinal));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Text_FitsInAnyTurn(int quarterTurns)
+    {
+        string[] art = ["+----------+", "| some way |", "| of words |", "|          |", "+----------+"];
+        var newBox = new CellRect(2, 1, 6, 4);
+        var turn = ArtTransform.Of(new CellOrientation(false, quarterTurns), new CanvasPoint(6, 2.5),
+            new CanvasPoint(5, 3), RedrawnArt.CellWidthToHeight);
+
+        // As large as the new box before the turn, in cells twice as tall as they're wide.
+        var (width, height) = quarterTurns == 2 ? (6, 4) : (8, 3);
+
+        var scaled = RedrawnArt.CreateRedrawer(CharacterSet.Ascii)
+            .Scale(RedrawnArt.Cells(art), new CellRect(0, 0, 12, 5), width, height, turn, repeatsText: false);
+
+        Assert.All(scaled, cell => Assert.True(newBox.Contains(cell.Point)));
+        Assert.Contains(RedrawnArt.Rows(scaled), row => row.StartsWith("|some|", StringComparison.Ordinal));
+    }
 
     // These ended up shorter than a cell once, and disappeared.
     [Theory]
